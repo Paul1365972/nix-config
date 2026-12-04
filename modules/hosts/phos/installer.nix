@@ -15,6 +15,7 @@
                 install-phos = pkgs.writeShellApplication {
                   name = "install-phos";
                   runtimeInputs = with pkgs; [
+                    curl
                     efibootmgr
                     gptfdisk
                     parted
@@ -32,6 +33,11 @@
                 };
               in
               {
+                nix.settings = {
+                  substituters = lib.mkForce phos.nix.settings.substituters;
+                  trusted-public-keys = lib.mkForce phos.nix.settings.trusted-public-keys;
+                };
+
                 environment.systemPackages = [
                   pkgs.helix
                   pkgs.sops

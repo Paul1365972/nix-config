@@ -110,7 +110,7 @@ Overlay {
 
         function start(text: string): void {
             expression = text;
-            command = ["qalc", "--terse", text];
+            command = ["qalc", "--terse", "--", text];
             running = true;
         }
 

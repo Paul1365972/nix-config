@@ -43,17 +43,14 @@ Singleton {
     }
 
     function applyHyprland(): void {
-        hyprland.command = ["hyprctl", "eval", hyprlandLua()];
-        hyprland.running = true;
+        Quickshell.execDetached(["hyprctl", "eval", hyprlandLua()]);
     }
 
     function apply(): void {
         applyHyprland();
         kitty.setText(kittyConfig());
-        colorScheme.command = ["dconf", "write", "/org/gnome/desktop/interface/color-scheme", Theme.dark ? "'prefer-dark'" : "'prefer-light'"];
-        colorScheme.running = true;
-        gtkTheme.command = ["dconf", "write", "/org/gnome/desktop/interface/gtk-theme", Theme.dark ? "'adw-gtk3-dark'" : "'adw-gtk3'"];
-        gtkTheme.running = true;
+        Quickshell.execDetached(["dconf", "write", "/org/gnome/desktop/interface/color-scheme", Theme.dark ? "'prefer-dark'" : "'prefer-light'"]);
+        Quickshell.execDetached(["dconf", "write", "/org/gnome/desktop/interface/gtk-theme", Theme.dark ? "'adw-gtk3-dark'" : "'adw-gtk3'"]);
     }
 
     onSignatureChanged: debounce.restart()
@@ -75,29 +72,11 @@ Singleton {
         onTriggered: root.apply()
     }
 
-    Process {
-        id: hyprland
-    }
-
-    Process {
-        id: colorScheme
-    }
-
-    Process {
-        id: gtkTheme
-    }
-
-    Process {
-        id: kittyReload
-
-        command: ["pkill", "-USR1", "-x", "kitty"]
-    }
-
     FileView {
         id: kitty
 
         path: `${Quickshell.env("HOME")}/.config/kitty/phos-theme.conf`
         atomicWrites: true
-        onSaved: kittyReload.running = true
+        onSaved: Quickshell.execDetached(["pkill", "-USR1", "-x", "kitty"])
     }
 }

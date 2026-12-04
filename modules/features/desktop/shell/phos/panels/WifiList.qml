@@ -14,7 +14,11 @@ ColumnLayout {
     property var asking: null
 
     spacing: 4
-    onScanningChanged: Connectivity.scan(scanning)
+    onScanningChanged: {
+        Connectivity.scan(scanning);
+        if (!scanning)
+            asking = null;
+    }
 
     Txt {
         visible: Connectivity.networks.length === 0

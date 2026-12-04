@@ -14,7 +14,9 @@ fi
 [ -d /sys/firmware/efi ] || fail "the installer was not started in UEFI mode"
 [ -b "$BOOT_PARTITION" ] || fail "the Windows boot partition is missing, so this is not the expected disk"
 [ -b "$WINDOWS_PARTITION" ] || fail "the Windows partition is missing, so this is not the expected disk"
-getent hosts cache.nixos.org > /dev/null || fail "there is no network; connect with nmtui first"
+for url in https://cache.nixos.org/nix-cache-info https://github.com; do
+  curl --fail --silent --head --max-time 15 "$url" > /dev/null || fail "cannot reach $url; connect with nmtui first"
+done
 
 disk_name="$(lsblk --noheadings --output PKNAME "$BOOT_PARTITION")"
 disk="/dev/$disk_name"
@@ -71,11 +73,15 @@ nixos-install --flake "$FLAKE" --no-root-passwd --no-channel-copy
 step "Boot entry"
 boot_loader='\EFI\systemd\systemd-bootx64.efi'
 boot_partition_uuid="$(lsblk --noheadings --output PARTUUID "$BOOT_PARTITION")"
-if efibootmgr --verbose | grep --ignore-case --fixed-strings "$boot_partition_uuid" | grep --quiet --ignore-case --fixed-strings "$boot_loader"; then
-  echo "the firmware knows the boot loader already"
-else
+boot_entry="$(efibootmgr --verbose | grep --ignore-case --fixed-strings "$boot_partition_uuid" | grep --ignore-case --fixed-strings "$boot_loader" \
+  | sed --quiet --regexp-extended 's/^Boot([0-9A-Fa-f]{4}).*/\1/p' | head --lines=1 || true)"
+if [ -z "$boot_entry" ]; then
   efibootmgr --create --disk "$disk" --part "$(lsblk --noheadings --output PARTN "$BOOT_PARTITION")" \
     --label "Linux Boot Manager" --loader "$boot_loader"
+else
+  other_entries="$(efibootmgr | sed --quiet 's/^BootOrder: //p' | tr ',' '\n' | grep --invert-match --ignore-case --line-regexp "$boot_entry" | paste --serial --delimiters=, || true)"
+  efibootmgr --bootnum "$boot_entry" --active
+  efibootmgr --bootorder "$boot_entry${other_entries:+,$other_entries}"
 fi
 
 step "Done"
