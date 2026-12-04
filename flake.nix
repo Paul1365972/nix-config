@@ -32,6 +32,7 @@
       url = "github:anomalyco/models.dev";
       flake = false;
     };
+    nixos-hardware.url = "github:NixOS/nixos-hardware";
     nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
     nixos-wsl = {
       url = "github:nix-community/nixos-wsl";
