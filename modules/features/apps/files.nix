@@ -5,7 +5,8 @@ _: {
         nautilus
         loupe
         file-roller
-        _7zz-rar
+        _7zz
+        unar
       ];
     };
 
