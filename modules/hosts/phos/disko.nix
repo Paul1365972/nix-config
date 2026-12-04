@@ -1,65 +1,50 @@
-{ inputs, ... }:
+{ inputs, lib, ... }:
 {
-  den.aspects.phos.nixos = {
-    imports = [ inputs.disko.nixosModules.disko ];
+  den.aspects.phos.nixos =
+    { config, ... }:
+    {
+      imports = [ inputs.disko.nixosModules.disko ];
 
-    disko.devices.disk.main = {
-      device = "/dev/nvme0n1";
-      type = "disk";
-      content = {
-        type = "gpt";
-        partitions = {
-          ESP = {
-            size = "1G";
-            type = "EF00";
-            content = {
-              type = "filesystem";
-              format = "vfat";
-              mountpoint = "/boot";
-              mountOptions = [ "umask=0077" ];
+      # Windows owns the partition table and the boot partition; disko is handed one partition, never the disk.
+      disko.devices.disk.nixos = {
+        device = "/dev/disk/by-partlabel/nixos";
+        type = "disk";
+        content = {
+          type = "btrfs";
+          subvolumes = {
+            "/root" = {
+              mountpoint = "/";
+              mountOptions = [
+                "compress=zstd"
+                "noatime"
+              ];
             };
-          };
-          root = {
-            size = "100%";
-            content = {
-              type = "luks";
-              name = "cryptroot";
-              settings.allowDiscards = true;
-              content = {
-                type = "btrfs";
-                extraArgs = [ "-f" ];
-                subvolumes = {
-                  "/root" = {
-                    mountpoint = "/";
-                    mountOptions = [
-                      "compress=zstd"
-                      "noatime"
-                    ];
-                  };
-                  "/home" = {
-                    mountpoint = "/home";
-                    mountOptions = [
-                      "compress=zstd"
-                      "noatime"
-                    ];
-                  };
-                  "/nix" = {
-                    mountpoint = "/nix";
-                    mountOptions = [
-                      "compress=zstd"
-                      "noatime"
-                    ];
-                  };
-                  "/swap" = {
-                    mountpoint = "/.swapvol";
-                    swap.swapfile.size = "16G";
-                  };
-                };
-              };
+            "/home" = {
+              mountpoint = "/home";
+              mountOptions = [
+                "compress=zstd"
+                "noatime"
+              ];
+            };
+            "/nix" = {
+              mountpoint = "/nix";
+              mountOptions = [
+                "compress=zstd"
+                "noatime"
+              ];
+            };
+            "/swap" = {
+              mountpoint = "/.swapvol";
+              swap.swapfile.size = "16G";
             };
           };
         };
       };
+
+      fileSystems."/boot" = lib.mkIf config.disko.enableConfig {
+        device = "/dev/disk/by-partuuid/ec2d320b-d13e-41ae-8d6e-ebea5dc80039";
+        fsType = "vfat";
+        options = [ "umask=0077" ];
+      };
     };
-  };
 }
