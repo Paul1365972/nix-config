@@ -67,6 +67,15 @@ install -D --mode=0600 "$secrets_key" /mnt/var/lib/sops-nix/key.txt
 step "System"
 nixos-install --system "$SYSTEM" --no-root-passwd --no-channel-copy --option substituters ""
 
+step "Boot entry"
+boot_loader='\EFI\systemd\systemd-bootx64.efi'
+if efibootmgr --verbose | grep --quiet --fixed-strings "$boot_loader"; then
+  echo "the firmware knows the boot loader already"
+else
+  efibootmgr --create --disk "$disk" --part "$(lsblk --noheadings --output PARTN "$BOOT_PARTITION")" \
+    --label "Linux Boot Manager" --loader "$boot_loader"
+fi
+
 step "Done"
 echo "Remove the stick and run: reboot"
 echo "The first start creates the Secure Boot keys and restarts once by itself."

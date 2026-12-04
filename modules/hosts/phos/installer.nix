@@ -15,6 +15,7 @@
                 install-phos = pkgs.writeShellApplication {
                   name = "install-phos";
                   runtimeInputs = with pkgs; [
+                    efibootmgr
                     gptfdisk
                     parted
                     util-linux
