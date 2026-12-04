@@ -5,7 +5,7 @@ description: What this PC can reach: remote machines, accounts, uncommon tools. 
 
 ## Local
 
-- Projects live under `D:\Programming`; `GeoMesh` there is company work, the rest is private.
+- Projects live under `C:\Users\paul\Programming`, one folder per topic; `GeoMesh` there is company work, the rest is private.
 - WSL runs NixOS, for Nix and anything that needs Linux.
 - An outbound firewall can block a new program until I allow it.
 
