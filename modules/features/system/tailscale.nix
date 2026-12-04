@@ -1,18 +1,16 @@
-{ inputs, ... }:
+{ den, inputs, ... }:
 {
-  den.aspects.tailscale =
-    { host, ... }:
-    {
-      nixos =
-        { config, ... }:
-        {
-          services.tailscale = {
-            enable = true;
-            authKeyFile = config.sops.secrets.tailscale-authkey.path;
-            extraSetFlags = [ "--ssh" ];
-          };
+  den.aspects.tailscale.nixos.services.tailscale.enable = true;
 
-          sops.secrets.tailscale-authkey.sopsFile = inputs.self + "/secrets/${host.name}.yaml";
-        };
+  den.aspects.tailscale-auth-key = { host, ... }: {
+    includes = [ den.aspects.tailscale ];
+    nixos = { config, ... }: {
+      services.tailscale = {
+        authKeyFile = config.sops.secrets.tailscale-authkey.path;
+        extraSetFlags = [ "--ssh" ];
+      };
+
+      sops.secrets.tailscale-authkey.sopsFile = inputs.self + "/secrets/${host.name}.yaml";
     };
+  };
 }

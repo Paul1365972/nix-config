@@ -7,7 +7,7 @@
     den.aspects.auto-reboot
     den.aspects.hardening
     den.aspects.network-performance
-    den.aspects.tailscale
+    den.aspects.tailscale-auth-key
     den.aspects.openssh
     postgresql
     cloudflared

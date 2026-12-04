@@ -7,7 +7,7 @@
       den.aspects.common
       den.aspects.comin
       den.aspects.auto-reboot
-      den.aspects.tailscale
+      den.aspects.tailscale-auth-key
       den.aspects.openssh
       den.aspects.rpi
       wireless
