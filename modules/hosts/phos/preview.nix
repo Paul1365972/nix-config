@@ -9,6 +9,8 @@
         disko.enableConfig = false;
         virtualisation.diskSize = 32 * 1024;
         boot.loader.efi.canTouchEfiVariables = lib.mkForce false;
+        boot.lanzaboote.enable = lib.mkForce false;
+        boot.loader.systemd-boot.enable = true;
 
         services.comin.enable = lib.mkForce false;
         sops.age.keyFile = lib.mkForce null;
