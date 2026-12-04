@@ -55,24 +55,20 @@ Singleton {
         request.onreadystatechange = () => {
             if (request.readyState !== XMLHttpRequest.DONE || request.status !== 200)
                 return;
-            try {
-                const data = JSON.parse(request.responseText);
-                const now = data.current_condition[0];
-                const condition = now.weatherDesc[0].value;
-                const forecast = data.weather.slice(0, 3).map(day => ({
-                            date: day.date,
-                            high: parseFloat(day.maxtempC),
-                            low: parseFloat(day.mintempC),
-                            icon: root.icons[day.hourly[4].weatherCode] ?? "partly_cloudy_day"
-                        }));
-                root.temperature = parseFloat(now.temp_C);
-                root.feelsLike = parseFloat(now.FeelsLikeC);
-                root.condition = condition;
-                root.icon = root.icons[now.weatherCode] ?? "partly_cloudy_day";
-                root.place = data.nearest_area?.[0]?.areaName?.[0]?.value ?? "";
-                root.forecast = forecast;
-                root.ready = true;
-            } catch (error) {}
+            const data = JSON.parse(request.responseText);
+            const now = data.current_condition[0];
+            root.temperature = parseFloat(now.temp_C);
+            root.feelsLike = parseFloat(now.FeelsLikeC);
+            root.condition = now.weatherDesc[0].value;
+            root.icon = root.icons[now.weatherCode] ?? "partly_cloudy_day";
+            root.place = data.nearest_area?.[0]?.areaName?.[0]?.value ?? "";
+            root.forecast = data.weather.slice(0, 3).map(day => ({
+                        date: day.date,
+                        high: parseFloat(day.maxtempC),
+                        low: parseFloat(day.mintempC),
+                        icon: root.icons[day.hourly[4].weatherCode] ?? "partly_cloudy_day"
+                    }));
+            root.ready = true;
         };
         request.open("GET", `https://wttr.in/${encodeURIComponent(Settings.weatherLocation)}?format=j1`);
         request.send();
