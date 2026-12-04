@@ -91,8 +91,7 @@ Overlay {
         field.text = "";
         current = 0;
         field.input.forceActiveFocus();
-        if (projects.length === 0)
-            projectScan.running = true;
+        projectScan.running = true;
     }
     onQueryChanged: {
         current = 0;

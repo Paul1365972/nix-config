@@ -24,7 +24,10 @@
             wayland.windowManager.hyprland.settings = {
               config.quirks.skip_non_kms_dmabuf_formats = false;
               # QEMU reports a 100 DPI monitor, for which automatic scaling picks 1.
-              monitor.scale = lib.mkForce 1.5;
+              monitor = lib.mkForce {
+                output = "";
+                scale = 1.5;
+              };
             };
           }
         ];

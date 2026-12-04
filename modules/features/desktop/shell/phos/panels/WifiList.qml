@@ -87,6 +87,7 @@ ColumnLayout {
                 visible: root.asking === entry.modelData
                 placeholder: "Password"
                 secret: true
+                onVisibleChanged: text = ""
                 onAccepted: text => {
                     entry.modelData.connectWithPsk(text);
                     root.asking = null;

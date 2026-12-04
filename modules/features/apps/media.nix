@@ -31,7 +31,9 @@ _: {
       ];
     };
 
-    homeManager = { pkgs, ... }: {
+    homeManager = { config, pkgs, ... }: {
+      xdg.mimeApps.defaultApplicationPackages = [ config.programs.mpv.finalPackage ];
+
       programs.mpv = {
         enable = true;
         scripts = with pkgs.mpvScripts; [

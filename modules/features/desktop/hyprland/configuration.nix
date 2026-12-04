@@ -6,12 +6,17 @@
       portalPackage = null;
       systemd.enable = false;
       configType = "lua";
-      settings.monitor = {
-        output = "";
-        mode = "highrr";
-        position = "auto";
-        scale = 1.6;
-      };
+      settings.monitor = [
+        {
+          output = "eDP-1";
+          mode = "highrr";
+          scale = 1.6;
+        }
+        {
+          output = "";
+          mode = "highrr";
+        }
+      ];
       extraLuaFiles = {
         look = ./lua/look.lua;
         input = ./lua/input.lua;

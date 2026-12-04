@@ -29,7 +29,7 @@ Popout {
 
     Process {
         running: root.open && (root.player?.isPlaying ?? false)
-        command: ["sh", "-c", "printf '[general]\\nbars=32\\nframerate=60\\nautosens=1\\n[output]\\nmethod=raw\\nraw_target=/dev/stdout\\ndata_format=ascii\\nascii_max_range=100\\n[smoothing]\\nnoise_reduction=60\\n' | exec cava -p /dev/stdin"]
+        command: ["cava", "-p", Quickshell.shellPath("panels/cava.conf")]
         stdout: SplitParser {
             onRead: line => root.bars = line.split(";").filter(part => part !== "").map(Number)
         }

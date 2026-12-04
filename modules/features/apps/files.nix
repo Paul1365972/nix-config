@@ -5,8 +5,6 @@ _: {
         nautilus
         loupe
         file-roller
-        _7zz
-        unar
       ];
     };
 
@@ -28,10 +26,7 @@ _: {
           "application/pdf" = "google-chrome.desktop";
           "application/xhtml+xml" = "google-chrome.desktop";
           "text/html" = "google-chrome.desktop";
-          "audio/*" = "mpv.desktop";
-          "video/*" = "mpv.desktop";
-          "application/ogg" = "mpv.desktop";
-          "text/*" = "code.desktop";
+          "text/plain" = "code.desktop";
           "application/json" = "code.desktop";
           "application/yaml" = "code.desktop";
           "inode/directory" = "org.gnome.Nautilus.desktop";

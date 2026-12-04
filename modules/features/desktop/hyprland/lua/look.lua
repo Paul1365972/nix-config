@@ -5,10 +5,6 @@ hl.config({
     border_size = 2,
     layout = "dwindle",
     resize_on_border = true,
-    col = {
-      active_border = "rgb(ec6f98)",
-      inactive_border = "rgba(36312aaa)",
-    },
   },
   decoration = {
     rounding = 14,
@@ -39,7 +35,6 @@ hl.config({
     disable_hyprland_logo = true,
     disable_splash_rendering = true,
     force_default_wallpaper = 0,
-    background_color = "rgb(131210)",
     focus_on_activate = true,
     key_press_enables_dpms = true,
     mouse_move_enables_dpms = true,

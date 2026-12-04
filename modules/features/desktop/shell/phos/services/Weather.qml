@@ -55,7 +55,12 @@ Singleton {
         request.onreadystatechange = () => {
             if (request.readyState !== XMLHttpRequest.DONE || request.status !== 200)
                 return;
-            const data = JSON.parse(request.responseText);
+            let data;
+            try {
+                data = JSON.parse(request.responseText);
+            } catch (error) {
+                return;
+            }
             const now = data.current_condition[0];
             root.temperature = parseFloat(now.temp_C);
             root.feelsLike = parseFloat(now.FeelsLikeC);
@@ -75,7 +80,7 @@ Singleton {
     }
 
     Timer {
-        interval: 30 * 60 * 1000
+        interval: (root.ready ? 30 : 1) * 60 * 1000
         running: true
         repeat: true
         triggeredOnStart: true

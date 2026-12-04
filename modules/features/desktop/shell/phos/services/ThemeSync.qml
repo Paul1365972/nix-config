@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import qs.theme
 
@@ -41,9 +42,13 @@ Singleton {
         return lines.join("\n") + "\n";
     }
 
-    function apply(): void {
+    function applyHyprland(): void {
         hyprland.command = ["hyprctl", "eval", hyprlandLua()];
         hyprland.running = true;
+    }
+
+    function apply(): void {
+        applyHyprland();
         kitty.setText(kittyConfig());
         colorScheme.command = ["dconf", "write", "/org/gnome/desktop/interface/color-scheme", Theme.dark ? "'prefer-dark'" : "'prefer-light'"];
         colorScheme.running = true;
@@ -53,6 +58,15 @@ Singleton {
 
     onSignatureChanged: debounce.restart()
     Component.onCompleted: debounce.restart()
+
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event: HyprlandEvent): void {
+            if (event.name === "configreloaded")
+                root.applyHyprland();
+        }
+    }
 
     Timer {
         id: debounce

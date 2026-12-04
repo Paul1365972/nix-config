@@ -77,12 +77,11 @@ Scope {
                 respond(root.password);
         }
         onCompleted: result => {
-            if (result === PamResult.Success) {
+            root.password = "";
+            if (result === PamResult.Success)
                 root.release();
-            } else {
+            else
                 root.failed = true;
-                root.password = "";
-            }
         }
     }
 

@@ -26,7 +26,7 @@
                     WINDOWS_PARTITION = "/dev/disk/by-partuuid/4108e0ff-da7b-44a0-b78f-192da14180ad";
                     SECRETS_KEY_PATH = "Users/paul/AppData/Local/phos-install/sops-key.txt";
                     FORMAT_AND_MOUNT = lib.getExe phos.system.build.formatMount;
-                    SYSTEM = phos.system.build.toplevel;
+                    FLAKE = "${inputs.self}#phos";
                   };
                   text = builtins.readFile ./install-phos.sh;
                 };

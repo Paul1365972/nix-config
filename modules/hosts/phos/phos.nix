@@ -31,10 +31,6 @@
 
       networking.networkmanager.enable = true;
       services.fprintd.enable = false;
-      users.users.paul.extraGroups = [
-        "networkmanager"
-        "wireshark"
-      ];
     };
   };
 }

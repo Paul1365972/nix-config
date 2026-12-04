@@ -7,7 +7,7 @@ end
 
 hl.window_rule({
   name = "float file dialogs",
-  match = { title = "^(Open File|Open Folder|Save As|Save File|Select a File|Choose Files|File Upload|Open|Save).*$" },
+  match = { title = "^(Open File|Open Folder|Save As|Save File|Select a File|Choose Files|File Upload).*$" },
   float = true,
   center = true,
 })

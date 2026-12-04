@@ -14,6 +14,7 @@ fi
 [ -d /sys/firmware/efi ] || fail "the installer was not started in UEFI mode"
 [ -b "$BOOT_PARTITION" ] || fail "the Windows boot partition is missing, so this is not the expected disk"
 [ -b "$WINDOWS_PARTITION" ] || fail "the Windows partition is missing, so this is not the expected disk"
+getent hosts cache.nixos.org > /dev/null || fail "there is no network; connect with nmtui first"
 
 disk_name="$(lsblk --noheadings --output PKNAME "$BOOT_PARTITION")"
 disk="/dev/$disk_name"
@@ -65,11 +66,12 @@ mountpoint --quiet /mnt/boot || mount --options umask=0077 "$BOOT_PARTITION" /mn
 install -D --mode=0600 "$secrets_key" /mnt/var/lib/sops-nix/key.txt
 
 step "System"
-nixos-install --system "$SYSTEM" --no-root-passwd --no-channel-copy --option substituters ""
+nixos-install --flake "$FLAKE" --no-root-passwd --no-channel-copy
 
 step "Boot entry"
 boot_loader='\EFI\systemd\systemd-bootx64.efi'
-if efibootmgr --verbose | grep --quiet --fixed-strings "$boot_loader"; then
+boot_partition_uuid="$(lsblk --noheadings --output PARTUUID "$BOOT_PARTITION")"
+if efibootmgr --verbose | grep --ignore-case --fixed-strings "$boot_partition_uuid" | grep --quiet --ignore-case --fixed-strings "$boot_loader"; then
   echo "the firmware knows the boot loader already"
 else
   efibootmgr --create --disk "$disk" --part "$(lsblk --noheadings --output PARTN "$BOOT_PARTITION")" \

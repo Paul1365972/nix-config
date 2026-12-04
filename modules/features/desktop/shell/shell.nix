@@ -17,7 +17,6 @@ _: {
           hyprsunset
           libqalculate
           procps
-          hyprlock
           wl-clipboard
           xdg-utils
         ];
@@ -43,6 +42,11 @@ _: {
         };
 
         home.packages = tools;
+
+        programs.hyprlock = {
+          enable = true;
+          settings.input-field = [ { monitor = ""; } ];
+        };
       };
   };
 }
