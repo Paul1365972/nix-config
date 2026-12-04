@@ -1,55 +1,73 @@
-{ lib, ... }:
-let
-  palettes = {
-    tokyo = {
-      colors = {
-        bg = "1a1b26";
-        fg = "c0caf5";
-        accent = "7aa2f7";
-        alt = "bb9af7";
-      };
-    };
-    kanagawa = {
-      colors = {
-        bg = "1f1f28";
-        fg = "dcd7ba";
-        accent = "7e9cd8";
-        alt = "957fb8";
-      };
-    };
-    rosepine = {
-      colors = {
-        bg = "191724";
-        fg = "e0def4";
-        accent = "c4a7e7";
-        alt = "ebbcba";
-      };
-    };
-  };
-in
-{
-  den.aspects.theme.homeManager =
-    { config, pkgs, ... }:
-    {
-      options.theme = {
-        palette = lib.mkOption {
-          type = lib.types.enum (lib.attrNames palettes);
-          default = "tokyo";
-        };
-        colors = lib.mkOption {
-          type = lib.types.attrsOf lib.types.str;
-          readOnly = true;
-          default = palettes.${config.theme.palette}.colors;
-        };
-        font = lib.mkOption {
-          type = lib.types.str;
-          default = "JetBrainsMono Nerd Font";
+_: {
+  den.aspects.theme = {
+    nixos =
+      { pkgs, ... }:
+      {
+        fonts = {
+          packages = with pkgs; [
+            inter
+            rubik
+            material-symbols
+            nerd-fonts.jetbrains-mono
+            noto-fonts
+            noto-fonts-cjk-sans
+            noto-fonts-color-emoji
+          ];
+          fontconfig.defaultFonts = {
+            sansSerif = [
+              "Inter"
+              "Noto Sans CJK JP"
+            ];
+            serif = [
+              "Noto Serif"
+              "Noto Sans CJK JP"
+            ];
+            monospace = [ "JetBrainsMono Nerd Font" ];
+            emoji = [ "Noto Color Emoji" ];
+          };
         };
       };
 
-      config = {
-        fonts.fontconfig.enable = true;
-        home.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
+    homeManager =
+      { pkgs, ... }:
+      {
+        home.pointerCursor = {
+          enable = true;
+          package = pkgs.bibata-cursors;
+          name = "Bibata-Modern-Classic";
+          size = 24;
+          gtk.enable = true;
+          hyprcursor.enable = true;
+        };
+
+        gtk = {
+          enable = true;
+          theme = {
+            package = pkgs.adw-gtk3;
+            name = "adw-gtk3-dark";
+          };
+          iconTheme = {
+            package = pkgs.papirus-icon-theme;
+            name = "Papirus-Dark";
+          };
+          font = {
+            name = "Inter";
+            size = 11;
+          };
+        };
+
+        qt = {
+          enable = true;
+          platformTheme.name = "gtk3";
+        };
+
+        dconf.settings."org/gnome/desktop/interface" = {
+          icon-theme = "Papirus-Dark";
+          font-name = "Inter 11";
+          monospace-font-name = "JetBrainsMono Nerd Font 11";
+          cursor-theme = "Bibata-Modern-Classic";
+          cursor-size = 24;
+        };
       };
-    };
+  };
 }

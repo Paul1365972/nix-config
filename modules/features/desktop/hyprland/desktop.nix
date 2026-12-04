@@ -5,5 +5,7 @@
     bluetooth
     theme
     kitty
+    input-method
+    shell
   ];
 }

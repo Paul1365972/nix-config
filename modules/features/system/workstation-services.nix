@@ -8,7 +8,6 @@ _: {
     };
 
     homeManager.services = {
-      hyprpolkitagent.enable = true;
       protonmail-bridge.enable = true;
       udiskie = {
         enable = true;
