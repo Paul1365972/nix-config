@@ -1,0 +1,72 @@
+fail() {
+  echo "install-phos: $*" >&2
+  exit 1
+}
+
+step() {
+  printf '\n== %s\n' "$*"
+}
+
+if [ "$(id -u)" -ne 0 ]; then
+  exec sudo "$0" "$@"
+fi
+
+[ -d /sys/firmware/efi ] || fail "the installer was not started in UEFI mode"
+[ -b "$BOOT_PARTITION" ] || fail "the Windows boot partition is missing, so this is not the expected disk"
+[ -b "$WINDOWS_PARTITION" ] || fail "the Windows partition is missing, so this is not the expected disk"
+
+disk_name="$(lsblk --noheadings --output PKNAME "$BOOT_PARTITION")"
+disk="/dev/$disk_name"
+[ -b "$disk" ] || fail "cannot find the disk of the Windows boot partition"
+[ "$(lsblk --noheadings --output PKNAME "$WINDOWS_PARTITION")" = "$disk_name" ] || fail "Windows and its boot partition are on different disks"
+
+windows_partitions() {
+  sfdisk --dump "$disk" | grep --ignore-case --fixed-strings --regexp="${BOOT_PARTITION##*/}" --regexp="${WINDOWS_PARTITION##*/}"
+}
+
+step "Secrets key"
+secrets_key=/run/install-phos/sops-key.txt
+if [ ! -s "$secrets_key" ]; then
+  mkdir --parents /run/windows
+  mount --types ntfs3 --options ro "$WINDOWS_PARTITION" /run/windows \
+    || mount --types ntfs --options ro "$WINDOWS_PARTITION" /run/windows \
+    || fail "cannot read the Windows partition"
+  if [ -s "/run/windows/$SECRETS_KEY_PATH" ]; then
+    install -D --mode=0600 "/run/windows/$SECRETS_KEY_PATH" "$secrets_key"
+  fi
+  umount /run/windows
+fi
+[ -s "$secrets_key" ] || fail "the secrets key is not at C:\\${SECRETS_KEY_PATH//\//\\} on Windows"
+echo "copied from the Windows partition, which is unmounted again"
+
+step "Partition"
+if [ ! -b "$NIXOS_PARTITION" ]; then
+  before="$(windows_partitions)"
+  sector_size="$(blockdev --getss "$disk")"
+  first_sector="$(sgdisk --first-in-largest "$disk" | tail --lines=1)"
+  last_sector="$(sgdisk --end-of-largest "$disk" | tail --lines=1)"
+  free_gibibytes=$(((last_sector - first_sector + 1) * sector_size / 1024 / 1024 / 1024))
+  [ "$free_gibibytes" -ge 200 ] || fail "only $free_gibibytes GiB are unallocated on $disk"
+  echo "creating a $free_gibibytes GiB partition named ${NIXOS_PARTITION##*/} in the unallocated space of $disk"
+  sgdisk --new=0:0:0 --typecode=0:8300 --change-name="0:${NIXOS_PARTITION##*/}" "$disk"
+  partprobe "$disk"
+  udevadm settle
+  [ "$(windows_partitions)" = "$before" ] || fail "the Windows partitions changed; stop here and check the disk"
+  [ -b "$NIXOS_PARTITION" ] || fail "the new partition did not appear"
+else
+  echo "${NIXOS_PARTITION##*/} exists already"
+fi
+[ "$(lsblk --noheadings --output PKNAME "$NIXOS_PARTITION")" = "$disk_name" ] || fail "${NIXOS_PARTITION##*/} is on a different disk than Windows"
+
+step "File systems"
+"$FORMAT_AND_MOUNT"
+mkdir --parents /mnt/boot
+mountpoint --quiet /mnt/boot || mount --options umask=0077 "$BOOT_PARTITION" /mnt/boot
+install -D --mode=0600 "$secrets_key" /mnt/var/lib/sops-nix/key.txt
+
+step "System"
+nixos-install --system "$SYSTEM" --no-root-passwd --no-channel-copy --option substituters ""
+
+step "Done"
+echo "Remove the stick and run: reboot"
+echo "The first start creates the Secure Boot keys and restarts once by itself."

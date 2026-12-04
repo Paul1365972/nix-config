@@ -10,10 +10,31 @@
             "${inputs.nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix"
             (
               { pkgs, ... }:
+              let
+                phos = inputs.self.nixosConfigurations.phos.config;
+                install-phos = pkgs.writeShellApplication {
+                  name = "install-phos";
+                  runtimeInputs = with pkgs; [
+                    gptfdisk
+                    parted
+                    util-linux
+                  ];
+                  runtimeEnv = {
+                    BOOT_PARTITION = phos.fileSystems."/boot".device;
+                    NIXOS_PARTITION = phos.disko.devices.disk.nixos.device;
+                    WINDOWS_PARTITION = "/dev/disk/by-partuuid/4108e0ff-da7b-44a0-b78f-192da14180ad";
+                    SECRETS_KEY_PATH = "Users/paul/AppData/Local/phos-install/sops-key.txt";
+                    FORMAT_AND_MOUNT = lib.getExe phos.system.build.formatMount;
+                    SYSTEM = phos.system.build.toplevel;
+                  };
+                  text = builtins.readFile ./install-phos.sh;
+                };
+              in
               {
-                environment.systemPackages = with pkgs; [
-                  helix
-                  sops
+                environment.systemPackages = [
+                  pkgs.helix
+                  pkgs.sops
+                  install-phos
                 ];
               }
             )
