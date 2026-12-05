@@ -1,23 +1,43 @@
 _: {
-  den.aspects.shell = {
-    nixos.security.pam.services.quickshell.enableGnomeKeyring = true;
+  den.aspects.shell =
+    { host, ... }:
+    {
+      nixos =
+        { lib, pkgs, ... }:
+        {
+          services.greetd = {
+            enable = true;
+            settings.default_session.command = lib.concatStringsSep " " [
+              "env GREETER_USER=${(lib.head (lib.attrValues host.users)).userName} QT_SCALE_FACTOR=1.6"
+              "${lib.getExe pkgs.cage} -s --"
+              "${lib.getExe pkgs.quickshell} --path ${./phos}/greeter.qml"
+            ];
+          };
 
-    homeManager = { pkgs, ... }: {
-      home.packages = with pkgs; [
-        brightnessctl
-        cava
-        cliphist
-        hyprsunset
-        libqalculate
-        wl-clipboard
-      ];
+          security.pam.services = {
+            greetd.enableGnomeKeyring = true;
+            quickshell.enableGnomeKeyring = true;
+          };
+        };
 
-      programs.quickshell = {
-        enable = true;
-        configs.phos = ./phos;
-        activeConfig = "phos";
-        systemd.enable = true;
-      };
+      homeManager =
+        { pkgs, ... }:
+        {
+          home.packages = with pkgs; [
+            brightnessctl
+            cava
+            cliphist
+            hyprsunset
+            libqalculate
+            wl-clipboard
+          ];
+
+          programs.quickshell = {
+            enable = true;
+            configs.phos = ./phos;
+            activeConfig = "phos";
+            systemd.enable = true;
+          };
+        };
     };
-  };
 }

@@ -1,4 +1,4 @@
-{ den, lib, ... }:
+{ den, ... }:
 let
   dpms = action: ''hyprctl dispatch "hl.dsp.dpms({ action = '${action}' })"'';
 in
@@ -17,14 +17,6 @@ in
         programs.hyprland = {
           enable = true;
           withUWSM = true;
-        };
-
-        services.greetd = {
-          enable = true;
-          settings.default_session = {
-            command = "${lib.getExe pkgs.tuigreet} --time --remember --cmd 'uwsm start hyprland-uwsm.desktop'";
-            user = "greeter";
-          };
         };
 
         i18n.inputMethod = {

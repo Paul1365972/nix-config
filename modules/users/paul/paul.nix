@@ -16,19 +16,7 @@ in
     ];
 
     provides = {
-      phos =
-        { user, ... }:
-        {
-          includes = workstation;
-          nixos =
-            { pkgs, ... }:
-            {
-              services.greetd.settings.initial_session = {
-                user = user.userName;
-                command = "${pkgs.uwsm}/bin/uwsm start hyprland-uwsm.desktop";
-              };
-            };
-        };
+      phos.includes = workstation;
       phos-wsl =
         { user, ... }:
         {
