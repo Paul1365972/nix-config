@@ -22,6 +22,8 @@
           proton-pass-cli
           proton-vpn
           libreoffice
+          hunspellDicts.de_DE
+          hunspellDicts.en_US
           nautilus
           loupe
           file-roller

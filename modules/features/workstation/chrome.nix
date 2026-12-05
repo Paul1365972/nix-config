@@ -12,6 +12,10 @@ _: {
           PasswordManagerEnabled = false;
           AutofillAddressEnabled = false;
           AutofillCreditCardEnabled = false;
+          SpellcheckLanguage = [
+            "en-US"
+            "de"
+          ];
           ExtensionSettings.ghmbeldphafepmbegfdlkpapadhbakde = {
             installation_mode = "normal_installed";
             update_url = "https://clients2.google.com/service/update2/crx";
