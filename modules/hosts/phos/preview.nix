@@ -16,6 +16,7 @@
       user = "paul";
       command = "uwsm start hyprland-uwsm.desktop";
     };
+    # The preview script drives a root shell on the serial port.
     boot.kernelParams = [
       "console=ttyS0,115200"
       "console=tty0"
