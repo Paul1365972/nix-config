@@ -22,4 +22,4 @@ Run `nix fmt` as you go and `nix flake check --all-systems` once before a commit
 Nix sees only files Git tracks, so stage new files first.
 Nix cannot read a worktree that Windows Git created; run the checks in the main checkout.
 
-To see a desktop change in real Hyprland, boot phos as a virtual machine in WSL with `scripts/preview-phos.sh` (`start`, `run`, `root`, `shot`, `stop`).
+To see a desktop change in real Hyprland, boot phos as a virtual machine in WSL with `scripts/preview-phos.sh` (`start`, `run`, `root`, `shot`, `stop`; `start gtk` opens it in a window).
