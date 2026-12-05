@@ -74,7 +74,7 @@ Item {
 
         Txt {
             Layout.alignment: Qt.AlignHCenter
-            text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
+            text: clock.date.toLocaleDateString(Qt.locale(), "dddd, d. MMMM")
             font.pixelSize: Theme.fontTitle + 6
             color: Qt.alpha("#ffffff", 0.9)
         }

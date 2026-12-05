@@ -56,7 +56,7 @@ PanelWindow {
         }
 
         Txt {
-            text: Qt.formatDateTime(Shell.now, "dddd, d MMMM")
+            text: Shell.now.toLocaleDateString(Qt.locale(), "dddd, d. MMMM")
             font.pixelSize: Theme.fontTitle + 6
             color: Qt.alpha("#ffffff", 0.9)
             style: Text.Raised

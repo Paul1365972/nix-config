@@ -24,8 +24,8 @@ Popout {
             Layout.fillWidth: true
             spacing: 0
 
-            Txt { text: Qt.formatDateTime(Shell.now, "dddd"); color: Theme.accent; font.weight: Font.DemiBold }
-            Txt { text: Qt.formatDateTime(Shell.now, "d MMMM yyyy"); font.pixelSize: Theme.fontTitle + 2; font.weight: Font.DemiBold }
+            Txt { text: Shell.now.toLocaleDateString(Qt.locale(), "dddd"); color: Theme.accent; font.weight: Font.DemiBold }
+            Txt { text: Shell.now.toLocaleDateString(Qt.locale(), "d. MMMM yyyy"); font.pixelSize: Theme.fontTitle + 2; font.weight: Font.DemiBold }
         }
 
         RowLayout {
@@ -60,7 +60,7 @@ Popout {
                 Txt {
                     Layout.fillWidth: true
                     Layout.leftMargin: 6
-                    text: Qt.formatDate(root.shown, "MMMM yyyy")
+                    text: root.shown.toLocaleDateString(Qt.locale(), "MMMM yyyy")
                     font.weight: Font.DemiBold
                 }
 

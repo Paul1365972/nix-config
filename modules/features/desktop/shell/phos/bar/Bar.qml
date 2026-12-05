@@ -99,7 +99,7 @@ PanelWindow {
                 }
 
                 Txt {
-                    text: Qt.formatDateTime(Shell.now, "ddd d MMM")
+                    text: Shell.now.toLocaleDateString(Qt.locale(), "ddd d. MMM")
                     color: Theme.textMuted
                 }
 

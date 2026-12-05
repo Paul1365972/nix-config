@@ -12,7 +12,7 @@ in
     ];
 
     nixos =
-      { pkgs, ... }:
+      { lib, pkgs, ... }:
       {
         programs.hyprland = {
           enable = true;
@@ -37,6 +37,17 @@ in
             };
           };
         };
+
+        i18n.extraLocaleSettings = lib.genAttrs [
+          "LC_ADDRESS"
+          "LC_MEASUREMENT"
+          "LC_MONETARY"
+          "LC_NAME"
+          "LC_NUMERIC"
+          "LC_PAPER"
+          "LC_TELEPHONE"
+          "LC_TIME"
+        ] (_: "de_DE.UTF-8");
 
         environment.sessionVariables.NIXOS_OZONE_WL = "1";
       };
