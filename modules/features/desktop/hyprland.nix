@@ -58,6 +58,7 @@ in
             {
               output = "";
               mode = "highrr";
+              bitdepth = 10;
             }
           ];
           extraConfig = builtins.readFile ./hyprland.lua;
