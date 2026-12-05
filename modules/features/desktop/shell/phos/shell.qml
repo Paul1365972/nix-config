@@ -26,6 +26,7 @@ ShellRoot {
     LazyLoader { active: Shell.active === "clipboard"; Clipboard {} }
     LazyLoader { active: Shell.active === "style"; StylePicker {} }
     LazyLoader { active: Shell.active === "session"; SessionMenu {} }
+    LazyLoader { active: Shell.active === "shortcuts"; Shortcuts {} }
 
     NotificationPopups {}
     Osd {}
