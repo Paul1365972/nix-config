@@ -12,6 +12,13 @@ import qs.components
 ColumnLayout {
     id: root
 
+    readonly property list<PwNode> sinks: Pipewire.nodes.values.filter(node => node.isSink && !node.isStream && node.audio)
+    readonly property list<PwNode> streams: Pipewire.nodes.values.filter(node => node.isSink && node.isStream && node.audio)
+
+    PwObjectTracker {
+        objects: [...root.sinks, ...root.streams]
+    }
+
     spacing: 6
 
     Txt {
@@ -21,50 +28,27 @@ ColumnLayout {
     }
 
     Repeater {
-        model: Audio.sinks
+        model: root.sinks
 
-        Clickable {
-            id: sink
-
+        DeviceRow {
             required property PwNode modelData
-            readonly property bool current: modelData === Audio.sink
 
-            Layout.fillWidth: true
-            implicitHeight: 42
-            radius: Theme.radiusSmall
-            highlighted: current
-            highlightColor: Theme.surfaceHigh
+            label: modelData.description || modelData.name
+            icon: "speaker"
+            highlighted: modelData === Audio.sink
             onClicked: Pipewire.preferredDefaultAudioSink = modelData
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                spacing: 10
-
-                Icon {
-                    name: sink.modelData.description.toLowerCase().includes("hdmi") ? "tv" : sink.modelData.description.toLowerCase().includes("headphone") ? "headphones" : "speaker"
-                    size: 18
-                    color: sink.current ? Theme.accent : Theme.text
-                }
-
-                Txt {
-                    Layout.fillWidth: true
-                    text: sink.modelData.description || sink.modelData.name
-                }
-            }
         }
     }
 
     Txt {
-        visible: Audio.streams.length > 0
+        visible: root.streams.length > 0
         text: "Apps"
         color: Theme.textMuted
         font.pixelSize: Theme.fontSmall
     }
 
     Repeater {
-        model: Audio.streams
+        model: root.streams
 
         RowLayout {
             id: stream

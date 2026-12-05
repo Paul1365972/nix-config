@@ -6,69 +6,28 @@ import Quickshell
 Singleton {
     id: root
 
-    property bool ready: false
-    property real temperature: 0
-    property real feelsLike: 0
-    property string condition: ""
-    property string icon: "partly_cloudy_day"
-    property string place: ""
-    property var forecast: []
+    property var current: null
+    readonly property bool ready: current !== null
+    readonly property real temperature: Number(current?.temp_C ?? 0)
+    readonly property string condition: current?.weatherDesc[0].value ?? ""
+    readonly property string icon: ready ? weatherIcon(Number(current.weatherCode)) : "partly_cloudy_day"
 
-    readonly property var icons: ({
-            "113": "clear_day",
-            "116": "partly_cloudy_day",
-            "119": "cloud",
-            "122": "cloud",
-            "143": "foggy",
-            "248": "foggy",
-            "260": "foggy",
-            "176": "rainy",
-            "263": "rainy",
-            "266": "rainy",
-            "293": "rainy",
-            "296": "rainy",
-            "299": "rainy",
-            "302": "rainy",
-            "305": "rainy",
-            "308": "rainy",
-            "353": "rainy",
-            "356": "rainy",
-            "359": "rainy",
-            "179": "weather_snowy",
-            "227": "weather_snowy",
-            "230": "weather_snowy",
-            "323": "weather_snowy",
-            "326": "weather_snowy",
-            "329": "weather_snowy",
-            "332": "weather_snowy",
-            "335": "weather_snowy",
-            "338": "weather_snowy",
-            "368": "weather_snowy",
-            "371": "weather_snowy",
-            "200": "thunderstorm",
-            "386": "thunderstorm",
-            "389": "thunderstorm"
-        })
+    function weatherIcon(code: int): string {
+        if (code === 113) return "clear_day";
+        if (code === 116) return "partly_cloudy_day";
+        if (code === 119 || code === 122) return "cloud";
+        if (code === 143 || code === 248 || code === 260) return "foggy";
+        if (code === 200 || code >= 386) return "thunderstorm";
+        if ([179, 182, 185, 227, 230, 281, 284, 350].includes(code) || (code >= 311 && code <= 338) || (code >= 362 && code <= 377))
+            return "weather_snowy";
+        return "rainy";
+    }
 
     function refresh(): void {
         const request = new XMLHttpRequest();
         request.onreadystatechange = () => {
-            if (request.readyState !== XMLHttpRequest.DONE || request.status !== 200)
-                return;
-            const data = JSON.parse(request.responseText);
-            const now = data.current_condition[0];
-            root.temperature = parseFloat(now.temp_C);
-            root.feelsLike = parseFloat(now.FeelsLikeC);
-            root.condition = now.weatherDesc[0].value;
-            root.icon = root.icons[now.weatherCode] ?? "partly_cloudy_day";
-            root.place = data.nearest_area?.[0]?.areaName?.[0]?.value ?? "";
-            root.forecast = data.weather.slice(0, 3).map(day => ({
-                        date: day.date,
-                        high: parseFloat(day.maxtempC),
-                        low: parseFloat(day.mintempC),
-                        icon: root.icons[day.hourly[4].weatherCode] ?? "partly_cloudy_day"
-                    }));
-            root.ready = true;
+            if (request.readyState === XMLHttpRequest.DONE && request.status === 200)
+                root.current = JSON.parse(request.responseText).current_condition[0];
         };
         request.open("GET", `https://wttr.in/${encodeURIComponent(Settings.weatherLocation)}?format=j1`);
         request.send();

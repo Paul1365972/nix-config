@@ -10,11 +10,15 @@ import qs.components
 ColumnLayout {
     id: root
 
-    property bool scanning: false
     property var asking: null
 
     spacing: 4
-    onScanningChanged: Connectivity.scan(scanning)
+    Binding {
+        target: Connectivity.wifi
+        property: "scannerEnabled"
+        value: true
+        when: Connectivity.wifi !== null
+    }
 
     Txt {
         visible: Connectivity.networks.length === 0
@@ -34,12 +38,12 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
 
-            Clickable {
-                Layout.fillWidth: true
-                implicitHeight: 44
-                radius: Theme.radiusSmall
+            DeviceRow {
+                label: entry.modelData.name
+                icon: Connectivity.signalIcon(entry.modelData.signalStrength)
+                statusIcon: entry.secured ? "lock" : ""
+                detail: entry.modelData.stateChanging ? "…" : ""
                 highlighted: entry.modelData.connected
-                highlightColor: Theme.surfaceHigh
                 onClicked: {
                     if (entry.modelData.connected)
                         entry.modelData.disconnect();
@@ -47,38 +51,6 @@ ColumnLayout {
                         entry.modelData.connect();
                     else
                         root.asking = entry.modelData;
-                }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    spacing: 10
-
-                    Icon {
-                        name: entry.modelData.signalStrength > 0.75 ? "signal_wifi_4_bar" : entry.modelData.signalStrength > 0.5 ? "network_wifi_3_bar" : entry.modelData.signalStrength > 0.25 ? "network_wifi_2_bar" : "network_wifi_1_bar"
-                        size: 18
-                        color: entry.modelData.connected ? Theme.accent : Theme.text
-                    }
-
-                    Txt {
-                        Layout.fillWidth: true
-                        text: entry.modelData.name
-                        font.weight: entry.modelData.connected ? Font.DemiBold : Font.Normal
-                    }
-
-                    Icon {
-                        visible: entry.secured
-                        name: "lock"
-                        size: 15
-                        color: Theme.textFaint
-                    }
-
-                    Txt {
-                        visible: entry.modelData.stateChanging
-                        text: "…"
-                        color: Theme.textMuted
-                    }
                 }
             }
 

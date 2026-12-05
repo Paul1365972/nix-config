@@ -9,13 +9,14 @@ import qs.components
 ColumnLayout {
     id: root
 
-    property bool discovering: false
     readonly property var devices: Bluetooth.devices.values.slice().sort((left, right) => (right.connected - left.connected) || (right.paired - left.paired) || left.name.localeCompare(right.name))
 
     spacing: 4
-    onDiscoveringChanged: {
-        if (Bluetooth.defaultAdapter?.enabled)
-            Bluetooth.defaultAdapter.discovering = discovering;
+    Binding {
+        target: Bluetooth.defaultAdapter
+        property: "discovering"
+        value: true
+        when: Bluetooth.defaultAdapter?.enabled ?? false
     }
 
     Txt {
@@ -27,16 +28,19 @@ ColumnLayout {
     Repeater {
         model: root.devices.slice(0, 9)
 
-        Clickable {
-            id: entry
-
+        DeviceRow {
             required property BluetoothDevice modelData
 
-            Layout.fillWidth: true
-            implicitHeight: 44
-            radius: Theme.radiusSmall
+            label: modelData.name || modelData.address
+            icon: modelData.connected ? "bluetooth_connected" : "bluetooth"
             highlighted: modelData.connected
-            highlightColor: Theme.surfaceHigh
+            detail: {
+                if (modelData.batteryAvailable)
+                    return `${Math.round(modelData.battery * 100)}%`;
+                if (modelData.pairing || modelData.state === BluetoothDeviceState.Connecting)
+                    return "…";
+                return modelData.paired ? "" : "Pair";
+            }
             onClicked: {
                 if (modelData.connected)
                     modelData.disconnect();
@@ -44,31 +48,6 @@ ColumnLayout {
                     modelData.connect();
                 else
                     modelData.pair();
-            }
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                spacing: 10
-
-                Icon {
-                    name: entry.modelData.icon.includes("audio") || entry.modelData.icon.includes("headset") ? "headphones" : entry.modelData.icon.includes("mouse") ? "mouse" : entry.modelData.icon.includes("keyboard") ? "keyboard" : entry.modelData.icon.includes("phone") ? "smartphone" : "bluetooth"
-                    size: 18
-                    color: entry.modelData.connected ? Theme.accent : Theme.text
-                }
-
-                Txt {
-                    Layout.fillWidth: true
-                    text: entry.modelData.name || entry.modelData.address
-                    font.weight: entry.modelData.connected ? Font.DemiBold : Font.Normal
-                }
-
-                Txt {
-                    text: entry.modelData.batteryAvailable ? `${Math.round(entry.modelData.battery * 100)}%` : entry.modelData.pairing || entry.modelData.state === BluetoothDeviceState.Connecting ? "…" : !entry.modelData.paired ? "Pair" : ""
-                    color: Theme.textMuted
-                    font.pixelSize: Theme.fontSmall
-                }
             }
         }
     }

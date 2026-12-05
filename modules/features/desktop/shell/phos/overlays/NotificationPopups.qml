@@ -9,18 +9,10 @@ import qs.services
 import qs.components
 
 PanelWindow {
-    id: root
-
-    screen: Panels.focusedScreen
-    visible: Notifications.popups.length > 0 && !Panels.overlay
-    anchors {
-        top: true
-        right: true
-    }
-    margins {
-        top: 8
-        right: 10
-    }
+    screen: Shell.focusedScreen
+    visible: Notifications.popups.length > 0 && !["launcher", "clipboard", "style", "session"].includes(Shell.active)
+    anchors { top: true; right: true }
+    margins { top: 8; right: 10 }
     implicitWidth: 390
     implicitHeight: stack.implicitHeight + 24
     color: "transparent"
@@ -28,22 +20,14 @@ PanelWindow {
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "phos-notifications"
-    mask: Region {
-        item: stack
-    }
+    mask: Region { item: stack }
 
     Column {
         id: stack
-
         width: parent.width
         spacing: 8
-
         move: Transition {
-            NumberAnimation {
-                properties: "y"
-                duration: Theme.duration
-                easing.type: Easing.OutCubic
-            }
+            NumberAnimation { properties: "y"; duration: Theme.duration; easing.type: Easing.OutCubic }
         }
 
         Repeater {
@@ -51,30 +35,18 @@ PanelWindow {
 
             NotificationCard {
                 id: card
-
                 required property Notification modelData
+                property bool shown: false
 
                 width: stack.width
                 notification: modelData
                 onDismissed: Notifications.dismissPopup(modelData)
                 x: shown ? 0 : width + 20
                 opacity: shown ? 1 : 0
-
-                property bool shown: false
                 Component.onCompleted: shown = true
 
-                Behavior on x {
-                    NumberAnimation {
-                        duration: Theme.durationSlow
-                        easing.type: Easing.OutBack
-                        easing.overshoot: 0.9
-                    }
-                }
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Theme.duration
-                    }
-                }
+                Behavior on x { NumberAnimation { duration: Theme.durationSlow; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.duration } }
 
                 Timer {
                     interval: card.modelData.expireTimeout > 0 ? card.modelData.expireTimeout : 6000

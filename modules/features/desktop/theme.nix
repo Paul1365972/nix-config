@@ -61,13 +61,7 @@ _: {
           platformTheme.name = "gtk3";
         };
 
-        dconf.settings."org/gnome/desktop/interface" = {
-          icon-theme = "Papirus-Dark";
-          font-name = "Inter 11";
-          monospace-font-name = "JetBrainsMono Nerd Font 11";
-          cursor-theme = "Bibata-Modern-Classic";
-          cursor-size = 24;
-        };
+        dconf.settings."org/gnome/desktop/interface".monospace-font-name = "JetBrainsMono Nerd Font 11";
       };
   };
 }

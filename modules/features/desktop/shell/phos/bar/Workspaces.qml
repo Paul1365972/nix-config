@@ -11,9 +11,10 @@ Box {
 
     required property ShellScreen screen
 
-    readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
-    readonly property int activeId: monitor?.activeWorkspace?.id ?? 1
-    readonly property var occupied: Hyprland.workspaces.values.filter(workspace => workspace.id > 0 && workspace.toplevels.values.length > 0).map(workspace => workspace.id)
+    readonly property int activeId: Hyprland.monitorFor(screen)?.activeWorkspace?.id ?? 1
+    readonly property var occupied: Hyprland.workspaces.values
+        .filter(workspace => workspace.id > 0 && workspace.toplevels.values.length > 0)
+        .map(workspace => workspace.id)
     readonly property int count: Math.max(5, activeId, ...occupied)
 
     implicitWidth: row.implicitWidth + 12
@@ -23,7 +24,6 @@ Box {
 
     Row {
         id: row
-
         anchors.centerIn: parent
 
         Repeater {
@@ -42,12 +42,7 @@ Box {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Hyprland.dispatch(`hl.dsp.focus({ workspace = ${workspaceId} })`)
 
-                Behavior on width {
-                    NumberAnimation {
-                        duration: Theme.duration
-                        easing.type: Easing.OutCubic
-                    }
-                }
+                Behavior on width { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
 
                 Rectangle {
                     anchors.centerIn: parent
@@ -58,18 +53,8 @@ Box {
                     border.width: slot.active || slot.busy ? 0 : 1.5
                     border.color: Theme.textFaint
 
-                    Behavior on width {
-                        NumberAnimation {
-                            duration: Theme.duration
-                            easing.type: Easing.OutBack
-                            easing.overshoot: 1.6
-                        }
-                    }
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Theme.duration
-                        }
-                    }
+                    Behavior on width { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+                    Behavior on color { ColorAnimation { duration: Theme.duration } }
                 }
             }
         }

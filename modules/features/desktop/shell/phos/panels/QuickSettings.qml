@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Bluetooth
-import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import qs.theme
 import qs.services
@@ -17,10 +16,6 @@ Popout {
 
     name: "settings"
     cardWidth: 400
-    onOpenChanged: {
-        if (!open)
-            page = "main";
-    }
 
     readonly property UPowerDevice battery: UPower.displayDevice
     readonly property var profiles: [
@@ -29,6 +24,7 @@ Popout {
         { profile: PowerProfile.Performance, label: "Performance", icon: "bolt" }
     ]
     readonly property var currentProfile: profiles.find(entry => entry.profile === PowerProfiles.profile) ?? profiles[1]
+    readonly property var connectedBluetooth: Bluetooth.devices.values.filter(device => device.connected)
 
     function remaining(): string {
         if (!battery?.isLaptopBattery)
@@ -64,20 +60,15 @@ Popout {
             }
         }
 
-        IconButton {
-            icon: "palette"
-            onClicked: Panels.toggleOverlay("style")
-        }
-
+        IconButton { icon: "palette"; onClicked: Shell.toggle("style", root.screen) }
         IconButton {
             icon: "lock"
-            onClicked: Session.run("lock")
+            onClicked: {
+                Shell.active = "";
+                Quickshell.execDetached(["loginctl", "lock-session"]);
+            }
         }
-
-        IconButton {
-            icon: "power_settings_new"
-            onClicked: Panels.toggleOverlay("session")
-        }
+        IconButton { icon: "power_settings_new"; onClicked: Shell.toggle("session", root.screen) }
     }
 
     ColumnLayout {
@@ -98,10 +89,7 @@ Popout {
                 onIconClicked: Audio.toggleMute()
             }
 
-            IconButton {
-                icon: "tune"
-                onClicked: root.page = "audio"
-            }
+            IconButton { icon: "tune"; onClicked: root.page = "audio" }
         }
 
         LevelSlider {
@@ -134,16 +122,15 @@ Popout {
 
         Tile {
             Layout.fillWidth: true
-            readonly property var connected: Bluetooth.devices.values.filter(device => device.connected)
-            icon: connected.length > 0 ? "bluetooth_connected" : "bluetooth"
+            icon: root.connectedBluetooth.length > 0 ? "bluetooth_connected" : "bluetooth"
             label: "Bluetooth"
-            detail: !(Bluetooth.defaultAdapter?.enabled ?? false) ? "Off" : connected.length === 1 ? connected[0].name : connected.length > 1 ? `${connected.length} devices` : "On"
+            detail: !(Bluetooth.defaultAdapter?.enabled ?? false) ? "Off"
+                : root.connectedBluetooth.length === 1 ? root.connectedBluetooth[0].name
+                : root.connectedBluetooth.length > 1 ? `${root.connectedBluetooth.length} devices`
+                : "On"
             active: Bluetooth.defaultAdapter?.enabled ?? false
             expandable: true
-            onClicked: {
-                if (Bluetooth.defaultAdapter)
-                    Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled;
-            }
+            onClicked: { if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; }
             onExpand: root.page = "bluetooth"
         }
 
@@ -166,9 +153,9 @@ Popout {
             Layout.fillWidth: true
             icon: "nightlight"
             label: "Night light"
-            detail: NightLight.label
-            active: NightLight.active
-            onClicked: NightLight.cycle()
+            detail: Shell.nightLightLabel
+            active: Shell.nightLight
+            onClicked: Shell.cycleNightLight()
         }
 
         Tile {
@@ -184,103 +171,85 @@ Popout {
             Layout.fillWidth: true
             icon: "coffee"
             label: "Keep awake"
-            detail: Panels.caffeine ? "On" : "Off"
-            active: Panels.caffeine
-            onClicked: Panels.caffeine = !Panels.caffeine
+            detail: Shell.keepAwake ? "On" : "Off"
+            active: Shell.keepAwake
+            onClicked: Shell.keepAwake = !Shell.keepAwake
         }
     }
 
     RowLayout {
         width: parent.width
-        visible: root.page === "main"
-        spacing: 0
+        visible: root.page !== "main"
 
-        Repeater {
-            model: Theme.schemes
-
-            Item {
-                id: swatch
-
-                required property Scheme modelData
-                readonly property bool current: modelData.key === Theme.scheme.key
-
-                Layout.fillWidth: true
-                implicitHeight: 40
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 34
-                    height: 34
-                    radius: 17
-                    color: swatch.modelData.background
-                    border.width: swatch.current ? 2 : 1
-                    border.color: swatch.current ? Theme.text : Theme.outline
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 16
-                        height: 16
-                        radius: 8
-                        color: swatch.modelData.accent
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Settings.theme = swatch.modelData.key
-                }
-            }
-        }
-    }
-
-    Header {
-        visible: root.page === "wifi"
-        title: "Wi-Fi"
-    }
-
-    WifiList {
-        visible: root.page === "wifi"
-        width: parent.width
-        scanning: root.open && root.page === "wifi"
-    }
-
-    Header {
-        visible: root.page === "bluetooth"
-        title: "Bluetooth"
-    }
-
-    BluetoothList {
-        visible: root.page === "bluetooth"
-        width: parent.width
-        discovering: root.open && root.page === "bluetooth"
-    }
-
-    Header {
-        visible: root.page === "audio"
-        title: "Sound"
-    }
-
-    AudioMixer {
-        visible: root.page === "audio"
-        width: parent.width
-    }
-
-    component Header: RowLayout {
-        property string title
-
-        width: parent.width
-
-        IconButton {
-            icon: "arrow_back"
-            onClicked: root.page = "main"
-        }
+        IconButton { icon: "arrow_back"; onClicked: root.page = "main" }
 
         Txt {
             Layout.fillWidth: true
-            text: parent.title
+            text: root.page === "wifi" ? "Wi-Fi" : root.page === "bluetooth" ? "Bluetooth" : "Sound"
             font.pixelSize: Theme.fontTitle
             font.weight: Font.DemiBold
+        }
+    }
+
+    Loader {
+        width: parent.width
+        visible: source !== ""
+        source: ({ wifi: "WifiList.qml", bluetooth: "BluetoothList.qml", audio: "AudioMixer.qml" })[root.page] ?? ""
+    }
+
+    component Tile: Clickable {
+        id: tile
+
+        property string icon
+        property string label
+        property string detail
+        property bool active: false
+        property bool expandable: false
+
+        signal expand
+
+        radius: Theme.radius
+        highlighted: active
+        restColor: Theme.surfaceHigh
+        implicitHeight: 60
+
+        RowLayout {
+            anchors { fill: parent; leftMargin: 14; rightMargin: tile.expandable ? 4 : 14 }
+            spacing: 12
+
+            Icon {
+                name: tile.icon
+                filled: tile.active
+                size: 22
+                color: tile.active ? Theme.onAccent : Theme.text
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+
+                Txt {
+                    Layout.fillWidth: true
+                    text: tile.label
+                    font.weight: Font.Medium
+                    color: tile.active ? Theme.onAccent : Theme.text
+                }
+
+                Txt {
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: tile.detail
+                    font.pixelSize: Theme.fontSmall
+                    color: tile.active ? Qt.alpha(Theme.onAccent, 0.78) : Theme.textMuted
+                }
+            }
+
+            IconButton {
+                visible: tile.expandable
+                icon: "chevron_right"
+                iconColor: tile.active ? Theme.onAccent : Theme.textMuted
+                onClicked: tile.expand()
+            }
         }
     }
 }

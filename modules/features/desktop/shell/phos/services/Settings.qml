@@ -5,8 +5,6 @@ import Quickshell
 import Quickshell.Io
 
 Singleton {
-    id: root
-
     property alias theme: settings.theme
     property alias wallpaper: settings.wallpaper
     property alias accentFromWallpaper: settings.accentFromWallpaper
@@ -24,6 +22,7 @@ Singleton {
     FileView {
         path: `${Quickshell.env("HOME")}/.local/state/phos/settings.json`
         watchChanges: true
+        printErrors: false
         onFileChanged: reload()
         onAdapterUpdated: writeAdapter()
         onLoadFailed: error => {
@@ -33,7 +32,6 @@ Singleton {
 
         JsonAdapter {
             id: settings
-
             property string theme: "midnight"
             property string wallpaper: ""
             property bool accentFromWallpaper: false

@@ -12,15 +12,10 @@ import qs.components
 PanelWindow {
     id: root
 
-    required property ShellScreen modelData
+    readonly property color ink: Wallpapers.usingImage || Theme.dark ? "#ffffff" : Theme.text
+    readonly property color inkShadow: Wallpapers.usingImage || Theme.dark ? Qt.alpha("#000000", 0.25) : "transparent"
 
-    screen: modelData
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
+    anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: Theme.background
     WlrLayershell.layer: WlrLayer.Background
@@ -29,17 +24,11 @@ PanelWindow {
     GlowWallpaper {
         anchors.fill: parent
         opacity: Wallpapers.usingImage && picture.status === Image.Ready ? 0 : 1
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.durationSlow
-            }
-        }
+        Behavior on opacity { NumberAnimation { duration: Theme.durationSlow } }
     }
 
     Image {
         id: picture
-
         anchors.fill: parent
         source: Wallpapers.source
         sourceSize.width: root.screen.width * root.screen.devicePixelRatio
@@ -47,32 +36,15 @@ PanelWindow {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         opacity: status === Image.Ready ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.durationSlow
-            }
-        }
-    }
-
-    readonly property color ink: Wallpapers.usingImage || Theme.dark ? "#ffffff" : Theme.text
-    readonly property color inkShadow: Wallpapers.usingImage || Theme.dark ? Qt.alpha("#000000", 0.25) : "transparent"
-
-    SystemClock {
-        id: clock
-
-        precision: SystemClock.Minutes
+        Behavior on opacity { NumberAnimation { duration: Theme.durationSlow } }
     }
 
     ColumnLayout {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: 72
-        anchors.bottomMargin: 80
+        anchors { left: parent.left; bottom: parent.bottom; leftMargin: 72; bottomMargin: 80 }
         spacing: 4
 
         Txt {
-            text: Qt.formatDateTime(clock.date, "HH:mm")
+            text: Qt.formatDateTime(Shell.now, "HH:mm")
             font.pixelSize: Theme.fontDisplay + 24
             font.weight: Font.Light
             color: root.ink
@@ -81,7 +53,7 @@ PanelWindow {
         }
 
         Txt {
-            text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
+            text: Qt.formatDateTime(Shell.now, "dddd, d MMMM")
             font.pixelSize: Theme.fontTitle + 6
             color: Qt.alpha(root.ink, 0.9)
             style: Text.Raised
@@ -94,16 +66,8 @@ PanelWindow {
 
             Pill {
                 visible: Weather.ready
-
-                Icon {
-                    name: Weather.icon
-                    size: 22
-                    color: Theme.accent
-                }
-
-                Txt {
-                    text: `${Math.round(Weather.temperature)}°  ${Weather.condition}`
-                }
+                Icon { name: Weather.icon; size: 22; color: Theme.accent }
+                Txt { text: `${Math.round(Weather.temperature)}°  ${Weather.condition}` }
             }
 
             Pill {
@@ -125,7 +89,7 @@ PanelWindow {
 
                 Txt {
                     Layout.maximumWidth: 280
-                    text: [Media.player?.trackTitle, Media.player?.trackArtist].filter(part => part).join("  ·  ")
+                    text: [Media.player?.trackTitle, Media.player?.trackArtist].filter(Boolean).join("  ·  ")
                 }
 
                 IconButton {
@@ -149,7 +113,6 @@ PanelWindow {
 
         RowLayout {
             id: row
-
             anchors.centerIn: parent
             spacing: 10
         }

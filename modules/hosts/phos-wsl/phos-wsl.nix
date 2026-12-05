@@ -6,17 +6,13 @@
     inputs.flake-compat.follows = "";
   };
 
-  den.hosts.x86_64-linux.phos-wsl = {
-    users.paul = { };
-  };
+  den.hosts.x86_64-linux.phos-wsl.users.paul = { };
 
   den.aspects.phos-wsl = {
     includes = with den.aspects; [
       common
       comin
-      binfmt
-      nix-development
-      rust
+      development
     ];
 
     nixos = {

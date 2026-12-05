@@ -11,7 +11,6 @@ MouseArea {
 
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
     Box {
         anchors.fill: parent
@@ -20,11 +19,6 @@ MouseArea {
         scale: root.pressed ? 0.96 : 1
         z: -1
 
-        Behavior on scale {
-            NumberAnimation {
-                duration: Theme.durationFast
-                easing.type: Easing.OutCubic
-            }
-        }
+        Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutCubic } }
     }
 }

@@ -8,66 +8,62 @@ Singleton {
     id: root
 
     property real value: 0
-    readonly property bool available: maximum > 0
-    property int maximum: 0
+    property bool available: false
     property bool announce: false
-    property int pending: -1
 
     signal changedByUser
 
     function set(fraction: real): void {
         const percent = Math.round(Math.max(0.01, Math.min(1, fraction)) * 100);
         value = percent / 100;
-        if (setter.running) {
-            pending = percent;
-        } else {
-            setter.command = ["brightnessctl", "--class=backlight", "--quiet", "set", `${percent}%`];
-            setter.running = true;
-        }
+        ctl.run(["set", `${percent}%`]);
         changedByUser();
     }
 
-    function step(delta: real): void {
-        set(value + delta);
-    }
+    Component.onCompleted: ctl.run(["info"])
 
     Process {
-        id: reader
+        id: ctl
 
-        command: ["brightnessctl", "--class=backlight", "--machine-readable", "info"]
-        running: true
+        property var queued: null
+
+        function run(args: var): void {
+            if (running) {
+                queued = args;
+                return;
+            }
+            command = ["brightnessctl", "--class=backlight", "--machine-readable", ...args];
+            running = true;
+        }
+
         stdout: StdioCollector {
             onStreamFinished: {
                 const fields = text.trim().split(",");
-                if (fields.length >= 5) {
-                    root.maximum = parseInt(fields[4]);
-                    root.value = parseInt(fields[2]) / Math.max(1, root.maximum);
-                }
-                if (root.announce)
+                const max = Number(fields[4]);
+                root.available = max > 0;
+                if (root.available)
+                    root.value = Number(fields[2]) / max;
+                if (root.announce) {
+                    root.announce = false;
                     root.changedByUser();
-                root.announce = false;
+                }
             }
         }
-    }
-
-    Process {
-        id: setter
 
         onExited: {
-            if (root.pending < 0)
-                return;
-            command = ["brightnessctl", "--class=backlight", "--quiet", "set", `${root.pending}%`];
-            root.pending = -1;
-            running = true;
+            if (queued) {
+                const next = queued;
+                queued = null;
+                run(next);
+            }
         }
     }
 
     IpcHandler {
         target: "brightness"
-
         function refresh(): void {
             root.announce = true;
-            reader.running = true;
+            ctl.run(["info"]);
         }
     }
 }

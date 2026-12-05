@@ -19,7 +19,6 @@ Item {
 
     Box {
         id: track
-
         anchors.fill: parent
         radius: height / 2
         color: Theme.surfaceHigh
@@ -33,17 +32,13 @@ Item {
 
             Behavior on width {
                 enabled: !area.pressed
-                NumberAnimation {
-                    duration: Theme.duration
-                    easing.type: Easing.OutCubic
-                }
+                NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic }
             }
         }
     }
 
     MouseArea {
         id: area
-
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
 
@@ -52,17 +47,12 @@ Item {
         }
 
         onPressed: mouse => update(mouse.x)
-        onPositionChanged: mouse => {
-            if (pressed)
-                update(mouse.x);
-        }
+        onPositionChanged: mouse => { if (pressed) update(mouse.x); }
         onWheel: wheel => root.moved(Math.max(0, Math.min(root.maximum, root.value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))))
     }
 
     IconButton {
-        anchors.left: parent.left
-        anchors.leftMargin: 5
-        anchors.verticalCenter: parent.verticalCenter
+        anchors { left: parent.left; leftMargin: 5; verticalCenter: parent.verticalCenter }
         icon: root.icon
         filled: true
         iconSize: 20

@@ -39,10 +39,14 @@ Singleton {
             notification.closed.connect(() => root.popups = root.popups.filter(candidate => candidate !== notification));
             if (notification.lastGeneration)
                 return;
-            if (!Settings.doNotDisturb || notification.urgency === NotificationUrgency.Critical)
-                root.popups = [notification, ...root.popups].slice(0, 4);
-            else if (notification.transient)
-                notification.expire();
+            if (Settings.doNotDisturb && notification.urgency !== NotificationUrgency.Critical) {
+                if (notification.transient)
+                    notification.expire();
+                return;
+            }
+            if (root.popups.length === 4)
+                root.dismissPopup(root.popups[3]);
+            root.popups = [notification, ...root.popups];
         }
     }
 }

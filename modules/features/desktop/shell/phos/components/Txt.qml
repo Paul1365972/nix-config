@@ -9,10 +9,5 @@ Text {
     elide: Text.ElideRight
     verticalAlignment: Text.AlignVCenter
 
-    Behavior on color {
-        ColorAnimation {
-            duration: Theme.durationColor
-            easing.type: Easing.OutCubic
-        }
-    }
+    Behavior on color { ColorAnimation { duration: Theme.durationColor; easing.type: Easing.OutCubic } }
 }

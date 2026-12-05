@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma Env QS_NO_RELOAD_POPUP=1
+//@ pragma Env QS_ICON_THEME=Papirus-Dark
 
 import QtQuick
 import Quickshell
@@ -13,29 +14,21 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
-        Desktop {}
+        Scope {
+            id: monitor
+            required property ShellScreen modelData
+            Desktop { screen: monitor.modelData }
+            Bar { screen: monitor.modelData }
+        }
     }
 
-    Variants {
-        model: Quickshell.screens
-
-        Bar {}
-    }
-
-    Variants {
-        model: Quickshell.screens
-
-        ScreenCorners {}
-    }
+    LazyLoader { active: Shell.active === "launcher"; Launcher {} }
+    LazyLoader { active: Shell.active === "clipboard"; Clipboard {} }
+    LazyLoader { active: Shell.active === "style"; StylePicker {} }
+    LazyLoader { active: Shell.active === "session"; SessionMenu {} }
 
     NotificationPopups {}
     Osd {}
-    Launcher {}
-    StylePicker {}
-    SessionMenu {}
-    Clipboard {}
     PolkitDialog {}
     Lock {}
-
-    Component.onCompleted: [ThemeSync.signature, NightLight.active, Brightness.available, Media.active]
 }

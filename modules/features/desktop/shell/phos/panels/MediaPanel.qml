@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -23,20 +22,17 @@ Popout {
     Timer {
         interval: 1000
         repeat: true
-        running: root.open && (root.player?.isPlaying ?? false)
+        running: root.player?.isPlaying ?? false
         onTriggered: root.player?.positionChanged()
     }
 
     Process {
-        running: root.open && (root.player?.isPlaying ?? false)
+        running: root.player?.isPlaying ?? false
         command: ["cava", "-p", Quickshell.shellPath("panels/cava.conf")]
         stdout: SplitParser {
-            onRead: line => root.bars = line.split(";").filter(part => part !== "").map(Number)
+            onRead: line => root.bars = line.split(";").filter(Boolean).map(Number)
         }
-        onRunningChanged: {
-            if (!running)
-                root.bars = [];
-        }
+        onRunningChanged: { if (!running) root.bars = []; }
     }
 
     ClippingRectangle {
@@ -45,42 +41,21 @@ Popout {
         radius: Theme.radius
         color: Theme.surfaceHigh
 
-        Image {
-            id: art
-
-            anchors.fill: parent
-            source: root.player?.trackArtUrl ?? ""
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            visible: false
-        }
-
-        MultiEffect {
-            anchors.fill: parent
-            source: art
-            blurEnabled: true
-            blur: 1
-            blurMax: 48
-            saturation: 0.2
-            brightness: Theme.dark ? -0.25 : 0.1
-            visible: art.status === Image.Ready
-        }
-
         Row {
-            anchors.horizontalCenter: parent.horizontalCenter
+            id: spectrum
+            width: parent.width
             anchors.bottom: parent.bottom
             height: parent.height * 0.55
             spacing: 4
             opacity: 0.55
 
             Repeater {
-                model: root.bars.length
+                model: 32
 
                 Rectangle {
                     required property int index
-
                     anchors.bottom: parent.bottom
-                    width: (root.cardWidth - Theme.padding * 2 - 31 * 4) / 32
+                    width: (spectrum.width - 31 * spectrum.spacing) / 32
                     height: Math.max(3, parent.height * (root.bars[index] ?? 0) / 100)
                     radius: width / 2
                     color: Theme.accent
@@ -96,6 +71,7 @@ Popout {
             color: Theme.surface
 
             Image {
+                id: art
                 anchors.fill: parent
                 source: root.player?.trackArtUrl ?? ""
                 fillMode: Image.PreserveAspectCrop
@@ -127,7 +103,7 @@ Popout {
         Txt {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            text: [root.player?.trackArtist, root.player?.trackAlbum].filter(part => part).join("  ·  ")
+            text: [root.player?.trackArtist, root.player?.trackAlbum].filter(Boolean).join("  ·  ")
             color: Theme.textMuted
         }
     }
@@ -164,22 +140,9 @@ Popout {
 
         RowLayout {
             Layout.fillWidth: true
-
-            Txt {
-                text: Media.format(root.player?.position ?? 0)
-                color: Theme.textFaint
-                font.pixelSize: Theme.fontSmall
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            Txt {
-                text: Media.format(root.player?.length ?? 0)
-                color: Theme.textFaint
-                font.pixelSize: Theme.fontSmall
-            }
+            Txt { text: Media.format(root.player?.position ?? 0); color: Theme.textFaint; font.pixelSize: Theme.fontSmall }
+            Item { Layout.fillWidth: true }
+            Txt { text: Media.format(root.player?.length ?? 0); color: Theme.textFaint; font.pixelSize: Theme.fontSmall }
         }
     }
 
@@ -193,9 +156,7 @@ Popout {
             onClicked: root.player.shuffle = !root.player.shuffle
         }
 
-        Item {
-            Layout.fillWidth: true
-        }
+        Item { Layout.fillWidth: true }
 
         IconButton {
             icon: "skip_previous"
@@ -223,9 +184,7 @@ Popout {
             onClicked: root.player?.next()
         }
 
-        Item {
-            Layout.fillWidth: true
-        }
+        Item { Layout.fillWidth: true }
 
         IconButton {
             icon: "swap_horiz"

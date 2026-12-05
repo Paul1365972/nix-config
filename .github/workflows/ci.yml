@@ -14,7 +14,6 @@ env:
   NIX_CONFIG: |
     extra-substituters = https://nix-community.cachix.org https://nixos-raspberrypi.cachix.org
     extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI=
-    accept-flake-config = true
 
 jobs:
   check:
@@ -44,9 +43,7 @@ jobs:
             runner: ubuntu-24.04-arm
     steps:
       - name: Free disk space
-        run: |
-          sudo rm -rf /opt/hostedtoolcache /opt/ghc /usr/local/lib/android /usr/share/dotnet
-          df -h
+        run: sudo rm -rf /opt/hostedtoolcache /opt/ghc /usr/local/lib/android /usr/share/dotnet
       - uses: actions/checkout@v6
       - uses: DeterminateSystems/nix-installer-action@main
       - run: nix build .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel -L --no-link
@@ -68,9 +65,7 @@ jobs:
             glob: sd-image/*.img.zst
     steps:
       - name: Free disk space
-        run: |
-          sudo rm -rf /opt/hostedtoolcache /opt/ghc /usr/local/lib/android /usr/share/dotnet
-          df -h
+        run: sudo rm -rf /opt/hostedtoolcache /opt/ghc /usr/local/lib/android /usr/share/dotnet
       - uses: actions/checkout@v6
       - uses: DeterminateSystems/nix-installer-action@main
       - run: nix build .#${{ matrix.image }} -L

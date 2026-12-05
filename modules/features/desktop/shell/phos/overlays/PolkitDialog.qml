@@ -12,14 +12,9 @@ PanelWindow {
 
     readonly property AuthFlow flow: agent.flow
 
-    screen: Panels.focusedScreen
+    screen: Shell.focusedScreen
     visible: agent.isActive && flow !== null
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
+    anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: Theme.scrim
     WlrLayershell.layer: WlrLayer.Overlay
@@ -33,28 +28,21 @@ PanelWindow {
     }
 
     onVisibleChanged: {
-        if (visible) {
-            field.text = "";
-            field.input.forceActiveFocus();
-        }
+        if (!visible)
+            return;
+        field.text = "";
+        field.input.forceActiveFocus();
     }
 
-    PolkitAgent {
-        id: agent
-    }
+    PolkitAgent { id: agent }
 
-    Box {
+    Card {
         anchors.centerIn: parent
         width: 440
         height: column.implicitHeight + 48
-        radius: Theme.radiusLarge
-        color: Theme.panel
-        border.width: 1
-        border.color: Qt.alpha(Theme.outline, 0.9)
 
         ColumnLayout {
             id: column
-
             anchors.fill: parent
             anchors.margins: 24
             spacing: 14
@@ -85,13 +73,12 @@ PanelWindow {
 
             Field {
                 id: field
-
                 Layout.fillWidth: true
                 icon: "key"
                 secret: !(root.flow?.responseVisible ?? false)
                 placeholder: root.flow?.inputPrompt || "Password"
                 enabled: root.flow?.isResponseRequired ?? false
-                onAccepted: text => root.submit()
+                onAccepted: root.submit()
                 input.Keys.onEscapePressed: root.flow?.cancelAuthenticationRequest()
             }
 
@@ -112,12 +99,7 @@ PanelWindow {
                     implicitHeight: 42
                     restColor: Theme.surfaceHigh
                     onClicked: root.flow?.cancelAuthenticationRequest()
-
-                    Txt {
-                        anchors.centerIn: parent
-                        text: "Cancel"
-                        font.weight: Font.Medium
-                    }
+                    Txt { anchors.centerIn: parent; text: "Cancel"; font.weight: Font.Medium }
                 }
 
                 Clickable {
@@ -126,13 +108,7 @@ PanelWindow {
                     highlighted: true
                     enabled: root.flow?.isResponseRequired ?? false
                     onClicked: root.submit()
-
-                    Txt {
-                        anchors.centerIn: parent
-                        text: "Authenticate"
-                        color: Theme.onAccent
-                        font.weight: Font.DemiBold
-                    }
+                    Txt { anchors.centerIn: parent; text: "Authenticate"; color: Theme.onAccent; font.weight: Font.DemiBold }
                 }
             }
         }

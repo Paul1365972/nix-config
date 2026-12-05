@@ -1,0 +1,154 @@
+{ den, lib, ... }:
+let
+  dpms = action: ''hyprctl dispatch "hl.dsp.dpms({ action = '${action}' })"'';
+in
+{
+  den.aspects.hyprland-desktop = {
+    includes = with den.aspects; [
+      audio
+      bluetooth
+      theme
+      shell
+    ];
+
+    nixos =
+      { pkgs, ... }:
+      {
+        programs.hyprland = {
+          enable = true;
+          withUWSM = true;
+        };
+
+        services.greetd = {
+          enable = true;
+          settings.default_session = {
+            command = "${lib.getExe pkgs.tuigreet} --time --remember --cmd 'uwsm start hyprland-uwsm.desktop'";
+            user = "greeter";
+          };
+        };
+
+        i18n.inputMethod = {
+          enable = true;
+          type = "fcitx5";
+          fcitx5 = {
+            waylandFrontend = true;
+            addons = [ pkgs.fcitx5-mozc ];
+            settings.inputMethod = {
+              "Groups/0" = {
+                Name = "Default";
+                "Default Layout" = "us";
+                DefaultIM = "keyboard-us";
+              };
+              "Groups/0/Items/0".Name = "keyboard-us";
+              "Groups/0/Items/1".Name = "mozc";
+              GroupOrder."0" = "Default";
+            };
+          };
+        };
+
+        environment.sessionVariables.NIXOS_OZONE_WL = "1";
+      };
+
+    homeManager =
+      { pkgs, ... }:
+      {
+        wayland.windowManager.hyprland = {
+          enable = true;
+          package = null;
+          portalPackage = null;
+          systemd.enable = false;
+          settings.monitor = [
+            {
+              output = "eDP-1";
+              mode = "highrr";
+              scale = 1.6;
+            }
+            {
+              output = "";
+              mode = "highrr";
+            }
+          ];
+          extraConfig = builtins.readFile ./hyprland.lua;
+        };
+
+        programs.kitty = {
+          enable = true;
+          font = {
+            name = "JetBrainsMono Nerd Font";
+            size = 11;
+          };
+          settings = {
+            window_padding_width = 10;
+            confirm_os_window_close = 0;
+            enable_audio_bell = false;
+            cursor_trail = 3;
+            tab_bar_style = "powerline";
+          };
+          # The shell writes this file whenever the theme changes.
+          extraConfig = "include phos-theme.conf";
+        };
+
+        services.cliphist.enable = true;
+
+        services.hypridle = {
+          enable = true;
+          settings = {
+            general = {
+              lock_cmd = "qs -c phos ipc call lock lock";
+              inhibit_sleep = 3;
+              before_sleep_cmd = "loginctl lock-session";
+              after_sleep_cmd = dpms "on";
+            };
+            listener = [
+              {
+                timeout = 300;
+                on-timeout = "loginctl lock-session";
+              }
+              {
+                timeout = 330;
+                on-timeout = dpms "off";
+                on-resume = dpms "on";
+              }
+              {
+                timeout = 1800;
+                on-timeout = "systemd-ac-power || systemctl suspend";
+              }
+            ];
+          };
+        };
+
+        home.packages = [
+          pkgs.hyprpicker
+          (pkgs.writeShellApplication {
+            name = "screenshot";
+            runtimeInputs = with pkgs; [
+              grim
+              slurp
+              satty
+              wl-clipboard
+              libnotify
+              coreutils
+            ];
+            text = ''
+              directory="''${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
+              mkdir --parents "$directory"
+              file="$directory/$(date +%Y-%m-%d_%H-%M-%S).png"
+
+              case "''${1:-region}" in
+                screen) grim "$file" ;;
+                region) grim -g "$(slurp -d)" "$file" ;;
+                annotate)
+                  grim -g "$(slurp -d)" - | satty --filename - --output-filename "$file" --copy-command wl-copy --early-exit
+                  exit 0
+                  ;;
+                *) echo "usage: screenshot [region|screen|annotate]" >&2; exit 1 ;;
+              esac
+
+              wl-copy --type image/png < "$file"
+              notify-send --app-name Screenshot --icon "$file" "Screenshot copied" "Saved to $file"
+            '';
+          })
+        ];
+      };
+  };
+}

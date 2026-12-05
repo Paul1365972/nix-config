@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Services.Notifications
 import qs.theme
 import qs.services
@@ -15,16 +15,6 @@ Popout {
 
     name: "calendar"
     cardWidth: 420
-    onOpenChanged: {
-        if (open)
-            shown = new Date();
-    }
-
-    SystemClock {
-        id: clock
-
-        precision: SystemClock.Minutes
-    }
 
     RowLayout {
         width: parent.width
@@ -34,44 +24,20 @@ Popout {
             Layout.fillWidth: true
             spacing: 0
 
-            Txt {
-                text: Qt.formatDateTime(clock.date, "dddd")
-                color: Theme.accent
-                font.weight: Font.DemiBold
-            }
-
-            Txt {
-                text: Qt.formatDateTime(clock.date, "d MMMM yyyy")
-                font.pixelSize: Theme.fontTitle + 2
-                font.weight: Font.DemiBold
-            }
+            Txt { text: Qt.formatDateTime(Shell.now, "dddd"); color: Theme.accent; font.weight: Font.DemiBold }
+            Txt { text: Qt.formatDateTime(Shell.now, "d MMMM yyyy"); font.pixelSize: Theme.fontTitle + 2; font.weight: Font.DemiBold }
         }
 
         RowLayout {
             visible: Weather.ready
             spacing: 8
 
-            Icon {
-                name: Weather.icon
-                size: 30
-                color: Theme.accent
-            }
+            Icon { name: Weather.icon; size: 30; color: Theme.accent }
 
             ColumnLayout {
                 spacing: 0
-
-                Txt {
-                    text: `${Math.round(Weather.temperature)}°`
-                    font.pixelSize: Theme.fontTitle + 2
-                    font.weight: Font.DemiBold
-                }
-
-                Txt {
-                    text: Weather.condition
-                    color: Theme.textMuted
-                    font.pixelSize: Theme.fontSmall
-                    Layout.maximumWidth: 120
-                }
+                Txt { text: `${Math.round(Weather.temperature)}°`; font.pixelSize: Theme.fontTitle + 2; font.weight: Font.DemiBold }
+                Txt { text: Weather.condition; color: Theme.textMuted; font.pixelSize: Theme.fontSmall; Layout.maximumWidth: 120 }
             }
         }
     }
@@ -84,7 +50,6 @@ Popout {
 
         ColumnLayout {
             id: month
-
             anchors.fill: parent
             anchors.margins: 10
             spacing: 6
@@ -99,66 +64,50 @@ Popout {
                     font.weight: Font.DemiBold
                 }
 
-                IconButton {
-                    icon: "chevron_left"
-                    onClicked: root.shown = new Date(root.shown.getFullYear(), root.shown.getMonth() - 1, 1)
-                }
+                IconButton { icon: "chevron_left"; onClicked: root.shown = new Date(root.shown.getFullYear(), root.shown.getMonth() - 1, 1) }
+                IconButton { icon: "chevron_right"; onClicked: root.shown = new Date(root.shown.getFullYear(), root.shown.getMonth() + 1, 1) }
+            }
 
-                IconButton {
-                    icon: "chevron_right"
-                    onClicked: root.shown = new Date(root.shown.getFullYear(), root.shown.getMonth() + 1, 1)
+            Controls.DayOfWeekRow {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 22
+
+                delegate: Txt {
+                    required property string shortName
+                    text: shortName
+                    horizontalAlignment: Text.AlignHCenter
+                    color: Theme.textFaint
+                    font.pixelSize: Theme.fontSmall
                 }
             }
 
-            GridLayout {
+            Controls.MonthGrid {
+                id: days
                 Layout.fillWidth: true
-                columns: 7
-                rowSpacing: 2
-                columnSpacing: 2
+                Layout.preferredHeight: 192
+                month: root.shown.getMonth()
+                year: root.shown.getFullYear()
 
-                Repeater {
-                    model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                delegate: Item {
+                    id: cell
+                    required property int day
+                    required property int month
+                    required property bool today
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 30
+                        height: 30
+                        radius: 15
+                        visible: cell.today
+                        color: Theme.accent
+                    }
 
                     Txt {
-                        required property string modelData
-
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        text: modelData
-                        color: Theme.textFaint
-                        font.pixelSize: Theme.fontSmall
-                    }
-                }
-
-                Repeater {
-                    model: 42
-
-                    Item {
-                        id: day
-
-                        required property int index
-                        readonly property date first: new Date(root.shown.getFullYear(), root.shown.getMonth(), 1)
-                        readonly property date value: new Date(first.getFullYear(), first.getMonth(), 1 - ((first.getDay() + 6) % 7) + index)
-                        readonly property bool inMonth: value.getMonth() === root.shown.getMonth()
-                        readonly property bool today: value.toDateString() === clock.date.toDateString()
-
-                        Layout.fillWidth: true
-                        implicitHeight: 32
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 30
-                            height: 30
-                            radius: 15
-                            color: day.today ? Theme.accent : "transparent"
-                        }
-
-                        Txt {
-                            anchors.centerIn: parent
-                            text: day.value.getDate()
-                            color: day.today ? Theme.onAccent : day.inMonth ? Theme.text : Theme.textFaint
-                            font.weight: day.today ? Font.DemiBold : Font.Normal
-                        }
+                        anchors.centerIn: parent
+                        text: cell.day
+                        color: cell.today ? Theme.onAccent : cell.month === days.month ? Theme.text : Theme.textFaint
+                        font.weight: cell.today ? Font.DemiBold : Font.Normal
                     }
                 }
             }
@@ -189,18 +138,16 @@ Popout {
 
     ListView {
         id: list
-
         width: parent.width
         height: Math.min(contentHeight, 320)
-        visible: root.open && Notifications.count > 0
-        model: root.open ? Notifications.history : []
+        visible: Notifications.count > 0
+        model: Notifications.history
         spacing: 6
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
         delegate: NotificationCard {
             required property Notification modelData
-
             width: list.width
             notification: modelData
             compact: true

@@ -20,9 +20,7 @@
           out="''${1:-result-darkness.img}"
           zstd -d -f ${image}/sd-image/*.img.zst -o "$out"
           chmod 600 "$out"
-          parts=$(sfdisk -J "$out" | jq -r '.partitiontable.partitions[1] | "\(.start) \(.size)"')
-          off=$(( $(echo "$parts" | cut -d' ' -f1) * 512 ))
-          len=$(( $(echo "$parts" | cut -d' ' -f2) * 512 ))
+          read -r off len < <(sfdisk -J "$out" | jq -r '.partitiontable.partitions[1] | "\(.start * 512) \(.size * 512)"')
           loop=$(sudo losetup -f --show -o "$off" --sizelimit "$len" "$out")
           trap 'sudo umount "$loop" 2>/dev/null || true; sudo losetup -d "$loop"' EXIT
           mnt=$(mktemp -d)
