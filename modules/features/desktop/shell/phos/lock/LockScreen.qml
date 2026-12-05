@@ -84,27 +84,24 @@ Item {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: parent.height * 0.18 }
         spacing: 14
 
-        RowLayout {
+        Field {
+            id: passwordField
             Layout.alignment: Qt.AlignHCenter
-            spacing: 8
+            Layout.preferredWidth: 300
+            implicitHeight: 54
+            icon: "lock"
+            secret: true
+            enabled: !root.busy
+            placeholder: root.failed ? "Wrong password, try again" : root.busy ? "Checking…" : "Password"
+            border.color: root.failed ? Theme.error : Theme.accent
+            input.onTextEdited: root.passwordEdited(text)
+            onAccepted: root.submitted()
+            Component.onCompleted: input.forceActiveFocus()
 
-            Field {
-                id: passwordField
-                Layout.preferredWidth: 300
-                implicitHeight: 54
-                icon: "lock"
-                secret: true
-                enabled: !root.busy
-                placeholder: root.failed ? "Wrong password, try again" : root.busy ? "Checking…" : "Password"
-                border.color: root.failed ? Theme.error : Theme.accent
-                input.onTextEdited: root.passwordEdited(text)
-                onAccepted: root.submitted()
-                Component.onCompleted: input.forceActiveFocus()
-
-                Binding { target: passwordField; property: "text"; value: root.password }
-            }
+            Binding { target: passwordField; property: "text"; value: root.password }
 
             IconButton {
+                anchors { left: parent.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
                 icon: root.busy ? "hourglass_top" : "arrow_forward"
                 highlighted: root.password !== ""
                 enabled: !root.busy
