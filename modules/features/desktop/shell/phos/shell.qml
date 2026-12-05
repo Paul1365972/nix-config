@@ -31,5 +31,6 @@ ShellRoot {
     NotificationPopups {}
     Osd {}
     PolkitDialog {}
+    BatteryWarnings {}
     Lock {}
 }
