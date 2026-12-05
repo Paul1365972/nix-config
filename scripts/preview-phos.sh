@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: preview-phos.sh start [gtk] | run '<command in the desktop session>' | root '<command>' | shot <file.png> | stop"
+usage="usage: preview-phos.sh start [sdl] | run '<command in the desktop session>' | root '<command>' | shot <file.png> | stop"
 repository=$(dirname "$(dirname "$(realpath "$0")")")
 state=/tmp/phos-preview
 

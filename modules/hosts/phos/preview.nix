@@ -4,7 +4,7 @@
     virtualisation = {
       cores = 8;
       memorySize = 8192;
-      qemu.options = [ "-device virtio-vga,xres=1920,yres=1200" ];
+      qemu.options = [ "-device virtio-vga,xres=1600,yres=1000" ];
     };
 
     boot.lanzaboote.enable = lib.mkForce false;
@@ -25,10 +25,10 @@
 
     home-manager.sharedModules = [
       {
-        # QEMU reports a 100 DPI monitor, for which automatic scaling picks 1.
+        # The machine shows the laptop's 1600 by 1000 layout pixel for pixel.
         wayland.windowManager.hyprland.settings.monitor = lib.mkForce {
           output = "";
-          scale = 1.5;
+          scale = 1;
         };
       }
     ];
