@@ -32,10 +32,28 @@
 
     homeManager =
       { pkgs, ... }:
+      let
+        autostart =
+          name: exec:
+          "${
+            pkgs.makeDesktopItem {
+              inherit name exec;
+              desktopName = name;
+            }
+          }/share/applications/${name}.desktop";
+      in
       {
         xdg.userDirs = {
           enable = true;
           createDirectories = true;
+        };
+
+        xdg.autostart = {
+          enable = true;
+          entries = [
+            (autostart "steam" "steam -silent")
+            (autostart "protonvpn" "protonvpn-app --start-minimized")
+          ];
         };
 
         xdg.mimeApps = {
