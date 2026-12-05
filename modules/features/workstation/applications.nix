@@ -13,7 +13,6 @@
 
         environment.systemPackages = with pkgs; [
           (google-chrome.override { commandLineArgs = "--password-store=gnome-libsecret"; })
-          (vscode.override { commandLineArgs = "--password-store=gnome-libsecret"; })
           inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.t3code
           chatgpt
           firefox

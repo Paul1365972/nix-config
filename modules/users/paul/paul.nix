@@ -60,6 +60,7 @@ in
             name = "Paul1365972";
             email = "git@paul.moe";
           };
+          ignores = [ "**/.claude/settings.local.json" ];
         };
 
         programs.yazi = {
