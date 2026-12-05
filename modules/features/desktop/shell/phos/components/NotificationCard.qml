@@ -50,7 +50,7 @@ Box {
             Layout.alignment: Qt.AlignTop
             Layout.preferredWidth: 40
             Layout.preferredHeight: 40
-            radius: 12
+            radius: Theme.radiusSmall
             color: Theme.surface
 
             IconImage {

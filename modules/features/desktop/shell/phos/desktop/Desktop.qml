@@ -3,6 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.theme
@@ -12,20 +14,13 @@ import qs.components
 PanelWindow {
     id: root
 
-    readonly property color ink: Wallpapers.usingImage || Theme.dark ? "#ffffff" : Theme.text
-    readonly property color inkShadow: Wallpapers.usingImage || Theme.dark ? Qt.alpha("#000000", 0.25) : "transparent"
+    readonly property bool uncovered: (Hyprland.monitorFor(screen)?.activeWorkspace?.toplevels.values.length ?? 0) === 0
 
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: Theme.background
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "phos-wallpaper"
-
-    GlowWallpaper {
-        anchors.fill: parent
-        opacity: Wallpapers.usingImage && picture.status === Image.Ready ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: Theme.durationSlow } }
-    }
 
     Image {
         id: picture
@@ -39,25 +34,33 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: Theme.durationSlow } }
     }
 
+    Backdrop {
+        anchors.fill: parent
+        pictured: picture.status === Image.Ready
+        animated: root.uncovered && !UPower.onBattery
+    }
+
     ColumnLayout {
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 72; bottomMargin: 80 }
+        visible: Theme.rice.desktopClock
         spacing: 4
 
         Txt {
             text: Qt.formatDateTime(Shell.now, "HH:mm")
-            font.pixelSize: Theme.fontDisplay + 24
-            font.weight: Font.Light
-            color: root.ink
+            font.family: Theme.displayFamily
+            font.pixelSize: Theme.fontDisplay
+            font.weight: Theme.rice.displayWeight
+            color: "#ffffff"
             style: Text.Raised
-            styleColor: root.inkShadow
+            styleColor: Qt.alpha("#000000", 0.25)
         }
 
         Txt {
             text: Qt.formatDateTime(Shell.now, "dddd, d MMMM")
             font.pixelSize: Theme.fontTitle + 6
-            color: Qt.alpha(root.ink, 0.9)
+            color: Qt.alpha("#ffffff", 0.9)
             style: Text.Raised
-            styleColor: root.inkShadow
+            styleColor: Qt.alpha("#000000", 0.25)
         }
 
         RowLayout {
@@ -76,7 +79,7 @@ PanelWindow {
                 ClippingRectangle {
                     Layout.preferredWidth: 26
                     Layout.preferredHeight: 26
-                    radius: 8
+                    radius: Theme.radiusSmall
                     color: Theme.surfaceHigh
 
                     Image {
@@ -108,7 +111,7 @@ PanelWindow {
 
         implicitWidth: row.implicitWidth + 28
         implicitHeight: 44
-        radius: height / 2
+        radius: Theme.radiusFull
         color: Theme.panel
 
         RowLayout {

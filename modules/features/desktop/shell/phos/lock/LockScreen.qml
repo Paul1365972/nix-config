@@ -27,7 +27,7 @@ Item {
         color: Theme.background
     }
 
-    GlowWallpaper {
+    Backdrop {
         anchors.fill: parent
         visible: !Wallpapers.usingImage
     }
@@ -66,8 +66,9 @@ Item {
         Txt {
             Layout.alignment: Qt.AlignHCenter
             text: Qt.formatDateTime(clock.date, "HH:mm")
-            font.pixelSize: 132
-            font.weight: Font.Light
+            font.family: Theme.displayFamily
+            font.pixelSize: Theme.fontDisplay * 1.3
+            font.weight: Theme.rice.displayWeight
             color: "#ffffff"
         }
 

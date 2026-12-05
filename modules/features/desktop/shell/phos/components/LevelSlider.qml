@@ -19,14 +19,14 @@ Item {
     Box {
         id: track
         anchors.fill: parent
-        radius: height / 2
+        radius: Theme.radiusFull
         color: Theme.surfaceHigh
         clip: true
 
         Box {
             width: Math.max(track.height, track.width * root.fraction)
             height: parent.height
-            radius: height / 2
+            radius: Theme.radiusFull
             color: root.muted ? Theme.textFaint : Theme.accent
 
             Behavior on width {

@@ -61,7 +61,7 @@ PanelWindow {
 
     Card {
         anchors.fill: parent
-        radius: height / 2
+        radius: Theme.radiusFull
 
         RowLayout {
             anchors { fill: parent; leftMargin: 18; rightMargin: 20 }
@@ -77,13 +77,13 @@ PanelWindow {
             Box {
                 Layout.fillWidth: true
                 implicitHeight: 8
-                radius: 4
+                radius: Theme.radiusFull
                 color: Theme.surfaceHigh
 
                 Box {
                     width: parent.width * Math.min(1, root.level)
                     height: parent.height
-                    radius: 4
+                    radius: Theme.radiusFull
                     color: root.muted ? Theme.textFaint : Theme.accent
 
                     Behavior on width { NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutCubic } }

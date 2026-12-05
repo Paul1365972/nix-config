@@ -14,7 +14,7 @@ Box {
     signal accepted(string text)
 
     implicitHeight: 44
-    radius: height / 2
+    radius: Theme.radiusFull
     color: Theme.surfaceHigh
     border.width: input.activeFocus ? 2 : 0
     border.color: Theme.accent

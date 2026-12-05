@@ -5,13 +5,17 @@ import Quickshell
 import Quickshell.Io
 
 Singleton {
-    property alias theme: settings.theme
-    property alias wallpaper: settings.wallpaper
+    property alias rice: settings.rice
+    property alias wallpapers: settings.wallpapers
     property alias accentFromWallpaper: settings.accentFromWallpaper
     property alias doNotDisturb: settings.doNotDisturb
     property alias launchCounts: settings.launchCounts
     property alias weatherLocation: settings.weatherLocation
     property alias nightLight: settings.nightLight
+
+    function setWallpaper(path: string): void {
+        settings.wallpapers = Object.assign({}, settings.wallpapers, { [settings.rice]: path });
+    }
 
     function countLaunch(id: string): void {
         const counts = Object.assign({}, settings.launchCounts);
@@ -32,8 +36,8 @@ Singleton {
 
         JsonAdapter {
             id: settings
-            property string theme: "midnight"
-            property string wallpaper: ""
+            property string rice: "studio"
+            property var wallpapers: ({})
             property bool accentFromWallpaper: false
             property bool doNotDisturb: false
             property var launchCounts: ({})

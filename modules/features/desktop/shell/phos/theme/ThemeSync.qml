@@ -12,8 +12,37 @@ Scope {
     }
 
     function applyHyprland(): void {
-        const lua = `hl.config({ general = { col = { active_border = "rgb(${hex(Theme.accent)})", inactive_border = "rgba(${hex(Theme.outline)}aa)" } }, misc = { background_color = "rgb(${hex(Theme.background)})" } })`;
-        Quickshell.execDetached(["hyprctl", "eval", lua]);
+        const rice = Theme.rice;
+        const windows = rice.motion === "spring" ? `spring = "bouncy"` : `bezier = "standard"`;
+        Quickshell.execDetached(["hyprctl", "eval", `
+            hl.config({
+              general = {
+                gaps_in = ${rice.gapsIn}, gaps_out = ${rice.gapsOut}, border_size = ${rice.borderSize},
+                col = { active_border = "rgb(${hex(Theme.accent)})", inactive_border = "rgba(${hex(Theme.outline)}aa)" },
+              },
+              decoration = { rounding = ${rice.rounding}, blur = { enabled = ${rice.blur} }, shadow = { enabled = ${rice.shadow} } },
+              animations = { enabled = ${rice.motion !== "none"} },
+              misc = { background_color = "rgb(${hex(Theme.background)})" },
+            })
+            hl.animation({ leaf = "windowsIn", enabled = true, speed = 4, ${windows}, style = "popin 90%" })
+            hl.animation({ leaf = "windowsMove", enabled = true, speed = 4, ${windows} })
+        `]);
+    }
+
+    function applyGtk(): void {
+        const colors = {
+            accent_color: Theme.accent, accent_bg_color: Theme.accent, accent_fg_color: Theme.onAccent,
+            window_bg_color: Theme.background, window_fg_color: Theme.text,
+            view_bg_color: Theme.surface, view_fg_color: Theme.text,
+            headerbar_bg_color: Theme.background, headerbar_fg_color: Theme.text, headerbar_backdrop_color: Theme.background,
+            sidebar_bg_color: Theme.background, sidebar_fg_color: Theme.text, sidebar_backdrop_color: Theme.background,
+            card_bg_color: Theme.surface, card_fg_color: Theme.text,
+            popover_bg_color: Theme.surfaceHigh, popover_fg_color: Theme.text,
+            dialog_bg_color: Theme.surface, dialog_fg_color: Theme.text
+        };
+        const css = Object.entries(colors).map(([name, value]) => `@define-color ${name} ${value};`).join("\n") + "\n";
+        gtk3.setText(css);
+        gtk4.setText(css);
     }
 
     function apply(): void {
@@ -33,18 +62,17 @@ Scope {
             `inactive_tab_foreground ${Theme.textMuted}`,
             `inactive_tab_background ${Theme.surface}`,
             `tab_bar_background ${Theme.background}`,
-            ...Theme.scheme.terminal.map((color, index) => `color${index} ${color}`)
+            ...Theme.rice.terminal.map((color, index) => `color${index} ${color}`)
         ];
         kitty.setText(lines.join("\n") + "\n");
-        Quickshell.execDetached(["dconf", "write", "/org/gnome/desktop/interface/color-scheme", Theme.dark ? "'prefer-dark'" : "'prefer-light'"]);
-        Quickshell.execDetached(["dconf", "write", "/org/gnome/desktop/interface/gtk-theme", Theme.dark ? "'adw-gtk3-dark'" : "'adw-gtk3'"]);
+        applyGtk();
     }
 
     Component.onCompleted: Qt.callLater(apply)
 
     Connections {
         target: Theme
-        function onSchemeChanged(): void { Qt.callLater(root.apply); }
+        function onRiceChanged(): void { Qt.callLater(root.apply); }
         function onAccentChanged(): void { Qt.callLater(root.apply); }
     }
 
@@ -65,9 +93,25 @@ Scope {
         onSaved: Quickshell.execDetached(["pkill", "-USR1", "-x", "kitty"])
     }
 
+    FileView {
+        id: gtk3
+        path: `${Quickshell.env("HOME")}/.config/gtk-3.0/gtk.css`
+        preload: false
+        printErrors: false
+        atomicWrites: true
+    }
+
+    FileView {
+        id: gtk4
+        path: `${Quickshell.env("HOME")}/.config/gtk-4.0/gtk.css`
+        preload: false
+        printErrors: false
+        atomicWrites: true
+    }
+
     IpcHandler {
-        target: "theme"
-        function set(key: string): void { Settings.theme = key; }
+        target: "rice"
+        function set(key: string): void { Settings.rice = key; }
         function next(): void { Theme.cycle(1); }
     }
 }

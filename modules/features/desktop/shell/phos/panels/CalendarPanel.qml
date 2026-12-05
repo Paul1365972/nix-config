@@ -98,7 +98,7 @@ Popout {
                         anchors.centerIn: parent
                         width: 30
                         height: 30
-                        radius: 15
+                        radius: Theme.radiusFull
                         visible: cell.today
                         color: Theme.accent
                     }

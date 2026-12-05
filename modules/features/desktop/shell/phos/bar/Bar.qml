@@ -27,26 +27,21 @@ PanelWindow {
     readonly property real batteryLevel: battery?.percentage ?? 0
     readonly property bool batteryCharging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged
 
-    anchors { top: true; left: true; right: true }
-    implicitHeight: Theme.barHeight
-    exclusiveZone: Theme.barHeight
-    color: Theme.panel
+    anchors { top: !Theme.rice.barBottom; bottom: Theme.rice.barBottom; left: true; right: true }
+    implicitHeight: Theme.barHeight + Theme.barInset
+    exclusiveZone: implicitHeight
+    color: "transparent"
     WlrLayershell.namespace: "phos-bar"
     WlrLayershell.layer: WlrLayer.Top
 
     Rectangle {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 1
-        color: Qt.alpha(Theme.outline, 0.6)
+        anchors.fill: parent
+        visible: !Theme.rice.barFloating
+        color: Theme.panel
     }
 
-    RowLayout {
-        anchors {
-            left: parent.left; leftMargin: 6
-            right: clock.left; rightMargin: 6
-            verticalCenter: parent.verticalCenter
-        }
-        spacing: 6
+    Island {
+        anchors { left: strip.left; verticalCenter: strip.verticalCenter }
 
         IconButton {
             icon: "apps"
@@ -59,9 +54,9 @@ PanelWindow {
 
         RowLayout {
             visible: bar.activeToplevel !== null
-            Layout.preferredWidth: implicitWidth
-            Layout.minimumWidth: 0
-            Layout.maximumWidth: 380
+            Layout.leftMargin: 4
+            Layout.rightMargin: 8
+            Layout.maximumWidth: 340
             spacing: 8
 
             IconImage {
@@ -77,8 +72,55 @@ PanelWindow {
                 color: Theme.textMuted
             }
         }
+    }
 
-        Item { Layout.fillWidth: true }
+    Island {
+        anchors.centerIn: strip
+
+        Clickable {
+            id: clock
+
+            implicitWidth: clockRow.implicitWidth + 24
+            implicitHeight: 28
+            highlightColor: Theme.surfaceHigh
+            highlighted: Shell.active === "calendar" && Shell.screen === bar.screen
+            onClicked: Shell.toggle("calendar", bar.screen)
+
+            RowLayout {
+                id: clockRow
+                anchors.centerIn: parent
+                spacing: 8
+
+                Icon {
+                    visible: Settings.doNotDisturb
+                    name: "notifications_off"
+                    size: 16
+                    color: Theme.textMuted
+                }
+
+                Txt {
+                    text: Qt.formatDateTime(Shell.now, "ddd d MMM")
+                    color: Theme.textMuted
+                }
+
+                Txt {
+                    text: Qt.formatDateTime(Shell.now, "HH:mm")
+                    font.weight: Font.DemiBold
+                }
+
+                Rectangle {
+                    visible: Notifications.count > 0 && !Settings.doNotDisturb
+                    Layout.preferredWidth: 7
+                    Layout.preferredHeight: 7
+                    radius: Theme.radiusFull
+                    color: Theme.accent
+                }
+            }
+        }
+    }
+
+    Island {
+        anchors { right: strip.right; verticalCenter: strip.verticalCenter }
 
         Clickable {
             id: nowPlaying
@@ -87,8 +129,7 @@ PanelWindow {
             visible: Media.active
             Layout.minimumWidth: 0
             Layout.preferredWidth: Math.min(nowPlayingRow.implicitWidth + 20, 300)
-            implicitHeight: 30
-            restColor: Qt.alpha(Theme.surfaceHigh, 0.7)
+            implicitHeight: 28
             onClicked: mouse => mouse.button === Qt.MiddleButton ? Media.player?.togglePlaying() : Shell.toggle("media", bar.screen)
 
             RowLayout {
@@ -110,53 +151,6 @@ PanelWindow {
                 }
             }
         }
-    }
-
-    Clickable {
-        id: clock
-
-        anchors.centerIn: parent
-        implicitWidth: clockRow.implicitWidth + 24
-        implicitHeight: 30
-        highlightColor: Theme.surfaceHigh
-        highlighted: Shell.active === "calendar" && Shell.screen === bar.screen
-        onClicked: Shell.toggle("calendar", bar.screen)
-
-        RowLayout {
-            id: clockRow
-            anchors.centerIn: parent
-            spacing: 8
-
-            Icon {
-                visible: Settings.doNotDisturb
-                name: "notifications_off"
-                size: 16
-                color: Theme.textMuted
-            }
-
-            Txt {
-                text: Qt.formatDateTime(Shell.now, "ddd d MMM")
-                color: Theme.textMuted
-            }
-
-            Txt {
-                text: Qt.formatDateTime(Shell.now, "HH:mm")
-                font.weight: Font.DemiBold
-            }
-
-            Rectangle {
-                visible: Notifications.count > 0 && !Settings.doNotDisturb
-                Layout.preferredWidth: 7
-                Layout.preferredHeight: 7
-                radius: 3.5
-                color: Theme.accent
-            }
-        }
-    }
-
-    RowLayout {
-        anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
-        spacing: 4
 
         Row {
             spacing: 2
@@ -196,9 +190,8 @@ PanelWindow {
             id: status
 
             implicitWidth: statusRow.implicitWidth + 20
-            implicitHeight: 30
+            implicitHeight: 28
             highlightColor: Theme.surfaceHigh
-            restColor: Qt.alpha(Theme.surfaceHigh, 0.7)
             highlighted: Shell.active === "settings" && Shell.screen === bar.screen
             onClicked: Shell.toggle("settings", bar.screen)
             onWheel: wheel => Audio.step(wheel.angleDelta.y > 0 ? 0.05 : -0.05)
@@ -263,5 +256,42 @@ PanelWindow {
     IdleInhibitor {
         window: bar
         enabled: Shell.keepAwake
+    }
+
+    Item {
+        id: strip
+
+        anchors {
+            fill: parent
+            leftMargin: Theme.barInset + 6
+            rightMargin: Theme.barInset + 6
+            topMargin: Theme.rice.barBottom ? 0 : Theme.barInset
+            bottomMargin: Theme.rice.barBottom ? Theme.barInset : 0
+        }
+    }
+
+    Rectangle {
+        anchors { left: parent.left; right: parent.right }
+        visible: !Theme.rice.barFloating
+        y: Theme.rice.barBottom ? 0 : parent.height - 1
+        height: 1
+        color: Theme.frame
+    }
+
+    component Island: Box {
+        default property alias content: row.data
+
+        implicitWidth: row.implicitWidth + (Theme.rice.barFloating ? 12 : 0)
+        implicitHeight: Theme.barHeight
+        radius: Theme.radiusFull
+        color: Theme.rice.barFloating ? Theme.panel : "transparent"
+        border.width: Theme.rice.barFloating ? 1 : 0
+        border.color: Theme.frame
+
+        RowLayout {
+            id: row
+            anchors.centerIn: parent
+            spacing: 4
+        }
     }
 }

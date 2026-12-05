@@ -6,7 +6,9 @@ _: {
         fonts = {
           packages = with pkgs; [
             inter
-            rubik
+            nunito
+            fraunces
+            departure-mono
             material-symbols
             nerd-fonts.jetbrains-mono
             noto-fonts
@@ -31,8 +33,6 @@ _: {
     homeManager =
       { pkgs, ... }:
       {
-        home.packages = [ pkgs.adw-gtk3 ];
-
         home.pointerCursor = {
           enable = true;
           package = pkgs.bibata-cursors;
@@ -44,6 +44,10 @@ _: {
 
         gtk = {
           enable = true;
+          theme = {
+            package = pkgs.adw-gtk3;
+            name = "adw-gtk3-dark";
+          };
           iconTheme = {
             package = pkgs.papirus-icon-theme;
             name = "Papirus-Dark";
@@ -59,7 +63,10 @@ _: {
           platformTheme.name = "gtk3";
         };
 
-        dconf.settings."org/gnome/desktop/interface".monospace-font-name = "JetBrainsMono Nerd Font 11";
+        dconf.settings."org/gnome/desktop/interface" = {
+          color-scheme = "prefer-dark";
+          monospace-font-name = "JetBrainsMono Nerd Font 11";
+        };
       };
   };
 }

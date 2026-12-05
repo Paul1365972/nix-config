@@ -112,7 +112,7 @@ Overlay {
         anchors.centerIn: parent
         width: Math.min(root.columnCount * 380 + 48, parent.width - 64)
         height: column.implicitHeight + 48
-        radius: Theme.radiusLarge + 4
+        radius: Theme.radiusLarge
 
         MouseArea { anchors.fill: parent }
 
@@ -251,7 +251,7 @@ Overlay {
 
         implicitWidth: Math.max(implicitHeight, glyphs.implicitWidth + 16)
         implicitHeight: 28
-        radius: 8
+        radius: Theme.radiusSmall
         color: accented ? Qt.alpha(Theme.accent, 0.4) : Theme.outline
 
         Box {

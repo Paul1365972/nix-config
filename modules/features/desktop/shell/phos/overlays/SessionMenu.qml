@@ -61,7 +61,7 @@ Overlay {
                 Clickable {
                     Layout.preferredWidth: 96
                     Layout.preferredHeight: 96
-                    radius: 32
+                    radius: Theme.radiusLarge
                     restColor: Theme.panel
                     highlighted: action.selected
                     onEntered: root.current = action.index

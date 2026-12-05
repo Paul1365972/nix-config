@@ -21,7 +21,6 @@ Overlay {
         anchors.centerIn: parent
         width: Math.min(1100, parent.width - 120)
         height: column.implicitHeight + 48
-        radius: Theme.radiusLarge + 4
 
         MouseArea { anchors.fill: parent }
 
@@ -37,33 +36,64 @@ Overlay {
                 IconButton { icon: "close"; onClicked: Shell.active = "" }
             }
 
-            Section { text: "Theme" }
+            Section { text: "Rice" }
 
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
 
                 Repeater {
-                    model: Theme.schemes
+                    model: Theme.rices
 
                     Thumbnail {
                         id: card
                         required property var modelData
+                        readonly property real ratio: width / 1600
 
                         Layout.fillWidth: true
-                        selected: modelData.key === Theme.scheme.key
+                        implicitHeight: width * 0.56 + 44
+                        selected: modelData.key === Theme.rice.key
                         label: modelData.name
-                        onClicked: Settings.theme = modelData.key
+                        caption: modelData.mood
+                        onClicked: Settings.rice = modelData.key
 
-                        GlowWallpaper { anchors.fill: parent; scheme: card.modelData }
+                        Backdrop { anchors.fill: parent; rice: card.modelData }
 
                         Rectangle {
-                            anchors.centerIn: parent
-                            width: 24
-                            height: width
-                            radius: width / 2
-                            color: card.modelData.accent
-                            border.color: card.modelData.background
+                            readonly property real inset: card.modelData.barFloating ? 8 * card.ratio : 0
+
+                            x: inset
+                            y: card.modelData.barBottom ? parent.height - height - inset : inset
+                            width: parent.width - inset * 2
+                            height: card.modelData.barHeight * card.ratio
+                            radius: card.modelData.pills ? height / 2 : 0
+                            color: card.modelData.background
+                        }
+
+                        Repeater {
+                            model: 2
+
+                            Rectangle {
+                                required property int index
+                                readonly property real gap: card.modelData.gapsOut * card.ratio * 2.5
+
+                                x: parent.width * (0.14 + index * 0.37) + gap / 2
+                                y: parent.height * 0.24
+                                width: parent.width * 0.35 - gap
+                                height: parent.height * 0.5
+                                radius: card.modelData.rounding * card.ratio * 2.5
+                                color: card.modelData.surface
+                                border.width: index === 0 && card.modelData.borderSize > 0 ? 1 : 0
+                                border.color: card.modelData.accent
+
+                                Text {
+                                    anchors { left: parent.left; top: parent.top; margins: 10 }
+                                    text: "Aa"
+                                    color: index === 0 ? card.modelData.accent : card.modelData.text
+                                    font.family: index === 0 ? card.modelData.displayFont : card.modelData.font
+                                    font.pixelSize: 22
+                                }
+                            }
                         }
                     }
                 }
@@ -72,7 +102,7 @@ Overlay {
             RowLayout {
                 Layout.fillWidth: true
 
-                Section { Layout.fillWidth: true; text: "Wallpaper" }
+                Section { Layout.fillWidth: true; text: `Wallpaper for ${Theme.rice.name}` }
 
                 Clickable {
                     id: accentToggle
@@ -122,10 +152,10 @@ Overlay {
                     Thumbnail {
                         width: grid.tileWidth
                         selected: !Wallpapers.usingImage
-                        label: `${Theme.scheme.name} glow`
-                        onClicked: Settings.wallpaper = ""
+                        label: "Drawn"
+                        onClicked: Settings.setWallpaper("")
 
-                        GlowWallpaper { anchors.fill: parent }
+                        Backdrop { anchors.fill: parent }
                     }
 
                     Repeater {
@@ -137,9 +167,9 @@ Overlay {
                             required property string fileName
 
                             width: grid.tileWidth
-                            selected: Settings.wallpaper === filePath
+                            selected: Wallpapers.path === filePath
                             label: fileName
-                            onClicked: Settings.wallpaper = filePath
+                            onClicked: Settings.setWallpaper(filePath)
 
                             Image {
                                 anchors.fill: parent
@@ -157,9 +187,8 @@ Overlay {
                         label: "Add your own"
                         onClicked: Quickshell.execDetached(["sh", "-c", `mkdir -p "$1" && exec uwsm app -- xdg-open "$1"`, "sh", Wallpapers.directory])
 
-                        Box {
+                        Rectangle {
                             anchors.fill: parent
-                            radius: 0
                             color: Theme.surfaceHigh
                             Icon { anchors.centerIn: parent; name: "add_photo_alternate"; size: 34; color: Theme.textMuted }
                         }
@@ -180,25 +209,42 @@ Overlay {
         id: tile
         property bool selected: false
         property string label
+        property string caption
         default property alias preview: frame.data
+        readonly property int footer: caption === "" ? 22 : 44
 
         implicitHeight: 120
         radius: Theme.radius
 
         ClippingRectangle {
             id: frame
-            anchors { fill: parent; bottomMargin: 22 }
+            anchors { fill: parent; bottomMargin: tile.footer }
             radius: Theme.radius
+            color: "transparent"
             border.width: tile.selected ? 3 : 0
             border.color: Theme.accent
         }
 
-        Txt {
+        Column {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            horizontalAlignment: Text.AlignHCenter
-            text: tile.label
-            color: tile.selected ? Theme.text : Theme.textMuted
-            font.pixelSize: Theme.fontSmall
+
+            Txt {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: tile.label
+                color: tile.selected ? Theme.text : Theme.textMuted
+                font.pixelSize: tile.caption === "" ? Theme.fontSmall : Theme.fontBody
+                font.weight: tile.caption === "" ? Font.Normal : Font.DemiBold
+            }
+
+            Txt {
+                width: parent.width
+                visible: tile.caption !== ""
+                horizontalAlignment: Text.AlignHCenter
+                text: tile.caption
+                color: Theme.textFaint
+                font.pixelSize: Theme.fontSmall
+            }
         }
     }
 }

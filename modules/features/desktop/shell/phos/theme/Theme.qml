@@ -7,103 +7,89 @@ import qs.services
 Singleton {
     id: root
 
-    readonly property var schemes: [
+    readonly property var rices: [
         {
-            key: "midnight", name: "Midnight", dark: true,
-            background: "#131210", surface: "#1c1a17", surfaceHigh: "#27231e", outline: "#36312a",
+            key: "studio", name: "Studio", mood: "Quiet and tight, for work",
+            background: "#131210", surface: "#1c1a17", surfaceHigh: "#27231e", outline: "#36312a", frame: "#36312a",
             text: "#f5f1ea", textMuted: "#cdc5b8", textFaint: "#8f877b",
             accent: "#ec6f98", onAccent: "#1f0e15", secondary: "#6398f7", warning: "#e3a33b", error: "#f06068",
-            glows: ["#ec6f98", "#e3a33b", "#6398f7"],
             terminal: ["#1c1a17", "#f06068", "#38bd8f", "#e3a33b", "#6398f7", "#ec6f98", "#3bb0ca", "#cdc5b8",
-                "#4a443c", "#ff8088", "#5fd4a8", "#f0bd62", "#86b0ff", "#f48fb1", "#67c8dd", "#f5f1ea"]
+                "#4a443c", "#ff8088", "#5fd4a8", "#f0bd62", "#86b0ff", "#f48fb1", "#67c8dd", "#f5f1ea"],
+            font: "Inter", displayFont: "Inter", displayWeight: Font.Light, displaySize: 96,
+            radius: 9, pills: false, panelOpacity: 1,
+            barBottom: false, barFloating: false, barHeight: 32, numberedWorkspaces: false,
+            backdrop: "glow", backdropColors: ["#ec6f98", "#e3a33b", "#6398f7"], desktopClock: false,
+            gapsIn: 3, gapsOut: 6, rounding: 8, borderSize: 1, blur: false, shadow: true, motion: "smooth"
         },
         {
-            key: "sakura", name: "Sakura", dark: true,
-            background: "#17121c", surface: "#201927", surfaceHigh: "#2c2335", outline: "#3b3047",
-            text: "#f7eff9", textMuted: "#d6c6de", textFaint: "#9b88a7",
-            accent: "#ff9ec7", onAccent: "#2c0f20", secondary: "#b4a0ff", warning: "#ffd28a", error: "#ff7a90",
-            glows: ["#ff9ec7", "#b4a0ff", "#ffd28a"],
-            terminal: ["#201927", "#ff7a90", "#8be0b6", "#ffd28a", "#b4a0ff", "#ff9ec7", "#8fd8f0", "#d6c6de",
-                "#4a3d57", "#ff9aab", "#a9f0cd", "#ffe1aa", "#cbbcff", "#ffbcd9", "#b0e8f8", "#f7eff9"]
+            key: "higan", name: "Higan", mood: "Warm, soft and drifting",
+            background: "#262223", surface: "#322d2e", surfaceHigh: "#40393a", outline: "#574d4d", frame: "#574d4d",
+            text: "#f6eadc", textMuted: "#d6c5b6", textFaint: "#9c8c82",
+            accent: "#f0564a", onAccent: "#2a0906", secondary: "#e9c9a0", warning: "#f0b860", error: "#ff7b7b",
+            terminal: ["#322d2e", "#f0564a", "#a9b97a", "#f0b860", "#8fa8c8", "#d98fa0", "#8fbfb0", "#d6c5b6",
+                "#6b5f5d", "#ff7b6e", "#c2d292", "#ffd08a", "#adc3e0", "#f0aab8", "#abd8ca", "#f6eadc"],
+            font: "Nunito", displayFont: "Fraunces", displayWeight: Font.Normal, displaySize: 104,
+            radius: 20, pills: true, panelOpacity: 0.84,
+            barBottom: false, barFloating: true, barHeight: 40, numberedWorkspaces: false,
+            backdrop: "petals", backdropColors: ["#a39a90", "#e8483c"], desktopClock: true,
+            gapsIn: 7, gapsOut: 16, rounding: 20, borderSize: 0, blur: true, shadow: true, motion: "spring"
         },
         {
-            key: "phos", name: "Phos", dark: true,
-            background: "#0d1316", surface: "#141d21", surfaceHigh: "#1d292e", outline: "#28383e",
-            text: "#e8f4f2", textMuted: "#b4cdc9", textFaint: "#74908c",
-            accent: "#5de4c7", onAccent: "#03241d", secondary: "#7cc7f5", warning: "#f0c674", error: "#f2738a",
-            glows: ["#5de4c7", "#7cc7f5", "#b9f3e4"],
-            terminal: ["#141d21", "#f2738a", "#8bd96f", "#f0c674", "#7cc7f5", "#c792ea", "#5de4c7", "#b4cdc9",
-                "#33464d", "#ff96a8", "#a9ef8e", "#ffd894", "#9fd9ff", "#dbb2f5", "#8ff2dc", "#e8f4f2"]
-        },
-        {
-            key: "redstone", name: "Redstone", dark: true,
-            background: "#141111", surface: "#1d1818", surfaceHigh: "#292222", outline: "#392f2e",
-            text: "#f4ede9", textMuted: "#d0c3bd", textFaint: "#92857f",
-            accent: "#ff5a4f", onAccent: "#2b0705", secondary: "#ffb347", warning: "#ffd166", error: "#ff6b6b",
-            glows: ["#ff5a4f", "#ffb347", "#a8322b"],
-            terminal: ["#1d1818", "#ff5a4f", "#7fd48a", "#ffd166", "#6fa8ff", "#e07ad8", "#5fd0d0", "#d0c3bd",
-                "#463b3a", "#ff8077", "#a2eaa9", "#ffe08f", "#94c0ff", "#f2a0ec", "#8ae6e6", "#f4ede9"]
-        },
-        {
-            key: "aurora", name: "Aurora", dark: true,
-            background: "#0c1020", surface: "#131a2e", surfaceHigh: "#1c2541", outline: "#293353",
-            text: "#e9eeff", textMuted: "#bcc6e6", textFaint: "#7a86ad",
-            accent: "#8fb0ff", onAccent: "#0a1433", secondary: "#c39bff", warning: "#fcd34d", error: "#fb7185",
-            glows: ["#6ee7b7", "#8fb0ff", "#c39bff"],
-            terminal: ["#131a2e", "#fb7185", "#6ee7b7", "#fcd34d", "#8fb0ff", "#c39bff", "#67e8f9", "#bcc6e6",
-                "#333f66", "#fda4af", "#a7f3d0", "#fde68a", "#b4c9ff", "#dcc2ff", "#a5f3fc", "#e9eeff"]
-        },
-        {
-            key: "paper", name: "Paper", dark: false,
-            background: "#f4efe4", surface: "#fbf8f1", surfaceHigh: "#ebe4d6", outline: "#d8cfbd",
-            text: "#1d1a16", textMuted: "#4d463c", textFaint: "#857b6c",
-            accent: "#d9434f", onAccent: "#fff6f0", secondary: "#2f62c8", warning: "#b86e08", error: "#c62f3a",
-            glows: ["#f2bfae", "#c4d5f2", "#f3dfa8"],
-            terminal: ["#1d1a16", "#c62f3a", "#23845b", "#9a6a00", "#2f62c8", "#a3367f", "#1b7f8c", "#d8cfbd",
-                "#5c5448", "#e0505c", "#2f9e6e", "#b8860b", "#4a7de0", "#c04f9a", "#2a97a6", "#f4efe4"]
+            key: "tsuki", name: "Tsuki", mood: "Black, white and square",
+            background: "#000000", surface: "#0b0b0b", surfaceHigh: "#1b1b1b", outline: "#4d4d4d", frame: "#f4f4f4",
+            text: "#f4f4f4", textMuted: "#bdbdbd", textFaint: "#7a7a7a",
+            accent: "#f4f4f4", onAccent: "#000000", secondary: "#bdbdbd", warning: "#e8d27a", error: "#ff5c5c",
+            terminal: ["#0b0b0b", "#ff5c5c", "#b5d6a7", "#e8d27a", "#9db8d9", "#cfa8d6", "#a3d4d0", "#bdbdbd",
+                "#4d4d4d", "#ff8a8a", "#cfe8c4", "#f3e3a3", "#bdd2ec", "#e3c6e8", "#c2e6e3", "#f4f4f4"],
+            font: "JetBrainsMono Nerd Font", displayFont: "Departure Mono", displayWeight: Font.Normal, displaySize: 110,
+            radius: 0, pills: false, panelOpacity: 1,
+            barBottom: true, barFloating: false, barHeight: 30, numberedWorkspaces: true,
+            backdrop: "night", backdropColors: ["#000000", "#f4f4f4", "#7a7a7a"], desktopClock: true,
+            gapsIn: 2, gapsOut: 4, rounding: 0, borderSize: 1, blur: false, shadow: false, motion: "none"
         }
     ]
-    readonly property var scheme: schemes.find(candidate => candidate.key === Settings.theme) ?? schemes[0]
+    readonly property var rice: rices.find(candidate => candidate.key === Settings.rice) ?? rices[0]
 
-    readonly property bool dark: scheme.dark
-    readonly property color background: scheme.background
-    readonly property color surface: scheme.surface
-    readonly property color surfaceHigh: scheme.surfaceHigh
-    readonly property color outline: scheme.outline
-    readonly property color text: scheme.text
-    readonly property color textMuted: scheme.textMuted
-    readonly property color textFaint: scheme.textFaint
+    readonly property color background: rice.background
+    readonly property color surface: rice.surface
+    readonly property color surfaceHigh: rice.surfaceHigh
+    readonly property color outline: rice.outline
+    readonly property color frame: rice.frame
+    readonly property color text: rice.text
+    readonly property color textMuted: rice.textMuted
+    readonly property color textFaint: rice.textFaint
     readonly property bool accentFromWallpaper: Settings.accentFromWallpaper && Wallpapers.hasAccent
     readonly property color accent: accentFromWallpaper
-        ? Qt.hsla(Wallpapers.accent.hslHue, Math.max(Wallpapers.accent.hslSaturation, 0.55), dark ? 0.72 : 0.44, 1)
-        : scheme.accent
-    readonly property color onAccent: accentFromWallpaper
-        ? (accent.hslLightness > 0.55 ? "#161616" : "#ffffff")
-        : scheme.onAccent
-    readonly property color secondary: scheme.secondary
-    readonly property color warning: scheme.warning
-    readonly property color error: scheme.error
+        ? Qt.hsla(Wallpapers.accent.hslHue, Math.max(Wallpapers.accent.hslSaturation, 0.55), 0.72, 1)
+        : rice.accent
+    readonly property color onAccent: accentFromWallpaper ? "#161616" : rice.onAccent
+    readonly property color secondary: rice.secondary
+    readonly property color warning: rice.warning
+    readonly property color error: rice.error
 
-    readonly property color panel: Qt.alpha(background, dark ? 0.88 : 0.92)
+    readonly property color panel: Qt.alpha(background, rice.panelOpacity)
     readonly property color hover: Qt.alpha(text, 0.08)
     readonly property color pressed: Qt.alpha(text, 0.14)
-    readonly property color scrim: Qt.alpha("#000000", dark ? 0.45 : 0.25)
+    readonly property color scrim: Qt.alpha("#000000", 0.45)
 
-    readonly property string fontFamily: "Rubik"
+    readonly property string fontFamily: rice.font
+    readonly property string displayFamily: rice.displayFont
     readonly property string iconFamily: "Material Symbols Rounded"
 
     readonly property int fontSmall: 12
     readonly property int fontBody: 14
     readonly property int fontTitle: 17
     readonly property int fontHeadline: 26
-    readonly property int fontDisplay: 72
+    readonly property int fontDisplay: rice.displaySize
 
     readonly property int spacing: 8
     readonly property int padding: 14
-    readonly property int radiusSmall: 10
-    readonly property int radius: 16
-    readonly property int radiusLarge: 24
-    readonly property int barHeight: 38
+    readonly property int radius: rice.radius
+    readonly property int radiusSmall: Math.round(radius * 0.6)
+    readonly property int radiusLarge: Math.round(radius * 1.5)
+    readonly property int radiusFull: rice.pills ? 999 : radiusSmall
+    readonly property int barHeight: rice.barHeight
+    readonly property int barInset: rice.barFloating ? 8 : 0
 
     readonly property int durationFast: 140
     readonly property int duration: 240
@@ -111,6 +97,6 @@ Singleton {
     readonly property int durationColor: 350
 
     function cycle(delta: int): void {
-        Settings.theme = schemes[(schemes.indexOf(scheme) + delta + schemes.length) % schemes.length].key;
+        Settings.rice = rices[(rices.indexOf(rice) + delta + rices.length) % rices.length].key;
     }
 }

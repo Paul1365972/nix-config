@@ -8,8 +8,9 @@ Singleton {
     id: root
 
     readonly property string directory: `${Quickshell.env("HOME")}/Pictures/Wallpapers`
-    readonly property bool usingImage: Settings.wallpaper !== ""
-    readonly property url source: usingImage ? `file://${Settings.wallpaper}` : ""
+    readonly property string path: Settings.wallpapers[Settings.rice] ?? ""
+    readonly property bool usingImage: path !== ""
+    readonly property url source: usingImage ? `file://${path}` : ""
     readonly property alias files: folder
 
     readonly property var accent: {

@@ -57,7 +57,7 @@ Popout {
                     anchors.bottom: parent.bottom
                     width: (spectrum.width - 31 * spectrum.spacing) / 32
                     height: Math.max(3, parent.height * (root.bars[index] ?? 0) / 100)
-                    radius: width / 2
+                    radius: Theme.radiusFull
                     color: Theme.accent
                 }
             }
@@ -116,13 +116,13 @@ Popout {
         Box {
             Layout.fillWidth: true
             implicitHeight: 6
-            radius: 3
+            radius: Theme.radiusFull
             color: Theme.surfaceHigh
 
             Box {
                 width: parent.width * Math.min(1, (root.player?.position ?? 0) / Math.max(1, root.player?.length ?? 1))
                 height: parent.height
-                radius: 3
+                radius: Theme.radiusFull
                 color: Theme.accent
             }
 
