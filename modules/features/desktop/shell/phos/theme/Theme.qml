@@ -12,7 +12,7 @@ Singleton {
             key: "studio", name: "Studio", mood: "Quiet and tight, for work",
             background: "#131210", surface: "#1c1a17", surfaceHigh: "#27231e", outline: "#36312a", frame: "#36312a",
             text: "#f5f1ea", textMuted: "#cdc5b8", textFaint: "#8f877b",
-            accent: "#ec6f98", onAccent: "#1f0e15", secondary: "#6398f7", warning: "#e3a33b", error: "#f06068",
+            accent: "#ec6f98", accentText: "#1f0e15", secondary: "#6398f7", warning: "#e3a33b", error: "#f06068",
             terminal: ["#1c1a17", "#f06068", "#38bd8f", "#e3a33b", "#6398f7", "#ec6f98", "#3bb0ca", "#cdc5b8",
                 "#4a443c", "#ff8088", "#5fd4a8", "#f0bd62", "#86b0ff", "#f48fb1", "#67c8dd", "#f5f1ea"],
             font: "Inter", displayFont: "Inter", displayWeight: Font.Light, displaySize: 96,
@@ -25,7 +25,7 @@ Singleton {
             key: "higan", name: "Higan", mood: "Warm, soft and drifting",
             background: "#262223", surface: "#322d2e", surfaceHigh: "#40393a", outline: "#574d4d", frame: "#574d4d",
             text: "#f6eadc", textMuted: "#d6c5b6", textFaint: "#9c8c82",
-            accent: "#f0564a", onAccent: "#2a0906", secondary: "#e9c9a0", warning: "#f0b860", error: "#ff7b7b",
+            accent: "#f0564a", accentText: "#2a0906", secondary: "#e9c9a0", warning: "#f0b860", error: "#ff7b7b",
             terminal: ["#322d2e", "#f0564a", "#a9b97a", "#f0b860", "#8fa8c8", "#d98fa0", "#8fbfb0", "#d6c5b6",
                 "#6b5f5d", "#ff7b6e", "#c2d292", "#ffd08a", "#adc3e0", "#f0aab8", "#abd8ca", "#f6eadc"],
             font: "Nunito", displayFont: "Fraunces", displayWeight: Font.Normal, displaySize: 104,
@@ -38,7 +38,7 @@ Singleton {
             key: "tsuki", name: "Tsuki", mood: "Black, white and square",
             background: "#000000", surface: "#0b0b0b", surfaceHigh: "#1b1b1b", outline: "#4d4d4d", frame: "#f4f4f4",
             text: "#f4f4f4", textMuted: "#bdbdbd", textFaint: "#7a7a7a",
-            accent: "#f4f4f4", onAccent: "#000000", secondary: "#bdbdbd", warning: "#e8d27a", error: "#ff5c5c",
+            accent: "#f4f4f4", accentText: "#000000", secondary: "#bdbdbd", warning: "#e8d27a", error: "#ff5c5c",
             terminal: ["#0b0b0b", "#ff5c5c", "#b5d6a7", "#e8d27a", "#9db8d9", "#cfa8d6", "#a3d4d0", "#bdbdbd",
                 "#4d4d4d", "#ff8a8a", "#cfe8c4", "#f3e3a3", "#bdd2ec", "#e3c6e8", "#c2e6e3", "#f4f4f4"],
             font: "JetBrainsMono Nerd Font", displayFont: "Departure Mono", displayWeight: Font.Normal, displaySize: 110,
@@ -62,7 +62,7 @@ Singleton {
     readonly property color accent: accentFromWallpaper
         ? Qt.hsla(Wallpapers.accent.hslHue, Math.max(Wallpapers.accent.hslSaturation, 0.55), 0.72, 1)
         : rice.accent
-    readonly property color onAccent: accentFromWallpaper ? "#161616" : rice.onAccent
+    readonly property color accentText: accentFromWallpaper ? "#161616" : rice.accentText
     readonly property color secondary: rice.secondary
     readonly property color warning: rice.warning
     readonly property color error: rice.error

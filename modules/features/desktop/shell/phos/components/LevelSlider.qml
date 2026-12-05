@@ -55,7 +55,7 @@ Item {
         icon: root.icon
         filled: true
         iconSize: 20
-        iconColor: root.muted ? Theme.text : Theme.onAccent
+        iconColor: root.muted ? Theme.text : Theme.accentText
         onClicked: root.iconClicked()
     }
 }

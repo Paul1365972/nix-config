@@ -8,7 +8,7 @@ _: {
           services.greetd = {
             enable = true;
             settings.default_session.command = lib.concatStringsSep " " [
-              "env GREETER_USER=${(lib.head (lib.attrValues host.users)).userName} QT_SCALE_FACTOR=1.6"
+              "env GREETER_USER=${(lib.head (lib.attrValues host.users)).userName} QT_SCALE_FACTOR=1.6 QT_WAYLAND_DISABLE_WINDOWDECORATION=1"
               "${lib.getExe pkgs.cage} -s --"
               "${lib.getExe pkgs.quickshell} --path ${./phos}/greeter.qml"
             ];

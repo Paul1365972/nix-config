@@ -72,7 +72,7 @@ Overlay {
                         name: action.modelData.icon
                         size: 38
                         filled: action.selected
-                        color: action.selected ? Theme.onAccent : Theme.text
+                        color: action.selected ? Theme.accentText : Theme.text
                     }
                 }
 

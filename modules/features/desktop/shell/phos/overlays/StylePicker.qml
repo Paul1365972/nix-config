@@ -122,13 +122,13 @@ Overlay {
                         Icon {
                             name: "colorize"
                             size: 16
-                            color: accentToggle.highlighted ? Theme.onAccent : Theme.textMuted
+                            color: accentToggle.highlighted ? Theme.accentText : Theme.textMuted
                         }
 
                         Txt {
                             text: "Accent from wallpaper"
                             font.pixelSize: Theme.fontSmall + 1
-                            color: accentToggle.highlighted ? Theme.onAccent : Theme.text
+                            color: accentToggle.highlighted ? Theme.accentText : Theme.text
                         }
                     }
                 }

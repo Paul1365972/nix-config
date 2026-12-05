@@ -108,7 +108,7 @@ PanelWindow {
                     highlighted: true
                     enabled: root.flow?.isResponseRequired ?? false
                     onClicked: root.submit()
-                    Txt { anchors.centerIn: parent; text: "Authenticate"; color: Theme.onAccent; font.weight: Font.DemiBold }
+                    Txt { anchors.centerIn: parent; text: "Authenticate"; color: Theme.accentText; font.weight: Font.DemiBold }
                 }
             }
         }

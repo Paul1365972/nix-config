@@ -38,7 +38,7 @@ Box {
             Layout.fillWidth: true
             color: Theme.text
             selectionColor: Theme.accent
-            selectedTextColor: Theme.onAccent
+            selectedTextColor: Theme.accentText
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontBody + 1
             echoMode: root.secret ? TextInput.Password : TextInput.Normal

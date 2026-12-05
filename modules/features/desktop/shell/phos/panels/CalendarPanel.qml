@@ -106,7 +106,7 @@ Popout {
                     Txt {
                         anchors.centerIn: parent
                         text: cell.day
-                        color: cell.today ? Theme.onAccent : cell.month === days.month ? Theme.text : Theme.textFaint
+                        color: cell.today ? Theme.accentText : cell.month === days.month ? Theme.text : Theme.textFaint
                         font.weight: cell.today ? Font.DemiBold : Font.Normal
                     }
                 }

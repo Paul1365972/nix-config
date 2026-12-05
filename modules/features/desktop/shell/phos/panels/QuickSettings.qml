@@ -221,7 +221,7 @@ Popout {
                 name: tile.icon
                 filled: tile.active
                 size: 22
-                color: tile.active ? Theme.onAccent : Theme.text
+                color: tile.active ? Theme.accentText : Theme.text
             }
 
             ColumnLayout {
@@ -232,7 +232,7 @@ Popout {
                     Layout.fillWidth: true
                     text: tile.label
                     font.weight: Font.Medium
-                    color: tile.active ? Theme.onAccent : Theme.text
+                    color: tile.active ? Theme.accentText : Theme.text
                 }
 
                 Txt {
@@ -240,14 +240,14 @@ Popout {
                     visible: text !== ""
                     text: tile.detail
                     font.pixelSize: Theme.fontSmall
-                    color: tile.active ? Qt.alpha(Theme.onAccent, 0.78) : Theme.textMuted
+                    color: tile.active ? Qt.alpha(Theme.accentText, 0.78) : Theme.textMuted
                 }
             }
 
             IconButton {
                 visible: tile.expandable
                 icon: "chevron_right"
-                iconColor: tile.active ? Theme.onAccent : Theme.textMuted
+                iconColor: tile.active ? Theme.accentText : Theme.textMuted
                 onClicked: tile.expand()
             }
         }

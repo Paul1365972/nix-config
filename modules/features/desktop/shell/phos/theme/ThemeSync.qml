@@ -32,7 +32,7 @@ Scope {
 
     function applyGtk(): void {
         const colors = {
-            accent_color: Theme.accent, accent_bg_color: Theme.accent, accent_fg_color: Theme.onAccent,
+            accent_color: Theme.accent, accent_bg_color: Theme.accent, accent_fg_color: Theme.accentText,
             window_bg_color: Theme.background, window_fg_color: Theme.text,
             view_bg_color: Theme.surface, view_fg_color: Theme.text,
             headerbar_bg_color: Theme.background, headerbar_fg_color: Theme.text, headerbar_backdrop_color: Theme.background,
@@ -51,14 +51,14 @@ Scope {
         const lines = [
             `foreground ${Theme.text}`,
             `background ${Theme.background}`,
-            `selection_foreground ${Theme.onAccent}`,
+            `selection_foreground ${Theme.accentText}`,
             `selection_background ${Theme.accent}`,
             `cursor ${Theme.accent}`,
             `cursor_text_color ${Theme.background}`,
             `url_color ${Theme.secondary}`,
             `active_border_color ${Theme.accent}`,
             `inactive_border_color ${Theme.outline}`,
-            `active_tab_foreground ${Theme.onAccent}`,
+            `active_tab_foreground ${Theme.accentText}`,
             `active_tab_background ${Theme.accent}`,
             `inactive_tab_foreground ${Theme.textMuted}`,
             `inactive_tab_background ${Theme.surface}`,

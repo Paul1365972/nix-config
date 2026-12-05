@@ -61,7 +61,7 @@ Item {
                     visible: root.numbered
                     text: slot.workspaceId
                     font.pixelSize: Theme.fontSmall + 1
-                    color: slot.active ? Theme.onAccent : slot.busy ? Theme.text : Theme.textFaint
+                    color: slot.active ? Theme.accentText : slot.busy ? Theme.text : Theme.textFaint
                 }
             }
         }
