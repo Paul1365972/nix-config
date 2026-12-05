@@ -11,6 +11,8 @@
           hash = "sha256-2sG76ek8Gl+wlCMyvvqZhZf2oIYjKod2bvXYI1pE9W0=";
         };
 
+        extraBwrapArgs = [ "--ro-bind-try /etc/ssh /etc/ssh" ];
+
         nativeBuildInputs = [ pkgs.makeWrapper ];
         extraInstallCommands = ''
           install -Dm644 ${finalAttrs.contents}/t3code.desktop "$out/share/applications/t3code.desktop"

@@ -17,39 +17,45 @@ in
     };
 
   den.aspects.ssh-identities = { user, ... }: {
-    nixos.sops.secrets =
-      lib.genAttrs
-        [
-          "id_phos"
-          "id_github"
-          "id_opencode"
-          "geomesh-hetzner"
-        ]
-        (_: {
-          sopsFile = inputs.self + "/secrets/workstations.yaml";
-          owner = user.userName;
-          mode = "0400";
-        });
+    nixos = {
+      sops.secrets =
+        lib.genAttrs
+          [
+            "id_phos"
+            "id_github"
+            "id_opencode"
+            "geomesh-hetzner"
+          ]
+          (_: {
+            sopsFile = inputs.self + "/secrets/workstations.yaml";
+            owner = user.userName;
+            mode = "0400";
+          });
+
+      # In the T3 Code sandbox a store-owned ~/.ssh/config shows up as owned by nobody, which ssh rejects; the system config is not owner-checked.
+      programs.ssh = {
+        extraConfig = ''
+          Host github.com
+            IdentityFile /run/secrets/id_github
+
+          Host gitlab.opencode.de
+            IdentityFile /run/secrets/id_opencode
+            IdentitiesOnly yes
+
+          Host geomesh-hetzner 178.105.137.230
+            HostName 178.105.137.230
+            IdentityFile /run/secrets/geomesh-hetzner
+            User root
+
+          Host *
+            IdentityFile /run/secrets/id_phos
+        '';
+        knownHosts."github.com".publicKey =
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+      };
+    };
 
     homeManager = {
-      programs.ssh = {
-        enable = true;
-        enableDefaultConfig = false;
-        settings = {
-          "github.com".IdentityFile = "/run/secrets/id_github";
-          "gitlab.opencode.de" = {
-            IdentityFile = "/run/secrets/id_opencode";
-            IdentitiesOnly = true;
-          };
-          "geomesh-hetzner 178.105.137.230" = {
-            HostName = "178.105.137.230";
-            IdentityFile = "/run/secrets/geomesh-hetzner";
-            User = "root";
-          };
-          "*".IdentityFile = "/run/secrets/id_phos";
-        };
-      };
-
       programs.git = {
         signing = {
           format = "ssh";
