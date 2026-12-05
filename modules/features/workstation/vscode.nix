@@ -11,7 +11,6 @@ _: {
           mutableUserSettings = true;
 
           extensions = with pkgs.vscode-extensions; [
-            anthropic.claude-code
             astro-build.astro-vscode
             biomejs.biome
             fill-labs.dependi
@@ -24,7 +23,6 @@ _: {
             ms-python.vscode-python-envs
             rust-lang.rust-analyzer
             tamasfe.even-better-toml
-            ziglang.vscode-zig
           ];
 
           userSettings = {
