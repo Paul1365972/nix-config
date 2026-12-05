@@ -20,6 +20,7 @@ _: {
           rclone
           restic
           jq
+          libnotify
           nodejs
           poppler-utils
           tectonic
