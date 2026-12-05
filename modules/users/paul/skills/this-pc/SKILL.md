@@ -11,7 +11,7 @@ The laptop dual-boots; `uname` tells which side you are on.
   - Projects live under `~/Programming`, one folder per topic; `GeoMesh` there is company work, the rest is private.
   - Only `~/Programming/Infra/nix-config` is native so far; every other topic folder there is a symlink into the Windows copy under `/mnt/windows/Users/paul/Programming`, mounted read-write.
   - The whole system is `nix-config`, and a push to its `main` is a deploy through comin.
-  - T3 Code runs in a sandbox without sudo that only sees host folders that existed when it started. Run a one-off command as root with `systemd-run --wait --pipe --collect <absolute path>`, or on the host as paul with `systemd-run --user ...`; polkit allows both without a password.
+  - T3 Code runs in a sandbox without sudo that only sees host folders that existed when it started. Run a one-off command on the host as paul with `systemd-run --user --wait --pipe --collect <absolute path>`. For root, drop `--user`; first run `systemctl start passwordless-root`, which I confirm with my password once, and root commands then run without asking for four hours.
 - **Windows** keeps games and Office.
   - Projects live under `C:\Users\paul\Programming`, with the same layout.
   - WSL runs NixOS, for Nix and anything that needs Linux.
@@ -41,5 +41,5 @@ Delete what you rent when the work is done.
 - Documents and media: `tectonic` for LaTeX, `pdftotext` and `pdftoppm`, `magick`, `ffmpeg`, `yt-dlp`, `blender` for headless renders.
 - Files: `jq`, `zstd`, `xz`, and `7z` on Windows.
 - Rust: `kache` caches compiles across worktrees; `cargo-binstall`, `wasm-bindgen`, `wasm-opt` and the `tracy` profiler are installed.
-- Windows only: the Sysinternals suite, `usbipd` to pass USB devices into WSL, Windows Sandbox, Wireshark, Fiddler, RenderDoc.
+- Debugging: Wireshark and RenderDoc on both; on Windows also the Sysinternals suite, `usbipd` to pass USB devices into WSL, Windows Sandbox and Fiddler.
 - Missing everywhere: a `python` command (use `uv`), Docker, `sqlite3` (use `bun:sqlite`) and `pandoc`; `make` and `ninja` exist on phos only.
