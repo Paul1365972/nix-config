@@ -36,7 +36,7 @@ PanelWindow {
 
     Backdrop {
         anchors.fill: parent
-        pictured: picture.status === Image.Ready
+        pictured: picture.opacity === 1
         animated: root.uncovered && !UPower.onBattery && !Shell.powerSaving
     }
 
@@ -52,7 +52,7 @@ PanelWindow {
             font.weight: Theme.rice.displayWeight
             color: "#ffffff"
             style: Text.Raised
-            styleColor: Qt.alpha("#000000", 0.25)
+            styleColor: Qt.alpha("#000000", 0.45)
         }
 
         Txt {
@@ -60,7 +60,7 @@ PanelWindow {
             font.pixelSize: Theme.fontTitle + 6
             color: Qt.alpha("#ffffff", 0.9)
             style: Text.Raised
-            styleColor: Qt.alpha("#000000", 0.25)
+            styleColor: Qt.alpha("#000000", 0.45)
         }
 
         RowLayout {
@@ -113,6 +113,8 @@ PanelWindow {
         implicitHeight: 44
         radius: Theme.radiusFull
         color: Theme.panel
+        border.width: 1
+        border.color: Theme.frame
 
         RowLayout {
             id: row

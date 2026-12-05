@@ -31,7 +31,12 @@ _: {
       };
 
     homeManager =
-      { pkgs, ... }:
+      { config, pkgs, ... }:
+      let
+        # The shell writes this file whenever the rice changes.
+        shellColors =
+          version: ''@import url("file://${config.xdg.configHome}/gtk-${version}/phos-colors.css");'';
+      in
       {
         home.pointerCursor = {
           enable = true;
@@ -56,6 +61,8 @@ _: {
             name = "Inter";
             size = 11;
           };
+          gtk3.extraCss = shellColors "3.0";
+          gtk4.extraCss = shellColors "4.0";
         };
 
         qt = {

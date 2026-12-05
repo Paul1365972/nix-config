@@ -101,7 +101,7 @@ Scope {
 
     FileView {
         id: gtk3
-        path: `${Quickshell.env("HOME")}/.config/gtk-3.0/gtk.css`
+        path: `${Quickshell.env("HOME")}/.config/gtk-3.0/phos-colors.css`
         preload: false
         printErrors: false
         atomicWrites: true
@@ -109,7 +109,7 @@ Scope {
 
     FileView {
         id: gtk4
-        path: `${Quickshell.env("HOME")}/.config/gtk-4.0/gtk.css`
+        path: `${Quickshell.env("HOME")}/.config/gtk-4.0/phos-colors.css`
         preload: false
         printErrors: false
         atomicWrites: true
@@ -117,7 +117,10 @@ Scope {
 
     IpcHandler {
         target: "rice"
-        function set(key: string): void { Settings.rice = key; }
+        function set(key: string): void {
+            if (Theme.rices.some(rice => rice.key === key))
+                Settings.rice = key;
+        }
         function next(): void { Theme.cycle(1); }
     }
 }

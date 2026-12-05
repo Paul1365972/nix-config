@@ -22,7 +22,7 @@ Box {
     radius: Theme.radius
     color: compact ? Theme.surfaceHigh : Theme.panel
     border.width: compact ? 0 : 1
-    border.color: critical ? Theme.error : Qt.alpha(Theme.outline, 0.9)
+    border.color: critical ? Theme.error : Theme.frame
 
     MouseArea {
         id: area

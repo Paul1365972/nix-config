@@ -61,7 +61,7 @@ PanelWindow {
 
     Card {
         anchors.fill: parent
-        radius: Theme.radiusFull
+        radius: Theme.rice.pills ? Theme.radiusFull : Theme.radiusLarge
 
         RowLayout {
             anchors { fill: parent; leftMargin: 18; rightMargin: 20 }

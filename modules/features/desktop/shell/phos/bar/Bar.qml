@@ -44,6 +44,8 @@ PanelWindow {
         anchors { left: strip.left; verticalCenter: strip.verticalCenter }
 
         IconButton {
+            implicitWidth: 28
+            implicitHeight: 28
             icon: "apps"
             filled: highlighted
             highlighted: Shell.active === "launcher" && Shell.screen === bar.screen
@@ -56,7 +58,7 @@ PanelWindow {
             visible: bar.activeToplevel !== null
             Layout.leftMargin: 4
             Layout.rightMargin: 8
-            Layout.maximumWidth: 340
+            Layout.maximumWidth: bar.width / 5
             spacing: 8
 
             IconImage {
@@ -128,7 +130,7 @@ PanelWindow {
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
             visible: Media.active
             Layout.minimumWidth: 0
-            Layout.preferredWidth: Math.min(nowPlayingRow.implicitWidth + 20, 300)
+            Layout.preferredWidth: Math.min(nowPlayingRow.implicitWidth + 20, bar.width / 7)
             implicitHeight: 28
             onClicked: mouse => mouse.button === Qt.MiddleButton ? Media.player?.togglePlaying() : Shell.toggle("media", bar.screen)
 
@@ -164,13 +166,13 @@ PanelWindow {
                     required property SystemTrayItem modelData
 
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                    width: 30
-                    height: 30
+                    width: 28
+                    height: 28
                     onClicked: mouse => {
                         if (mouse.button === Qt.LeftButton && !modelData.onlyMenu) {
                             modelData.activate();
                         } else if (modelData.hasMenu) {
-                            const position = bar.contentItem.mapFromItem(trayEntry, 0, trayEntry.height + 6);
+                            const position = bar.contentItem.mapFromItem(trayEntry, 0, Theme.rice.barBottom ? -6 : trayEntry.height + 6);
                             modelData.display(bar, position.x, position.y);
                         }
                     }
@@ -232,6 +234,8 @@ PanelWindow {
         }
 
         IconButton {
+            implicitWidth: 28
+            implicitHeight: 28
             icon: "power_settings_new"
             iconSize: 19
             onClicked: Shell.toggle("session", bar.screen)

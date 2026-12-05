@@ -80,11 +80,14 @@ Item {
 
                     required property int index
                     readonly property real size: field.height * (0.006 + Math.pow(root.scatter(index, 1), 3) * 0.022)
-                    readonly property real restY: root.scatter(index, 2) * field.height
+                    readonly property real start: root.scatter(index, 2)
+                    readonly property real restX: root.scatter(index, 5) * field.width
+                    readonly property real restY: start * field.height
+                    readonly property real restRotation: root.scatter(index, 6) * 360
                     readonly property real fall: 26000 + root.scatter(index, 3) * 30000
                     readonly property real drift: field.width * (0.02 + root.scatter(index, 4) * 0.05)
 
-                    x: root.scatter(index, 5) * field.width
+                    x: restX
                     y: restY
                     width: size
                     height: size * 0.55
@@ -92,30 +95,30 @@ Item {
                     bottomRightRadius: height
                     topRightRadius: height * 0.15
                     bottomLeftRadius: height * 0.15
-                    rotation: root.scatter(index, 6) * 360
+                    rotation: restRotation
                     color: Qt.darker(root.colors[1], 1 + root.scatter(index, 7) * 0.4)
                     opacity: 0.6 + root.scatter(index, 8) * 0.4
 
                     SequentialAnimation {
                         running: root.animated
                         loops: Animation.Infinite
-                        YAnimator { target: petal; from: petal.restY; to: field.height + petal.size; duration: petal.fall * (1 - petal.restY / field.height) }
-                        YAnimator { target: petal; from: -petal.size; to: petal.restY; duration: petal.fall * petal.restY / field.height }
+                        YAnimator { target: petal; from: petal.restY; to: field.height + petal.size; duration: petal.fall * (1 - petal.start) }
+                        YAnimator { target: petal; from: -petal.size; to: petal.restY; duration: petal.fall * petal.start }
                     }
 
                     SequentialAnimation {
                         running: root.animated
                         loops: Animation.Infinite
-                        XAnimator { target: petal; from: petal.x; to: petal.x + petal.drift; duration: 5000 + petal.fall / 8; easing.type: Easing.InOutSine }
-                        XAnimator { target: petal; from: petal.x + petal.drift; to: petal.x; duration: 5000 + petal.fall / 8; easing.type: Easing.InOutSine }
+                        XAnimator { target: petal; from: petal.restX; to: petal.restX + petal.drift; duration: 5000 + petal.fall / 8; easing.type: Easing.InOutSine }
+                        XAnimator { target: petal; from: petal.restX + petal.drift; to: petal.restX; duration: 5000 + petal.fall / 8; easing.type: Easing.InOutSine }
                     }
 
                     RotationAnimator {
                         target: petal
                         running: root.animated
                         loops: Animation.Infinite
-                        from: petal.rotation
-                        to: petal.rotation + 360
+                        from: petal.restRotation
+                        to: petal.restRotation + 360
                         duration: petal.fall / 3
                     }
                 }
@@ -148,7 +151,7 @@ Item {
                     color: bright ? root.colors[1] : root.colors[2]
 
                     SequentialAnimation {
-                        running: root.animated && star.bright
+                        running: root.animated && star.bright && !root.pictured
                         loops: Animation.Infinite
                         PauseAnimation { duration: root.scatter(star.index, 3) * 6000 }
                         OpacityAnimator { target: star; from: 1; to: 0.15; duration: 1800 }

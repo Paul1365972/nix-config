@@ -68,6 +68,8 @@ Overlay {
                             height: card.modelData.barHeight * card.ratio
                             radius: card.modelData.pills ? height / 2 : 0
                             color: card.modelData.background
+                            border.width: 1
+                            border.color: card.modelData.frame
                         }
 
                         Repeater {
@@ -83,8 +85,8 @@ Overlay {
                                 height: parent.height * 0.5
                                 radius: card.modelData.rounding * card.ratio * 2.5
                                 color: card.modelData.surface
-                                border.width: index === 0 && card.modelData.borderSize > 0 ? 1 : 0
-                                border.color: card.modelData.accent
+                                border.width: card.modelData.borderSize > 0 ? 1 : 0
+                                border.color: index === 0 ? card.modelData.accent : card.modelData.outline
 
                                 Text {
                                     anchors { left: parent.left; top: parent.top; margins: 10 }
