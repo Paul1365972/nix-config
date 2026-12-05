@@ -10,6 +10,7 @@
         services.udisks2.enable = true;
         programs.gnome-disks.enable = true;
         programs.seahorse.enable = true;
+        environment.sessionVariables.PROTON_PASS_LINUX_KEYRING = "dbus";
 
         environment.systemPackages = with pkgs; [
           (google-chrome.override { commandLineArgs = "--password-store=gnome-libsecret"; })

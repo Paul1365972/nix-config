@@ -16,7 +16,7 @@ in
     ];
 
     provides = {
-      phos.includes = workstation;
+      phos.includes = workstation ++ [ den.aspects.tailscale-operator ];
       phos-wsl =
         { user, ... }:
         {
