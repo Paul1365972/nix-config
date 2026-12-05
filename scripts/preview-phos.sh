@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: preview-phos.sh start [sdl] | run '<command in the desktop session>' | root '<command>' | shot <file.png> | stop"
+usage="usage: preview-phos.sh start | run '<command in the desktop session>' | root '<command>' | shot <file.png> | stop"
 repository=$(dirname "$(dirname "$(realpath "$0")")")
 state=/tmp/phos-preview
 
@@ -16,7 +16,7 @@ case "${1:-}" in
     "$0" stop
     mkdir -p $state
     ln -s "$(nix build "$repository#nixosConfigurations.phos.pkgs.socat" --no-link --print-out-paths)/bin/socat" $state/socat
-    NIX_DISK_IMAGE=$state/disk.qcow2 setsid "$machine/bin/run-phos-vm" -display "${2:-none}" \
+    NIX_DISK_IMAGE=$state/disk.qcow2 setsid "$machine/bin/run-phos-vm" -display none -vnc 127.0.0.1:1 \
       -qmp "unix:$state/qmp.sock,server,nowait" -serial "unix:$state/serial.sock,server,nowait" \
       > $state/qemu.log 2>&1 &
     for _ in {1..90}; do
