@@ -32,8 +32,9 @@ in
             mode = "0400";
           });
 
-      # In the T3 Code sandbox a store-owned ~/.ssh/config shows up as owned by nobody, which ssh rejects; the system config is not owner-checked.
+      # In the T3 Code sandbox store files show up as owned by nobody, which ssh rejects for ~/.ssh/config and included files but not for the system config itself.
       programs.ssh = {
+        systemd-ssh-proxy.enable = false;
         extraConfig = ''
           Host github.com
             IdentityFile /run/secrets/id_github
