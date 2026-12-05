@@ -9,7 +9,6 @@ Singleton {
 
     property real value: 0
     property bool available: false
-    property bool announce: false
 
     signal changedByUser
 
@@ -18,6 +17,10 @@ Singleton {
         value = percent / 100;
         ctl.run(["set", `${percent}%`]);
         changedByUser();
+    }
+
+    function step(tenths: int): void {
+        set((Math.round(value * 10) + tenths) / 10);
     }
 
     Component.onCompleted: ctl.run(["info"])
@@ -43,10 +46,6 @@ Singleton {
                 root.available = max > 0;
                 if (root.available)
                     root.value = Number(fields[2]) / max;
-                if (root.announce) {
-                    root.announce = false;
-                    root.changedByUser();
-                }
             }
         }
 
@@ -61,9 +60,11 @@ Singleton {
 
     IpcHandler {
         target: "brightness"
-        function refresh(): void {
-            root.announce = true;
-            ctl.run(["info"]);
+        function up(): void {
+            root.step(1);
+        }
+        function down(): void {
+            root.step(-1);
         }
     }
 }

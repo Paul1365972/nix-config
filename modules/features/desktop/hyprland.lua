@@ -135,6 +135,7 @@ local function run(command) return hl.dsp.exec_cmd(command) end
 local function app(command) return run("uwsm app -- " .. command) end
 local function panel(name) return run("qs -c phos ipc call shell toggle " .. name) end
 local function media(action) return run("qs -c phos ipc call media " .. action) end
+local function brightness(direction) return run("qs -c phos ipc call brightness " .. direction) end
 
 hl.bind("SUPER + Return", app("kitty"), { desc = "Apps: Terminal" })
 hl.bind("SUPER + B", app("google-chrome-stable"), { desc = "Apps: Browser" })
@@ -162,10 +163,20 @@ hl.bind("SUPER + SHIFT + A", run("screenshot annotate"), { desc = "Capture: Anno
 hl.bind("SUPER + SHIFT + C", run("hyprpicker --autocopy"), { desc = "Capture: Pick a colour" })
 
 hl.bind("SUPER + Q", hl.dsp.window.close(), { desc = "Windows: Close" })
+hl.bind("ALT + F4", hl.dsp.window.close(), { desc = "Windows: Close" })
 hl.bind("SUPER + F", hl.dsp.window.fullscreen(), { desc = "Windows: Fullscreen" })
 hl.bind("SUPER + SHIFT + F", hl.dsp.window.float(), { desc = "Windows: Float" })
 hl.bind("SUPER + P", hl.dsp.window.pin(), { desc = "Windows: Pin to every workspace" })
 hl.bind("ALT + TAB", hl.dsp.window.cycle_next(), { desc = "Windows: Cycle" })
+
+local minimized = "special:minimized"
+hl.bind("SUPER + H", function()
+  local window = hl.get_active_window()
+  if not window then return end
+  local target = window.workspace.name == minimized and hl.get_active_monitor().active_workspace.id or minimized
+  hl.dispatch(hl.dsp.window.move({ workspace = target, follow = false }))
+end, { desc = "Windows: Minimize or restore" })
+hl.bind("SUPER + SHIFT + H", hl.dsp.workspace.toggle_special("minimized"), { desc = "Windows: Show minimized windows" })
 
 hl.bind("SUPER + backslash", function()
   local scrolling = hl.get_config("general.layout") ~= "scrolling"
@@ -176,7 +187,7 @@ end, { desc = "Windows: Tiles or scrolling columns" })
 for direction, delta in pairs({ left = { -40, 0 }, right = { 40, 0 }, up = { 0, -40 }, down = { 0, 40 } }) do
   hl.bind("SUPER + " .. direction, hl.dsp.focus({ direction = direction }), { desc = "Windows: Focus" })
   hl.bind("SUPER + SHIFT + " .. direction, hl.dsp.window.move({ direction = direction }), { desc = "Windows: Move" })
-  hl.bind("SUPER + CTRL + " .. direction, hl.dsp.window.resize({ x = delta[1], y = delta[2], relative = true }), { desc = "Windows: Resize", repeating = true })
+  hl.bind("SUPER + ALT + " .. direction, hl.dsp.window.resize({ x = delta[1], y = delta[2], relative = true }), { desc = "Windows: Resize", repeating = true })
 end
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { desc = "Windows: Move", mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { desc = "Windows: Resize", mouse = true })
@@ -189,6 +200,9 @@ end
 hl.bind("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }), { desc = "Workspaces: Scroll through workspaces" })
 hl.bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }), { desc = "Workspaces: Scroll through workspaces" })
 hl.bind("SUPER + TAB", hl.dsp.focus({ workspace = "previous" }), { desc = "Workspaces: Previous workspace" })
+hl.bind("SUPER + CTRL + left", hl.dsp.focus({ workspace = "e-1" }), { desc = "Workspaces: Workspace to the left or right" })
+hl.bind("SUPER + CTRL + right", hl.dsp.focus({ workspace = "e+1" }), { desc = "Workspaces: Workspace to the left or right" })
+hl.bind("SUPER + CTRL + D", hl.dsp.focus({ workspace = "empty" }), { desc = "Workspaces: Open an empty workspace" })
 
 hl.bind("SUPER + grave", hl.dsp.workspace.toggle_special("terminal"), { desc = "Apps: Drop-down terminal" })
 hl.bind("SUPER + SHIFT + grave", hl.dsp.window.move({ workspace = "special:terminal" }), { desc = "Workspaces: Move window to the drop-down" })
@@ -197,8 +211,8 @@ hl.bind("XF86AudioRaiseVolume", run("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK
 hl.bind("XF86AudioLowerVolume", run("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { desc = "Media: Volume", locked = true, repeating = true })
 hl.bind("XF86AudioMute", run("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { desc = "Media: Mute", locked = true })
 hl.bind("XF86AudioMicMute", run("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { desc = "Media: Mute the microphone", locked = true })
-hl.bind("XF86MonBrightnessUp", run("brightnessctl --class=backlight --quiet --exponent=2 set 5%+ && qs -c phos ipc call brightness refresh"), { desc = "Media: Brightness", locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", run("brightnessctl --class=backlight --quiet --exponent=2 --min-value=1 set 5%- && qs -c phos ipc call brightness refresh"), { desc = "Media: Brightness", locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp", brightness("up"), { desc = "Media: Brightness", locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", brightness("down"), { desc = "Media: Brightness", locked = true, repeating = true })
 hl.bind("XF86AudioPlay", media("toggle"), { desc = "Media: Play or pause", locked = true })
 hl.bind("XF86AudioPause", media("toggle"), { desc = "Media: Play or pause", locked = true })
 hl.bind("XF86AudioPrev", media("previous"), { desc = "Media: Previous or next track", locked = true })
