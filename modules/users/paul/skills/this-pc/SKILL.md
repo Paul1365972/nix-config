@@ -5,16 +5,23 @@ description: What this PC can reach: remote machines, accounts, uncommon tools. 
 
 ## Local
 
-- Projects live under `C:\Users\paul\Programming`, one folder per topic; `GeoMesh` there is company work, the rest is private.
-- WSL runs NixOS, for Nix and anything that needs Linux.
-- An outbound firewall can block a new program until I allow it.
+The laptop dual-boots; `uname` tells which side you are on.
+
+- **phos** (NixOS, Hyprland) is the daily system.
+  - Projects live under `~/Programming`, one folder per topic; `GeoMesh` there is company work, the rest is private.
+  - Only `~/Programming/Infra/nix-config` is native so far; every other project is still the Windows copy under `/mnt/windows/Users/paul/Programming`, mounted read-write.
+  - The whole system is `nix-config`, and a push to its `main` is a deploy through comin. That is also the only way to act as root: T3 Code's sandbox has no sudo.
+- **Windows** keeps games and Office.
+  - Projects live under `C:\Users\paul\Programming`, with the same layout.
+  - WSL runs NixOS, for Nix and anything that needs Linux.
+  - An outbound firewall can block a new program until I allow it.
 
 ## Compute elsewhere
 
 - `tailscale`: my own server and NAS.
-- `boat`: many disposable sandboxes in parallel, for work that is too heavy or too parallel for this PC.
+- `boat`: many disposable sandboxes in parallel, for work that is too heavy or too parallel for this PC; installed on Windows only so far.
 - `hcloud`: one dedicated server, for stable measurements and long-running jobs, in the `personal` context; `--context geomesh` is the company, whose servers stay.
-- `aws`: a company and a private profile, for what only AWS offers.
+- `aws`: a company and a private profile, for what only AWS offers; signed in on Windows only so far.
 
 Delete what you rent when the work is done.
 
@@ -31,7 +38,7 @@ Delete what you rent when the work is done.
 ## Tools
 
 - Documents and media: `tectonic` for LaTeX, `pdftotext` and `pdftoppm`, `magick`, `ffmpeg`, `yt-dlp`, `blender` for headless renders.
-- Files: `jq`, `zstd`, `7z`, `xz`.
+- Files: `jq`, `zstd`, `xz`, and `7z` on Windows.
 - Rust: `kache` caches compiles across worktrees; `cargo-binstall`, `wasm-bindgen`, `wasm-opt` and the `tracy` profiler are installed.
-- System: the Sysinternals suite, `usbipd` to pass USB devices into WSL, Windows Sandbox, Wireshark, Fiddler, RenderDoc.
-- Missing: a `python` command (use `uv`), Docker, `make`, `ninja`, `sqlite3` (use `bun:sqlite`) and `pandoc`.
+- Windows only: the Sysinternals suite, `usbipd` to pass USB devices into WSL, Windows Sandbox, Wireshark, Fiddler, RenderDoc.
+- Missing everywhere: a `python` command (use `uv`), Docker, `sqlite3` (use `bun:sqlite`) and `pandoc`; `make` and `ninja` exist on phos only.
