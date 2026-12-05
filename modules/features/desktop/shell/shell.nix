@@ -57,6 +57,11 @@ _: {
             })
           ];
 
+          home.file = {
+            "Pictures/Wallpapers/higan.jpg".source = ./wallpapers/higan.jpg;
+            "Pictures/Wallpapers/tsuki.png".source = ./wallpapers/tsuki.png;
+          };
+
           programs.quickshell = {
             enable = true;
             configs.phos = ./phos;

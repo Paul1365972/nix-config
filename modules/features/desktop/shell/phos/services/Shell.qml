@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Services.UPower
 
 Singleton {
     id: root
@@ -11,6 +12,7 @@ Singleton {
     property string active
     property ShellScreen screen
     property bool keepAwake: false
+    readonly property bool powerSaving: PowerProfiles.profile === PowerProfile.PowerSaver
 
     readonly property alias now: clock.date
     readonly property ShellScreen focusedScreen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null

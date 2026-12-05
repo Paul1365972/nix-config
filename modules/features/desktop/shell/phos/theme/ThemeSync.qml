@@ -13,6 +13,7 @@ Scope {
 
     function applyHyprland(): void {
         const rice = Theme.rice;
+        const lively = !Shell.powerSaving;
         const windows = rice.motion === "spring" ? `spring = "bouncy"` : `bezier = "standard"`;
         Quickshell.execDetached(["hyprctl", "eval", `
             hl.config({
@@ -20,8 +21,8 @@ Scope {
                 gaps_in = ${rice.gapsIn}, gaps_out = ${rice.gapsOut}, border_size = ${rice.borderSize},
                 col = { active_border = "rgb(${hex(Theme.accent)})", inactive_border = "rgba(${hex(Theme.outline)}aa)" },
               },
-              decoration = { rounding = ${rice.rounding}, blur = { enabled = ${rice.blur} }, shadow = { enabled = ${rice.shadow} } },
-              animations = { enabled = ${rice.motion !== "none"} },
+              decoration = { rounding = ${rice.rounding}, blur = { enabled = ${rice.blur && lively} }, shadow = { enabled = ${rice.shadow && lively} } },
+              animations = { enabled = ${rice.motion !== "none" && lively} },
               misc = { background_color = "rgb(${hex(Theme.background)})" },
             })
             hl.animation({ leaf = "windowsIn", enabled = true, speed = 4, ${windows}, style = "popin 90%" })
@@ -74,6 +75,11 @@ Scope {
         target: Theme
         function onRiceChanged(): void { Qt.callLater(root.apply); }
         function onAccentChanged(): void { Qt.callLater(root.apply); }
+    }
+
+    Connections {
+        target: Shell
+        function onPowerSavingChanged(): void { root.applyHyprland(); }
     }
 
     Connections {

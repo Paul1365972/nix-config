@@ -37,7 +37,10 @@ Singleton {
         JsonAdapter {
             id: settings
             property string rice: "studio"
-            property var wallpapers: ({})
+            property var wallpapers: ({
+                higan: `${Quickshell.env("HOME")}/Pictures/Wallpapers/higan.jpg`,
+                tsuki: `${Quickshell.env("HOME")}/Pictures/Wallpapers/tsuki.png`
+            })
             property bool accentFromWallpaper: false
             property bool doNotDisturb: false
             property var launchCounts: ({})

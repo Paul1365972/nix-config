@@ -37,7 +37,7 @@ PanelWindow {
     Backdrop {
         anchors.fill: parent
         pictured: picture.status === Image.Ready
-        animated: root.uncovered && !UPower.onBattery
+        animated: root.uncovered && !UPower.onBattery && !Shell.powerSaving
     }
 
     ColumnLayout {
