@@ -11,7 +11,7 @@ The laptop dual-boots; `uname` tells which side you are on.
   - Projects live under `~/Programming`, one folder per topic; `GeoMesh` there is company work, the rest is private.
   - Only `~/Programming/Infra/nix-config` is native so far; every other topic folder there is a symlink into the Windows copy under `/mnt/windows/Users/paul/Programming`, mounted read-write.
   - The whole system is `nix-config`, and a push to its `main` is a deploy through comin.
-  - T3 Code runs in a sandbox without sudo that only sees host folders that existed when it started. Run a one-off command on the host as paul with `systemd-run --user --wait --pipe --collect <absolute path>`. For root, drop `--user`; first run `systemctl start passwordless-root`, which I confirm with my password once, and root commands then run without asking for four hours.
+  - T3 Code runs in a sandbox without sudo that only sees host folders that existed when it started. Run a one-off command on the host as paul with `systemd-run --user --wait --pipe --collect <absolute path>`. Change the system through `nix-config`; for the rare command that needs root, drop `--user`, and I confirm it with my password.
 - **Windows** keeps games and Office.
   - Projects live under `C:\Users\paul\Programming`, with the same layout.
   - WSL runs NixOS, for Nix and anything that needs Linux.
