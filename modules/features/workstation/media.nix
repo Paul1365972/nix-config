@@ -9,12 +9,7 @@ _: {
         environment.systemPackages = with pkgs; [
           qbittorrent
           (trackma.override { withGTK = true; })
-          (prismlauncher.override {
-            jdks = [
-              jdk21
-              jdk25
-            ];
-          })
+          prismlauncher
           yt-dlp
           ffmpeg
           imagemagick
