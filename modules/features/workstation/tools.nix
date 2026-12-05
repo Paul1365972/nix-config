@@ -15,7 +15,6 @@ _: {
         };
 
         environment.systemPackages = with pkgs; [
-          gh
           hcloud
           awscli2
           rclone
@@ -51,5 +50,11 @@ _: {
           btop
         ];
       };
+
+    homeManager.programs.gh = {
+      enable = true;
+      gitCredentialHelper.enable = true;
+      settings.git_protocol = "https";
+    };
   };
 }
