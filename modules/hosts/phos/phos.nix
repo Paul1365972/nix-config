@@ -16,6 +16,7 @@
 
     nixos = {
       networking.networkmanager.enable = true;
+      services.avahi.enable = false;
 
       services.sunshine = {
         enable = true;

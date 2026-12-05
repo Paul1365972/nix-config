@@ -14,6 +14,7 @@ _: {
           "uid=${toString owner.uid}"
           "gid=${toString config.users.groups.${owner.group}.gid}"
           "windows_names"
+          "umask=0077"
           "nofail"
           "x-gvfs-show"
           "x-gvfs-name=Windows"

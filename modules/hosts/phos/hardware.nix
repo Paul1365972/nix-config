@@ -11,14 +11,13 @@
     services.upower.enable = true;
     services.logind.settings.Login = {
       HandleLidSwitch = "suspend";
-      HandleLidSwitchExternalPower = "ignore";
+      HandleLidSwitchExternalPower = "lock";
     };
 
-    boot.kernelParams = [
-      "zswap.enabled=1"
-      "zswap.compressor=zstd"
-      "zswap.zpool=zsmalloc"
-      "zswap.max_pool_percent=10"
-    ];
+    boot.zswap = {
+      enable = true;
+      compressor = "zstd";
+      maxPoolPercent = 10;
+    };
   };
 }
