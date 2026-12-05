@@ -76,6 +76,11 @@ in
             cursor_trail = 3;
             tab_bar_style = "powerline";
           };
+          keybindings = {
+            "ctrl+c" = "copy_or_interrupt";
+            "ctrl+v" = "paste_from_clipboard";
+            "alt+shift+d" = "launch --cwd=current";
+          };
           # The shell writes this file whenever the theme changes.
           extraConfig = "include phos-theme.conf";
         };
