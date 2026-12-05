@@ -13,7 +13,6 @@
         environment.sessionVariables.PROTON_PASS_LINUX_KEYRING = "dbus";
 
         environment.systemPackages = with pkgs; [
-          (google-chrome.override { commandLineArgs = "--password-store=gnome-libsecret"; })
           inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.t3code
           chatgpt
           firefox
