@@ -9,6 +9,8 @@
     "grants": [
         { "src": ["autogroup:member"], "dst": ["*"], "ip": ["*"] },
         { "src": ["tag:server"], "dst": ["tag:server"], "ip": ["*"] },
+        // Moonlight on darkness streams from Sunshine on phos.
+        { "src": ["tag:server"], "dst": ["autogroup:member"], "ip": ["tcp:47984", "tcp:47989", "tcp:48010", "udp:47998-48010"] },
         {
             "src": ["autogroup:member"],
             "dst": ["svc:dashboard", "svc:matrix-admin", "svc:zigbee", "svc:home-assistant", "svc:jellyfin"],
