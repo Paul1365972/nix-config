@@ -21,3 +21,5 @@ comin deploys `main` to every host, so a push is a deploy.
 Run `nix fmt` as you go and `nix flake check --all-systems` once before a commit/push, both in WSL: `wsl --cd "<repo>" -- <cmd>`.
 Nix sees only files Git tracks, so stage new files first.
 Nix cannot read a worktree that Windows Git created; run the checks in the main checkout.
+
+To see a desktop change in real Hyprland, boot phos as a virtual machine in WSL with `scripts/preview-phos.sh` (`start`, `run`, `root`, `shot`, `stop`).
