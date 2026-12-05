@@ -1,0 +1,23 @@
+_: {
+  den.aspects.phos.nixos =
+    { config, ... }:
+    let
+      owner = config.users.users.paul;
+    in
+    {
+      users.users.paul.uid = 1000;
+
+      fileSystems."/mnt/windows" = {
+        device = "/dev/disk/by-uuid/2E1CFD591CFD1C91";
+        fsType = "ntfs3";
+        options = [
+          "uid=${toString owner.uid}"
+          "gid=${toString config.users.groups.${owner.group}.gid}"
+          "windows_names"
+          "nofail"
+          "x-gvfs-show"
+          "x-gvfs-name=Windows"
+        ];
+      };
+    };
+}
