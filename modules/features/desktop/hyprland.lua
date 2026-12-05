@@ -26,6 +26,7 @@ hl.config({
     repeat_rate = 35,
     repeat_delay = 250,
     accel_profile = "flat",
+    sensitivity = 0.3,
     touchpad = {
       natural_scroll = true,
       clickfinger_behavior = true,
@@ -61,7 +62,7 @@ hl.config({
   },
 })
 
-hl.device({ name = "pixa3854:00-093a:0274-touchpad", accel_profile = "adaptive" })
+hl.device({ name = "pixa3854:00-093a:0274-touchpad", accel_profile = "adaptive", sensitivity = 0 })
 
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
