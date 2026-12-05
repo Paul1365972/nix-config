@@ -18,13 +18,18 @@ _: {
             greetd.enableGnomeKeyring = true;
             quickshell.enableGnomeKeyring = true;
           };
+
+          hardware.i2c.enable = true;
         };
+
+      user.extraGroups = [ "i2c" ];
 
       homeManager =
         { pkgs, ... }:
         {
           home.packages = with pkgs; [
             brightnessctl
+            ddcutil
             cava
             cliphist
             hyprsunset

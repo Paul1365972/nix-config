@@ -56,7 +56,7 @@ PanelWindow {
 
     Connections {
         target: Brightness
-        function onChangedByUser(): void { root.show("brightness_6", Brightness.value, false); }
+        function onChangedByUser(level: real): void { root.show("brightness_6", level, false); }
     }
 
     Card {
