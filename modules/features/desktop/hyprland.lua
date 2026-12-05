@@ -173,8 +173,12 @@ local minimized = "special:minimized"
 hl.bind("SUPER + H", function()
   local window = hl.get_active_window()
   if not window then return end
-  local target = window.workspace.name == minimized and hl.get_active_monitor().active_workspace.id or minimized
-  hl.dispatch(hl.dsp.window.move({ workspace = target, follow = false }))
+  if window.workspace.name == minimized then
+    hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_monitor().active_workspace.id, follow = false }))
+    hl.dispatch(hl.dsp.workspace.toggle_special("minimized"))
+  else
+    hl.dispatch(hl.dsp.window.move({ workspace = minimized, follow = false }))
+  end
 end, { desc = "Windows: Minimize or restore" })
 hl.bind("SUPER + SHIFT + H", hl.dsp.workspace.toggle_special("minimized"), { desc = "Windows: Show minimized windows" })
 
