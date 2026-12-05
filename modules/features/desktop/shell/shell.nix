@@ -14,10 +14,7 @@ _: {
             ];
           };
 
-          security.pam.services = {
-            greetd.enableGnomeKeyring = true;
-            quickshell.enableGnomeKeyring = true;
-          };
+          security.pam.services.quickshell = { };
 
           hardware.i2c.enable = true;
         };
@@ -31,10 +28,33 @@ _: {
             brightnessctl
             ddcutil
             cava
-            cliphist
             hyprsunset
             libqalculate
             wl-clipboard
+            (writeShellApplication {
+              name = "brightness-step";
+              runtimeInputs = [
+                brightnessctl
+                ddcutil
+              ];
+              text = ''
+                target=$1
+                tenths=$2
+                if [[ $target == backlight ]]; then
+                  IFS=, read -r _ _ current _ max < <(brightnessctl --class=backlight --machine-readable info)
+                else
+                  read -r _ _ _ current max < <(ddcutil --bus "$target" --brief getvcp 10)
+                fi
+                level=$(((current * 10 + max / 2) / max + tenths))
+                level=$((level < 0 ? 0 : level > 10 ? 10 : level))
+                if [[ $target == backlight ]]; then
+                  brightnessctl --class=backlight --quiet set $((level * max / 10))
+                else
+                  ddcutil --bus "$target" setvcp 10 $((level * max / 10))
+                fi
+                echo "$level"
+              '';
+            })
           ];
 
           programs.quickshell = {
@@ -43,6 +63,8 @@ _: {
             activeConfig = "phos";
             systemd.enable = true;
           };
+
+          systemd.user.services.quickshell.Unit.PartOf = [ "graphical-session.target" ];
         };
     };
 }

@@ -2,8 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
-import Quickshell.Io
 import qs.services
 
 Singleton {
@@ -114,65 +112,5 @@ Singleton {
 
     function cycle(delta: int): void {
         Settings.theme = schemes[(schemes.indexOf(scheme) + delta + schemes.length) % schemes.length].key;
-    }
-
-    function hex(c: color): string {
-        return c.toString().slice(1, 7);
-    }
-
-    function applyHyprland(): void {
-        const lua = `hl.config({ general = { col = { active_border = "rgb(${hex(accent)})", inactive_border = "rgba(${hex(outline)}aa)" } }, misc = { background_color = "rgb(${hex(background)})" } })`;
-        Quickshell.execDetached(["hyprctl", "eval", lua]);
-    }
-
-    function apply(): void {
-        applyHyprland();
-        const lines = [
-            `foreground ${text}`,
-            `background ${background}`,
-            `selection_foreground ${onAccent}`,
-            `selection_background ${accent}`,
-            `cursor ${accent}`,
-            `cursor_text_color ${background}`,
-            `url_color ${secondary}`,
-            `active_border_color ${accent}`,
-            `inactive_border_color ${outline}`,
-            `active_tab_foreground ${onAccent}`,
-            `active_tab_background ${accent}`,
-            `inactive_tab_foreground ${textMuted}`,
-            `inactive_tab_background ${surface}`,
-            `tab_bar_background ${background}`,
-            ...scheme.terminal.map((color, index) => `color${index} ${color}`)
-        ];
-        kitty.setText(lines.join("\n") + "\n");
-        Quickshell.execDetached(["dconf", "write", "/org/gnome/desktop/interface/color-scheme", dark ? "'prefer-dark'" : "'prefer-light'"]);
-        Quickshell.execDetached(["dconf", "write", "/org/gnome/desktop/interface/gtk-theme", dark ? "'adw-gtk3-dark'" : "'adw-gtk3'"]);
-    }
-
-    Component.onCompleted: Qt.callLater(apply)
-    onSchemeChanged: Qt.callLater(apply)
-    onAccentChanged: Qt.callLater(apply)
-
-    Connections {
-        target: Hyprland
-        function onRawEvent(event: HyprlandEvent): void {
-            if (event.name === "configreloaded")
-                root.applyHyprland();
-        }
-    }
-
-    FileView {
-        id: kitty
-        path: `${Quickshell.env("HOME")}/.config/kitty/phos-theme.conf`
-        preload: false
-        printErrors: false
-        atomicWrites: true
-        onSaved: Quickshell.execDetached(["pkill", "-USR1", "-x", "kitty"])
-    }
-
-    IpcHandler {
-        target: "theme"
-        function set(key: string): void { Settings.theme = key; }
-        function next(): void { root.cycle(1); }
     }
 }

@@ -22,6 +22,10 @@ Overlay {
     ]
     readonly property var keys: ({
         "return": { icons: ["keyboard_return"] },
+        "left": { icons: ["arrow_back"] },
+        "right": { icons: ["arrow_forward"] },
+        "up": { icons: ["arrow_upward"] },
+        "down": { icons: ["arrow_downward"] },
         "space": { label: "Space" },
         "tab": { label: "Tab" },
         "escape": { label: "Esc" },

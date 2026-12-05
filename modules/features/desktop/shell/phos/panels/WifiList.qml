@@ -29,42 +29,37 @@ ColumnLayout {
     Repeater {
         model: Connectivity.networks.slice(0, 9)
 
-        ColumnLayout {
-            id: entry
+        DeviceRow {
+            id: row
 
             required property var modelData
             readonly property bool secured: modelData.security !== WifiSecurityType.Open && modelData.security !== WifiSecurityType.Owe
 
-            Layout.fillWidth: true
-            spacing: 4
-
-            DeviceRow {
-                label: entry.modelData.name
-                icon: Connectivity.signalIcon(entry.modelData.signalStrength)
-                statusIcon: entry.secured ? "lock" : ""
-                detail: entry.modelData.stateChanging ? "…" : ""
-                highlighted: entry.modelData.connected
-                onClicked: {
-                    if (entry.modelData.connected)
-                        entry.modelData.disconnect();
-                    else if (entry.modelData.known || !entry.secured)
-                        entry.modelData.connect();
-                    else
-                        root.asking = entry.modelData;
-                }
+            label: modelData.name
+            icon: Connectivity.signalIcon(modelData.signalStrength)
+            statusIcon: secured ? "lock" : ""
+            detail: modelData.stateChanging ? "…" : ""
+            highlighted: modelData.connected
+            onClicked: {
+                if (row.modelData.connected)
+                    row.modelData.disconnect();
+                else if (row.modelData.known || !row.secured)
+                    row.modelData.connect();
+                else
+                    root.asking = row.modelData;
             }
+        }
+    }
 
-            Field {
-                Layout.fillWidth: true
-                visible: root.asking === entry.modelData
-                placeholder: "Password"
-                secret: true
-                onVisibleChanged: text = ""
-                onAccepted: text => {
-                    entry.modelData.connectWithPsk(text);
-                    root.asking = null;
-                }
-            }
+    Field {
+        Layout.fillWidth: true
+        visible: root.asking !== null
+        placeholder: `Password for ${root.asking?.name ?? ""}`
+        secret: true
+        onVisibleChanged: text = ""
+        onAccepted: text => {
+            root.asking.connectWithPsk(text);
+            root.asking = null;
         }
     }
 }

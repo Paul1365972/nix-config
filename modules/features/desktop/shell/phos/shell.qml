@@ -4,6 +4,7 @@
 
 import QtQuick
 import Quickshell
+import qs.theme
 import qs.services
 import qs.bar
 import qs.desktop
@@ -32,5 +33,6 @@ ShellRoot {
     Osd {}
     PolkitDialog {}
     BatteryWarnings {}
+    ThemeSync {}
     Lock {}
 }

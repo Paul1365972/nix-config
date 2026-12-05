@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.UPower
 
 Scope {
@@ -27,11 +26,6 @@ Scope {
             return;
         lastWarnedLevel = level;
         const critical = level === levels[levels.length - 1];
-        notification.command = ["notify-send", "--app-name", "Battery", "--icon", critical ? "battery-caution" : "battery-low", "--urgency", critical ? "critical" : "normal", `Battery at ${percent}%`, critical ? "Plug in now; the laptop goes to sleep at 2%." : "Plug in soon."];
-        notification.running = true;
-    }
-
-    Process {
-        id: notification
+        Quickshell.execDetached(["notify-send", "--app-name", "Battery", "--icon", critical ? "battery-caution" : "battery-low", "--urgency", critical ? "critical" : "normal", `Battery at ${percent}%`, critical ? "Plug in now." : "Plug in soon."]);
     }
 }

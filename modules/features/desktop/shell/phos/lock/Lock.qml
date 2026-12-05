@@ -16,12 +16,12 @@ Scope {
 
     function engage(): void {
         state.locked = true;
-        marker.setText("locked\n");
+        marker.setText("locked");
     }
 
     function release(): void {
         state.locked = false;
-        Quickshell.execDetached(["rm", "-f", marker.path]);
+        marker.setText("");
     }
 
     function unlock(): void {
@@ -37,12 +37,15 @@ Scope {
         property bool locked: false
     }
 
-    // A marker on disk re-engages the lock when the shell process restarts while locked.
+    // The marker re-engages the lock when the shell process restarts while locked.
     FileView {
         id: marker
-        path: `${Quickshell.env("HOME")}/.local/state/phos/locked`
+        path: `${Quickshell.env("XDG_RUNTIME_DIR")}/phos-locked`
         printErrors: false
-        onLoaded: state.locked = true
+        onLoaded: {
+            if (text() !== "")
+                state.locked = true;
+        }
     }
 
     WlSessionLock {

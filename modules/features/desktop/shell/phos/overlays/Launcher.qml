@@ -9,6 +9,7 @@ import qs.components
 SearchOverlay {
     id: root
 
+    readonly property string projectRoot: `${Quickshell.env("HOME")}/Programming/`
     property var projects: []
     property string calculation: ""
     property string calculated: ""
@@ -23,7 +24,7 @@ SearchOverlay {
         case "run":
             return term ? [{ title: term, detail: "Run in a terminal", icon: "terminal" }] : [];
         case "projects":
-            return projects.filter(path => matches(path.toLowerCase(), term.toLowerCase())).slice(0, 40).map(path => {
+            return projects.filter(path => matches(path.slice(projectRoot.length).toLowerCase(), term.toLowerCase())).slice(0, 40).map(path => {
                 const parts = path.split("/");
                 return { title: parts.pop(), detail: parts.pop(), icon: "folder_code", path };
             });
@@ -76,7 +77,7 @@ SearchOverlay {
     onSelected: (result, alternate) => {
         switch (mode) {
         case "calculate":
-            Quickshell.execDetached(["wl-copy", result.title]);
+            Quickshell.execDetached(["wl-copy", "--", result.title]);
             break;
         case "run":
             Quickshell.execDetached(["uwsm", "app", "--", "kitty", "--hold", "sh", "-c", term]);
@@ -127,7 +128,7 @@ SearchOverlay {
     Process {
         running: root.mode === "projects"
 
-        command: ["find", `${Quickshell.env("HOME")}/Programming`, "-mindepth", "2", "-maxdepth", "2", "-type", "d", "-not", "-name", ".*"]
+        command: ["find", "-L", root.projectRoot, "-mindepth", "2", "-maxdepth", "2", "-type", "d", "-not", "-name", ".*"]
         stdout: StdioCollector {
             onStreamFinished: root.projects = text.trim().split("\n").filter(line => line !== "").sort()
         }

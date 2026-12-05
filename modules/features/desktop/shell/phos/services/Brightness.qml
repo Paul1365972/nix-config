@@ -22,7 +22,10 @@ Singleton {
     }
 
     function step(tenths: int): void {
-        stepper.step(monitorBuses[Hyprland.focusedMonitor?.name ?? ""] ?? "backlight", tenths);
+        const monitor = Hyprland.focusedMonitor?.name ?? "";
+        const target = monitor.startsWith("eDP") ? "backlight" : monitorBuses[monitor];
+        if (target)
+            stepper.step(target, tenths);
     }
 
     Component.onCompleted: {
@@ -92,37 +95,25 @@ Singleton {
     Process {
         id: stepper
 
+        property string target
         property var queued: null
 
         function step(target: string, tenths: int): void {
             if (running) {
-                queued = [target, tenths];
+                queued = { target, tenths: (queued?.target === target ? queued.tenths : 0) + tenths };
                 return;
             }
-            command = ["sh", "-c", `
-                if [ "$1" = backlight ]; then
-                    set -- "$1" "$2" $(brightnessctl --class=backlight --machine-readable info | cut -d, -f3,5 | tr , ' ')
-                else
-                    set -- "$1" "$2" $(ddcutil --bus "$1" --brief getvcp 10 | grep '^VCP' | cut -d' ' -f4,5)
-                fi
-                level=$(( ($3 * 10 + $4 / 2) / $4 + $2 ))
-                [ "$level" -lt 0 ] && level=0
-                [ "$level" -gt 10 ] && level=10
-                if [ "$1" = backlight ]; then
-                    brightnessctl --class=backlight --quiet set $(( level * $4 / 10 ))
-                else
-                    ddcutil --bus "$1" setvcp 10 $(( level * $4 / 10 ))
-                fi && echo "$level"
-            `, "brightness-step", target, String(tenths)];
+            stepper.target = target;
+            command = ["brightness-step", target, String(tenths)];
             running = true;
         }
 
         stdout: StdioCollector {
             onStreamFinished: {
-                const level = parseInt(text.trim());
+                const level = parseInt(text);
                 if (isNaN(level))
                     return;
-                if (stepper.command[4] === "backlight")
+                if (stepper.target === "backlight")
                     root.value = level / 10;
                 root.changedByUser(level / 10);
             }
@@ -130,9 +121,9 @@ Singleton {
 
         onExited: {
             if (queued) {
-                const [target, tenths] = queued;
+                const next = queued;
                 queued = null;
-                step(target, tenths);
+                step(next.target, next.tenths);
             }
         }
     }

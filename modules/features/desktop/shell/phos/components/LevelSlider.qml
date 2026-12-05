@@ -5,7 +5,6 @@ Item {
     id: root
 
     property real value: 0
-    property real maximum: 1
     property string icon
     property bool muted: false
 
@@ -15,7 +14,7 @@ Item {
     implicitHeight: 44
     implicitWidth: 240
 
-    readonly property real fraction: Math.max(0, Math.min(1, value / maximum))
+    readonly property real fraction: Math.max(0, Math.min(1, value))
 
     Box {
         id: track
@@ -43,12 +42,12 @@ Item {
         cursorShape: Qt.PointingHandCursor
 
         function update(mouseX: real): void {
-            root.moved(Math.max(0, Math.min(1, mouseX / width)) * root.maximum);
+            root.moved(Math.max(0, Math.min(1, mouseX / width)));
         }
 
         onPressed: mouse => update(mouse.x)
         onPositionChanged: mouse => { if (pressed) update(mouse.x); }
-        onWheel: wheel => root.moved(Math.max(0, Math.min(root.maximum, root.value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))))
+        onWheel: wheel => root.moved(Math.max(0, Math.min(1, root.value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))))
     }
 
     IconButton {
