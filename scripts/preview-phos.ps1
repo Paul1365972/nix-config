@@ -2,19 +2,21 @@ $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot
 $qemuDirectory = "$env:ProgramFiles\qemu"
 $stateDirectory = "$env:LOCALAPPDATA\phos-preview"
-$storePort = 5640
 
 $paths = wsl -d NixOS --cd $repository -- nix build `
-    .#nixosConfigurations.phos.config.system.build.vm `
-    .#nixosConfigurations.phos.pkgs.diod `
+    '.#nixosConfigurations.phos.config.system.build.vm' `
+    '.#nixosConfigurations.phos.pkgs.nfs-utils^out' `
+    '.#nixosConfigurations.phos.pkgs.kmod^out' `
     --no-link --print-out-paths
 if ($LASTEXITCODE) { throw 'Could not build the preview machine' }
 
 $machinePath = $paths[0].Trim()
-$diodPath = $paths[1].Trim()
+$nfsUtilsPath = $paths[1].Trim()
+$kmodPath = $paths[2].Trim()
 $systemPath = (wsl -d NixOS -- readlink -f "$machinePath/system").Trim()
 $kernelParams = (wsl -d NixOS -- cat "$systemPath/kernel-params").Trim()
 $regInfo = (wsl -d NixOS -- grep -oE 'regInfo=[^ ]+' "$machinePath/bin/run-phos-vm").Trim()
+$wslAddress = (wsl -d NixOS -- ip -4 -o addr show eth0 | ForEach-Object { ($_ -split '\s+')[3] -replace '/.*', '' } | Select-Object -First 1).Trim()
 
 New-Item -ItemType Directory -Force $stateDirectory | Out-Null
 if ((Get-Content "$stateDirectory\system" -ErrorAction SilentlyContinue) -ne $systemPath) {
@@ -24,31 +26,25 @@ if ((Get-Content "$stateDirectory\system" -ErrorAction SilentlyContinue) -ne $sy
     Set-Content "$stateDirectory\system" $systemPath
 }
 
-wsl -d NixOS -- pkill -f "diod.*127\.0\.0\.1:$storePort" 2>$null
-$diodProcess = Start-Process -FilePath 'wsl.exe' -ArgumentList @(
-    '-d', 'NixOS', '--',
-    "$diodPath/sbin/diod",
-    '-f', '-n', '-H', '-S', '-U', 'paul',
-    '-e', '/nix/store', '-o', 'ro',
-    '-l', "127.0.0.1:$storePort",
-    '-t', '16'
-) -NoNewWindow -PassThru
+$startNfs = @"
+set -eu
+$kmodPath/bin/modprobe nfsd
+mountpoint -q /proc/fs/nfsd || mount -t nfsd nfsd /proc/fs/nfsd
+mkdir -p /var/lib/nfs/v4recovery /etc/exports.d
+touch /etc/exports
+printf '/nix/store 127.0.0.1(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 10.0.0.0/8(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 172.16.0.0/12(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 192.168.0.0/16(ro,fsid=0,no_subtree_check,insecure,no_root_squash)\n' > /etc/exports.d/phos-preview.exports
+$nfsUtilsPath/bin/exportfs -ra
+pkill -x rpc.mountd 2>/dev/null || true
+$nfsUtilsPath/bin/rpc.mountd --no-nfs-version 3
+$nfsUtilsPath/bin/rpc.nfsd -N 3 -V 4.2 -U 16
+"@ -replace "`r", ''
+$startNfsFile = "$stateDirectory\start-nfs.sh"
+[IO.File]::WriteAllText($startNfsFile, $startNfs, [Text.UTF8Encoding]::new($false))
+$startNfsWsl = (wsl -d NixOS -- wslpath -u ($startNfsFile -replace '\\', '/')).Trim()
+wsl -d NixOS -u root -- bash $startNfsWsl
+if ($LASTEXITCODE) { throw 'Could not start the Nix store NFS server' }
 
 try {
-    $ready = $false
-    for ($attempt = 0; $attempt -lt 50; $attempt++) {
-        try {
-            $client = [System.Net.Sockets.TcpClient]::new()
-            $client.Connect('127.0.0.1', $storePort)
-            $client.Close()
-            $ready = $true
-            break
-        } catch {
-            Start-Sleep -Milliseconds 100
-        }
-    }
-    if (-not $ready) { throw 'The Nix store server did not start' }
-
     Write-Host 'Ctrl+Alt+G grabs or releases keyboard input (needed for Super shortcuts). Ctrl+Alt+F toggles fullscreen. Lock screen password: phos.'
     $previousCompatLayer = $env:__COMPAT_LAYER
     $env:__COMPAT_LAYER = 'HIGHDPIAWARE'
@@ -58,7 +54,7 @@ try {
             -machine q35 -accel whpx -smp 8 -m 8G `
             -kernel "$stateDirectory\kernel" `
             -initrd "$stateDirectory\initrd" `
-            -append "$kernelParams init=$systemPath/init $regInfo nix_store_9p=10.0.3.2:$storePort console=tty0" `
+            -append "$kernelParams init=$systemPath/init $regInfo nix_store_nfs=$wslAddress console=tty0" `
             -device virtio-vga-gl,xres=1600,yres=1000 `
             -display sdl,gl=core `
             -device virtio-tablet-pci -device virtio-keyboard-pci `
@@ -71,8 +67,15 @@ try {
         $env:__COMPAT_LAYER = $previousCompatLayer
     }
 } finally {
-    if ($diodProcess -and -not $diodProcess.HasExited) {
-        Stop-Process -Id $diodProcess.Id -Force -ErrorAction SilentlyContinue
-    }
-    wsl -d NixOS -- pkill -f "diod.*127\.0\.0\.1:$storePort" 2>$null
+    $stopNfs = @"
+$nfsUtilsPath/bin/rpc.nfsd 0 2>/dev/null || true
+pkill -x rpc.mountd 2>/dev/null || true
+rm -f /etc/exports.d/phos-preview.exports
+$nfsUtilsPath/bin/exportfs -ra 2>/dev/null || true
+"@ -replace "`r", ''
+    $stopNfsFile = "$stateDirectory\stop-nfs.sh"
+    [IO.File]::WriteAllText($stopNfsFile, $stopNfs, [Text.UTF8Encoding]::new($false))
+    $stopNfsWsl = (wsl -d NixOS -- wslpath -u ($stopNfsFile -replace '\\', '/')).Trim()
+    wsl -d NixOS -u root -- bash $stopNfsWsl
+    Remove-Item $startNfsFile, $stopNfsFile -ErrorAction SilentlyContinue
 }

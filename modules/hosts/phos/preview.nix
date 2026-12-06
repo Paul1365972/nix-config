@@ -10,6 +10,7 @@ in
         cores = 8;
         memorySize = 8192;
         diskImage = null;
+        writableStore = false;
         sharedDirectories = lib.mkForce { };
         resolution = {
           x = 1600;
@@ -22,16 +23,13 @@ in
       services.comin.enable = lib.mkForce false;
 
       boot.initrd.kernelModules = [
-        "overlay"
         "virtio_net"
-        "9p"
-        "9pnet"
-        "9pnet_fd"
+        "nfsv4"
       ];
 
-      # Mount the host WSL Nix store over 9P TCP so Windows QEMU boots directly without building a disk image.
+      # Mount the host WSL Nix store over in-kernel NFSv4.2 so Windows QEMU boots fast with full client caching and parallel streams.
       boot.initrd.systemd.services.mount-nix-ro-store = {
-        description = "Mount host Nix store over 9P";
+        description = "Mount host Nix store over NFSv4.2";
         wantedBy = [
           "sysroot-nix-store.mount"
           "initrd-fs.target"
@@ -55,9 +53,7 @@ in
         };
         script = ''
           mkdir -p /sysroot/nix/.ro-store
-          specification=$(sed -n 's/.*nix_store_9p=\([^ ]*\).*/\1/p' /proc/cmdline)
-          host=''${specification%:*}
-          port=''${specification#*:}
+          host=$(sed -n 's/.*nix_store_nfs=\([^ ]*\).*/\1/p' /proc/cmdline)
           interface=""
           for _ in $(seq 1 50); do
             for candidate in /sys/class/net/*; do
@@ -70,7 +66,10 @@ in
           done
           ip link set "$interface" up
           ip addr add 10.0.3.15/24 dev "$interface"
-          mount -t 9p -o "trans=tcp,port=$port,version=9p2000.L,aname=/nix/store,uname=paul,access=any,ro,cache=loose,msize=1048576" "$host" /sysroot/nix/.ro-store
+          if [ "$host" != "10.0.3.2" ]; then
+            ip route add "$host/32" via 10.0.3.2 dev "$interface"
+          fi
+          mount -t nfs4 -o "ro,vers=4.2,proto=tcp,nconnect=8,nocto,acregmin=3600,acdirmin=3600,lookupcache=all,rsize=1048576,wsize=1048576,clientaddr=10.0.3.15,addr=$host" "$host:/" /sysroot/nix/.ro-store
         '';
       };
 

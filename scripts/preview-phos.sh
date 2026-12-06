@@ -4,7 +4,6 @@ set -euo pipefail
 usage="usage: preview-phos.sh start | run '<command in the desktop session>' | root '<command>' | shot <file.png> | stop"
 repository=$(dirname "$(dirname "$(realpath "$0")")")
 state=/tmp/phos-preview
-store_port=5641
 
 serial() {
   { printf '\nstty cols 240; %s\n' "$1"; sleep "${2:-5}"; } |
@@ -15,20 +14,31 @@ case "${1:-}" in
   start)
     mapfile -t built < <(nix build \
       "$repository#nixosConfigurations.phos.config.system.build.vm" \
-      "$repository#nixosConfigurations.phos.pkgs.diod" \
+      "$repository#nixosConfigurations.phos.pkgs.nfs-utils^out" \
+      "$repository#nixosConfigurations.phos.pkgs.kmod^out" \
       "$repository#nixosConfigurations.phos.pkgs.socat" \
       --no-link --print-out-paths)
     machine=${built[0]}
-    diod=${built[1]}
-    socat=${built[2]}
+    nfs_utils=${built[1]}
+    kmod=${built[2]}
+    socat=${built[3]}
     "$0" stop
     mkdir -p "$state"
     ln -s "$socat/bin/socat" "$state/socat"
-    setsid "$diod/sbin/diod" -f -n -H -S -U "$USER" \
-      -e /nix/store -o ro -l "127.0.0.1:$store_port" -t 16 \
-      > "$state/diod.log" 2>&1 &
-    echo $! > "$state/diod.pid"
-    QEMU_KERNEL_PARAMS="nix_store_9p=10.0.3.2:$store_port" \
+    ln -s "$nfs_utils" "$state/nfs-utils"
+    sudo bash -c "
+      set -eu
+      $kmod/bin/modprobe nfsd
+      mountpoint -q /proc/fs/nfsd || mount -t nfsd nfsd /proc/fs/nfsd
+      mkdir -p /var/lib/nfs/v4recovery /etc/exports.d
+      touch /etc/exports
+      printf '/nix/store 127.0.0.1(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 10.0.0.0/8(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 172.16.0.0/12(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 192.168.0.0/16(ro,fsid=0,no_subtree_check,insecure,no_root_squash)\n' > /etc/exports.d/phos-preview.exports
+      $nfs_utils/bin/exportfs -ra
+      pkill -x rpc.mountd 2>/dev/null || true
+      $nfs_utils/bin/rpc.mountd --no-nfs-version 3
+      $nfs_utils/bin/rpc.nfsd -N 3 -V 4.2 -U 16
+    "
+    QEMU_KERNEL_PARAMS="nix_store_nfs=10.0.3.2" \
       setsid "$machine/bin/run-phos-vm" -display none \
       -netdev "user,id=store,net=10.0.3.0/24,host=10.0.3.2" \
       -device "virtio-net-pci,netdev=store,mac=52:54:00:12:34:99" \
@@ -58,10 +68,15 @@ case "${1:-}" in
     ;;
   stop)
     pkill -f "$state/qmp.sock" || true
-    if [[ -f "$state/diod.pid" ]]; then
-      kill "$(cat "$state/diod.pid")" 2>/dev/null || true
+    if [[ -L "$state/nfs-utils" ]]; then
+      nfs_utils=$(readlink -f "$state/nfs-utils")
+      sudo bash -c "
+        $nfs_utils/bin/rpc.nfsd 0 2>/dev/null || true
+        pkill -x rpc.mountd 2>/dev/null || true
+        rm -f /etc/exports.d/phos-preview.exports
+        $nfs_utils/bin/exportfs -ra 2>/dev/null || true
+      " || true
     fi
-    pkill -f "diod.*127\.0\.0\.1:$store_port" || true
     rm -rf "$state"
     ;;
   *) echo "$usage" >&2; exit 1 ;;
