@@ -5,10 +5,10 @@
     lib.mkIf (system == "x86_64-linux") {
       packages.t3code = pkgs.appimageTools.wrapType2 (finalAttrs: {
         pname = "t3code";
-        version = "0.1.13";
+        version = "0.1.14";
         src = pkgs.fetchurl {
           url = "https://github.com/pingdotgg/t3code/releases/download/v${finalAttrs.version}/T3-Code-x86_64.AppImage";
-          hash = "sha256-2sG76ek8Gl+wlCMyvvqZhZf2oIYjKod2bvXYI1pE9W0=";
+          hash = "sha256-oTZI7w2SmMxrXVP0doEFdQ3AifSjinjqJ7+o5IreekU=";
         };
 
         extraBwrapArgs = [ "--ro-bind-try /etc/ssh /etc/ssh" ];
