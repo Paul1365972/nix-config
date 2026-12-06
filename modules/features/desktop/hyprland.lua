@@ -60,6 +60,9 @@ hl.config({
     no_update_news = true,
     no_donation_nag = true,
   },
+  quirks = {
+    skip_non_kms_dmabuf_formats = false,
+  },
 })
 
 hl.device({ name = "pixa3854:00-093a:0274-touchpad", accel_profile = "adaptive", sensitivity = 0 })
