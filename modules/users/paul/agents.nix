@@ -13,62 +13,21 @@ _: {
         skills = ./skills;
         mutableSettings = true;
         settings = {
-          theme = "dark";
-          tui = "fullscreen";
-          effortLevel = "high";
-          modelSettings = {
-            claude-opus-5-5 = {
-              effortLevel = "medium";
-              autoCompactWindow = 1000000;
-            };
-            claude-fable-5-1.autoCompactWindow = 1000000;
-            claude-fable-5-2.autoCompactWindow = 1000000;
-            claude-sonnet-5-5.autoCompactWindow = 1000000;
-            claude-haiku-5-5.autoCompactWindow = 1000000;
-          };
+          autoCompactWindow = 1000000;
           cleanupPeriodDays = 36500;
           autoMemoryEnabled = false;
           syncClaudeAiSkills = false;
-          showThinkingSummaries = true;
-          idleCompaction = false;
           switchModelsOnFlag = false;
-          remoteControlAtStartup = false;
-          agentPushNotifEnabled = true;
-          useAutoModeDuringPlan = true;
           skipAutoPermissionPrompt = true;
           skipDangerousModePermissionPrompt = true;
           skipWorkflowUsageWarning = true;
-          worktree.baseRef = "fresh";
           attribution = {
             commit = "";
             pr = "";
             sessionUrl = false;
           };
           enabledPlugins."frontend-design@claude-plugins-official" = true;
-          permissions = {
-            defaultMode = "auto";
-            deny = [
-              "mcp__claude_ai_Claude_Docs"
-              "mcp__protonmail__send_email"
-              "mcp__protonmail__forward_email"
-              "mcp__protonmail__delete_emails"
-              "mcp__fastmail__send_email"
-              "mcp__fastmail__delete_email"
-              "mcp__fastmail__upload_attachment"
-              "mcp__fastmail__add_to_note"
-              "mcp__fastmail__create_note"
-              "mcp__fastmail__update_note"
-              "mcp__fastmail__delete_note"
-              "mcp__fastmail__create_contact"
-              "mcp__fastmail__update_contact"
-              "mcp__fastmail__delete_contact"
-              "mcp__fastmail__create_event"
-              "mcp__fastmail__compose_event"
-              "mcp__fastmail__update_event"
-              "mcp__fastmail__delete_event"
-              "mcp__fastmail__rsvp_event"
-            ];
-          };
+          permissions.deny = [ "mcp__claude_ai_Claude_Docs" ];
           deniedMcpServers = [
             { serverUrl = "https://*mcp.googleapis.com/*"; }
             { serverUrl = "https://mcp.gamma.app/*"; }
@@ -82,12 +41,6 @@ _: {
         skills = ./skills;
         mutableSettings = true;
         settings = {
-          model = "gpt-6.1-sol";
-          model_reasoning_effort = "high";
-          approval_policy = "on-request";
-          approvals_reviewer = "auto_review";
-          sandbox_mode = "workspace-write";
-          service_tier = "default";
           history = {
             persistence = "save-all";
             max_bytes = 1099511627776;
@@ -103,18 +56,6 @@ _: {
             generate_memories = false;
             use_memories = false;
             disable_on_external_context = true;
-          };
-          mcp_servers.fastmail = {
-            url = "https://api.fastmail.com/mcp";
-            required = false;
-            enabled_tools = [
-              "search_email"
-              "read_email"
-              "read_thread"
-              "read_attachment"
-              "list_folders"
-              "list_identities"
-            ];
           };
         };
       };
