@@ -14,6 +14,11 @@ Item {
     property bool busy: false
     property bool failed: false
 
+    onBusyChanged: {
+        if (!busy)
+            passwordField.input.forceActiveFocus();
+    }
+
     signal passwordEdited(string password)
     signal submitted
 

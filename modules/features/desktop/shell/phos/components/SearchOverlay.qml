@@ -30,10 +30,28 @@ Overlay {
     }
 
     Card {
+        id: sheet
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.16
         width: Math.min(640, parent.width - 32)
         height: column.implicitHeight + 24
+
+        property real reveal: 0
+        opacity: reveal
+        scale: 0.96 + 0.04 * reveal
+        Component.onCompleted: revealAnim.start()
+
+        NumberAnimation {
+            id: revealAnim
+            target: sheet
+            property: "reveal"
+            from: 0
+            to: 1
+            duration: Theme.rice.motion === "snap" ? 120 : 190
+            easing.type: Easing.OutCubic
+        }
+
+        MouseArea { anchors.fill: parent }
 
         ColumnLayout {
             id: column
@@ -110,6 +128,7 @@ Overlay {
                                 anchors.fill: parent
                                 visible: row.modelData.image !== undefined
                                 source: row.modelData.image !== undefined ? Quickshell.iconPath(row.modelData.image, "application-x-executable") : ""
+                                asynchronous: true
                             }
 
                             Icon {

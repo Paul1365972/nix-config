@@ -10,7 +10,7 @@ import qs.components
 
 PanelWindow {
     screen: Shell.focusedScreen
-    visible: Notifications.popups.length > 0 && !["launcher", "clipboard", "style", "session", "shortcuts"].includes(Shell.active)
+    visible: Notifications.popups.length > 0 && !["launcher", "bento", "clipboard", "style", "session", "shortcuts"].includes(Shell.active)
     anchors { top: true; right: true }
     margins { top: 8; right: 10 }
     implicitWidth: 390

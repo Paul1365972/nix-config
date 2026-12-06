@@ -43,44 +43,55 @@ Overlay {
         }
     }
 
-    RowLayout {
+    Card {
         anchors.centerIn: parent
-        spacing: 18
+        width: actionsRow.implicitWidth + 44
+        height: actionsRow.implicitHeight + 40
 
-        Repeater {
-            model: root.actions
+        MouseArea { anchors.fill: parent }
 
-            ColumnLayout {
-                id: action
-                required property var modelData
-                required property int index
-                readonly property bool selected: root.current === index
+        RowLayout {
+            id: actionsRow
+            anchors.centerIn: parent
+            spacing: 16
 
-                spacing: 10
+            Repeater {
+                model: root.actions
 
-                Clickable {
-                    Layout.preferredWidth: 96
-                    Layout.preferredHeight: 96
-                    radius: Theme.radiusLarge
-                    restColor: Theme.panel
-                    highlighted: action.selected
-                    onEntered: root.current = action.index
-                    onClicked: root.run(action.modelData)
+                ColumnLayout {
+                    id: action
+                    required property var modelData
+                    required property int index
+                    readonly property bool selected: root.current === index
 
-                    Icon {
-                        anchors.centerIn: parent
-                        name: action.modelData.icon
-                        size: 38
-                        filled: action.selected
-                        color: action.selected ? Theme.accentText : Theme.text
+                    spacing: 10
+
+                    Clickable {
+                        Layout.preferredWidth: 92
+                        Layout.preferredHeight: 92
+                        radius: Theme.radiusLarge
+                        restColor: Theme.surfaceHigh
+                        highlighted: action.selected
+                        tactileShadow: Theme.hardShadow > 0
+                        showBorder: Theme.borderWidth > 1
+                        onEntered: root.current = action.index
+                        onClicked: root.run(action.modelData)
+
+                        Icon {
+                            anchors.centerIn: parent
+                            name: action.modelData.icon
+                            size: 36
+                            filled: action.selected
+                            color: action.selected ? Theme.accentText : Theme.text
+                        }
                     }
-                }
 
-                Txt {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: action.modelData.label
-                    color: "#ffffff"
-                    font.weight: action.selected ? Font.DemiBold : Font.Normal
+                    Txt {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: action.modelData.label
+                        color: action.selected ? Theme.text : Theme.textMuted
+                        font.weight: action.selected ? Font.Bold : Font.Medium
+                    }
                 }
             }
         }

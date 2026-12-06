@@ -9,12 +9,13 @@ import qs.components
 Item {
     id: root
 
+    property bool showWeatherPill: true
     readonly property string timeText: Qt.formatDateTime(Shell.now, "HHmm")
     readonly property int todayIndex: (Shell.now.getDay() + 6) % 7
     readonly property var dayLabels: ["MO", "DI", "MI", "DO", "FR", "SA", "SO"]
 
-    implicitWidth: Math.max(clockCard.implicitWidth, weatherPill.implicitWidth) + 8
-    implicitHeight: stack.implicitHeight + 8
+    implicitWidth: Math.max(clockCard.implicitWidth, showWeatherPill ? weatherPill.implicitWidth : 0) + 2
+    implicitHeight: stack.implicitHeight + 6
 
     ColumnLayout {
         id: stack
@@ -160,7 +161,7 @@ Item {
 
         Item {
             id: weatherPill
-            visible: Weather.ready || Media.active
+            visible: root.showWeatherPill && (Weather.ready || Media.active)
             implicitWidth: pillRow.implicitWidth + 28
             implicitHeight: 44
 

@@ -39,7 +39,7 @@ Singleton {
             font: "Inter", displayFont: "Inter", displayWeight: Font.Light, displaySize: 96,
             radius: 12, pills: true, panelOpacity: 0.82, borderWidth: 1, surfaceGlow: true,
             hardShadow: 0, shadowColor: "#000000", pressDepth: 0, morphPill: false,
-            barBottom: false, barFloating: true, barHeight: 34, numberedWorkspaces: false,
+            barBottom: false, barFloating: true, barHeight: 36, barLayout: "capsule", numberedWorkspaces: false,
             backdrop: "glow", backdropColors: ["#ec6f98", "#e3a33b", "#6398f7"],
             desktopClock: false, clockStyle: "plain", transitionDefault: "contagion", ribbonSkew: -14,
             gapsIn: 4, gapsOut: 8, rounding: 12, borderSize: 1, blur: true, shadow: true, motion: "smooth"
@@ -57,7 +57,7 @@ Singleton {
             font: "Inter", displayFont: "Inter", displayWeight: Font.ExtraBold, displaySize: 96,
             radius: 10, pills: false, panelOpacity: 1, borderWidth: 2, surfaceGlow: false,
             hardShadow: 4, shadowColor: "#191919", pressDepth: 3, morphPill: false,
-            barBottom: false, barFloating: true, barHeight: 38, numberedWorkspaces: true,
+            barBottom: false, barFloating: true, barHeight: 40, barLayout: "comic", numberedWorkspaces: true,
             backdrop: "cream", backdropColors: ["#c7d6ea", "#f5d6be", "#f6e7d4"],
             desktopClock: false, clockStyle: "plain", transitionDefault: "scan", ribbonSkew: -13,
             gapsIn: 6, gapsOut: 12, rounding: 10, borderSize: 2, blur: false, shadow: true, motion: "tactile"
@@ -75,7 +75,7 @@ Singleton {
             font: "Nunito", displayFont: "Nunito", displayWeight: Font.ExtraBold, displaySize: 92,
             radius: 16, pills: true, panelOpacity: 0.96, borderWidth: 2, surfaceGlow: false,
             hardShadow: 4, shadowColor: "#6e4f9e", pressDepth: 2, morphPill: true,
-            barBottom: false, barFloating: true, barHeight: 38, numberedWorkspaces: false,
+            barBottom: false, barFloating: true, barHeight: 38, barLayout: "left-rail", numberedWorkspaces: false,
             backdrop: "sekaipop", backdropColors: ["#ffd2ea", "#c6ecff", "#e6d4ff", "#48326a"],
             desktopClock: true, clockStyle: "flip", transitionDefault: "contagion", ribbonSkew: -14,
             gapsIn: 6, gapsOut: 14, rounding: 16, borderSize: 2, blur: false, shadow: true, motion: "spring"
@@ -93,7 +93,7 @@ Singleton {
             font: "Nunito", displayFont: "Fraunces", displayWeight: Font.Normal, displaySize: 102,
             radius: 20, pills: true, panelOpacity: 0.84, borderWidth: 1, surfaceGlow: true,
             hardShadow: 0, shadowColor: "#000000", pressDepth: 0, morphPill: false,
-            barBottom: true, barFloating: true, barHeight: 40, numberedWorkspaces: false,
+            barBottom: true, barFloating: true, barHeight: 40, barLayout: "bottom-dock", numberedWorkspaces: false,
             backdrop: "petals", backdropColors: ["#32292b", "#f06652"],
             desktopClock: true, clockStyle: "card", transitionDefault: "scan", ribbonSkew: -12,
             gapsIn: 7, gapsOut: 14, rounding: 18, borderSize: 0, blur: true, shadow: true, motion: "spring"
@@ -112,7 +112,7 @@ Singleton {
             font: "JetBrainsMono Nerd Font", displayFont: "Departure Mono", displayWeight: Font.Normal, displaySize: 106,
             radius: 0, pills: false, panelOpacity: 0.96, borderWidth: 1, surfaceGlow: false,
             hardShadow: 0, shadowColor: "#000000", pressDepth: 0, morphPill: false,
-            barBottom: true, barFloating: false, barHeight: 30, numberedWorkspaces: true,
+            barBottom: true, barFloating: false, barHeight: 30, barLayout: "tactical", numberedWorkspaces: true,
             backdrop: "reticle", backdropColors: tsukiPalette.backdropColors,
             desktopClock: true, clockStyle: "tactical", transitionDefault: "scan", ribbonSkew: -6,
             gapsIn: 2, gapsOut: 4, rounding: 0, borderSize: 1, blur: false, shadow: false, motion: "snap"
@@ -176,7 +176,9 @@ Singleton {
     readonly property int radiusLarge: Math.round(radius * 1.4)
     readonly property int radiusFull: rice.pills ? 999 : radiusSmall
     readonly property int barHeight: rice.barHeight
+    readonly property int barWidth: 54
     readonly property int barInset: rice.barFloating ? 8 : 0
+    readonly property bool barIsLeftRail: rice.barLayout === "left-rail"
 
     readonly property int durationFast: rice.motion === "snap" ? 110 : 140
     readonly property int duration: rice.motion === "snap" ? 140 : 240

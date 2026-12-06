@@ -34,7 +34,18 @@ MouseArea {
         width: parent.width
         height: parent.height
         radius: root.radius
-        color: root.highlighted ? root.highlightColor : root.pressed ? Theme.pressed : root.containsMouse ? Theme.hover : root.restColor
+        color: {
+            if (root.highlighted)
+                return root.highlightColor;
+            if (root.restColor.a > 0) {
+                if (root.pressed)
+                    return Qt.tint(root.restColor, Theme.pressed);
+                if (root.containsMouse)
+                    return Qt.tint(root.restColor, Theme.hover);
+                return root.restColor;
+            }
+            return root.pressed ? Theme.pressed : root.containsMouse ? Theme.hover : "transparent";
+        }
         border.width: root.showBorder || root.shadowOffset > 0 ? Theme.borderWidth : 0
         border.color: Theme.frame
         visible: color.a > 0 || border.width > 0

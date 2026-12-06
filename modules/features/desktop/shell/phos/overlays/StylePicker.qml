@@ -109,12 +109,85 @@ Overlay {
                         Backdrop { anchors.fill: parent; rice: tile.modelData }
 
                         Rectangle {
+                            visible: tile.modelData.barLayout === "capsule"
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 7
+                            width: parent.width * 0.68
+                            height: 10
+                            radius: 5
+                            color: tile.modelData.background
+                            border.width: 1
+                            border.color: tile.modelData.frame
+                        }
+
+                        Row {
+                            visible: tile.modelData.barLayout === "comic"
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
+                            spacing: 6
+
+                            Rectangle {
+                                width: parent.width * 0.38
+                                height: 10
+                                radius: 4
+                                color: tile.modelData.barSurface
+                                border.width: 1
+                                border.color: tile.modelData.frame
+                            }
+
+                            Rectangle {
+                                width: parent.width * 0.24
+                                height: 10
+                                radius: 4
+                                color: tile.modelData.bannerSecondary
+                                border.width: 1
+                                border.color: tile.modelData.frame
+                            }
+
+                            Rectangle {
+                                width: parent.width * 0.30
+                                height: 10
+                                radius: 4
+                                color: tile.modelData.barSurface
+                                border.width: 1
+                                border.color: tile.modelData.frame
+                            }
+                        }
+
+                        Item {
+                            visible: tile.modelData.barLayout === "left-rail"
+                            anchors.fill: parent
+
+                            Rectangle {
+                                x: 5
+                                y: 6
+                                width: 10
+                                height: parent.height - 12
+                                radius: 5
+                                color: tile.modelData.barSurface
+                                border.width: 1
+                                border.color: tile.modelData.frame
+                            }
+
+                            Rectangle {
+                                x: parent.width - 13
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 8
+                                height: parent.height * 0.56
+                                radius: 4
+                                color: tile.modelData.barSurface
+                                border.width: 1
+                                border.color: tile.modelData.frame
+                            }
+                        }
+
+                        Rectangle {
+                            visible: tile.modelData.barLayout === "bottom-dock" || tile.modelData.barLayout === "tactical"
                             readonly property real inset: tile.modelData.barFloating ? 6 : 0
 
                             x: inset
-                            y: tile.modelData.barBottom ? parent.height - height - inset : inset
+                            y: parent.height - height - inset
                             width: parent.width - inset * 2
-                            height: Math.max(9, Math.round(tile.modelData.barHeight * 0.28))
+                            height: tile.modelData.barFloating ? 10 : 8
                             radius: tile.modelData.pills ? height / 2 : 0
                             color: tile.modelData.barSurface !== "" ? tile.modelData.barSurface : tile.modelData.background
                             border.width: 1
@@ -221,15 +294,15 @@ Overlay {
 
             Flickable {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 154
-                contentWidth: ribbonRow.implicitWidth + 76
-                contentHeight: 154
+                Layout.preferredHeight: 176
+                contentWidth: ribbonRow.implicitWidth + 64
+                contentHeight: 176
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
                 Row {
                     id: ribbonRow
-                    x: 38
+                    x: 32
                     y: 10
                     spacing: 12
 
@@ -333,9 +406,10 @@ Overlay {
         default property alias art: contentHolder.data
 
         readonly property real skewFactor: Math.tan((Theme.rice.ribbonSkew ?? -14) * Math.PI / 180)
+        readonly property real halfShift: skewFactor * height / 2
 
-        width: selected ? 216 : containsMouse ? 148 : 96
-        height: 130
+        width: selected ? 250 : containsMouse ? 170 : 108
+        height: 154
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
 
@@ -350,7 +424,7 @@ Overlay {
 
             transform: Matrix4x4 {
                 matrix: Qt.matrix4x4(
-                    1, card.skewFactor, 0, 0,
+                    1, card.skewFactor, 0, -card.halfShift,
                     0, 1, 0, 0,
                     0, 0, 1, 0,
                     0, 0, 0, 1
@@ -363,7 +437,7 @@ Overlay {
 
                 transform: Matrix4x4 {
                     matrix: Qt.matrix4x4(
-                        1, -card.skewFactor, 0, 0,
+                        1, -card.skewFactor, 0, card.halfShift,
                         0, 1, 0, 0,
                         0, 0, 1, 0,
                         0, 0, 0, 1
@@ -373,13 +447,13 @@ Overlay {
 
             Rectangle {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: 30
+                height: 32
                 opacity: card.selected || card.containsMouse ? 1 : 0
-                color: Qt.alpha("#000000", 0.58)
+                color: Qt.alpha("#000000", 0.62)
                 Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
 
                 Txt {
-                    anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                    anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
                     verticalAlignment: Text.AlignVCenter
                     text: card.label
                     color: "#ffffff"
@@ -388,7 +462,7 @@ Overlay {
 
                     transform: Matrix4x4 {
                         matrix: Qt.matrix4x4(
-                            1, -card.skewFactor, 0, 0,
+                            1, -card.skewFactor, 0, card.skewFactor * 16,
                             0, 1, 0, 0,
                             0, 0, 1, 0,
                             0, 0, 0, 1

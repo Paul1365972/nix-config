@@ -19,7 +19,14 @@ ShellRoot {
             id: monitor
             required property ShellScreen modelData
             Desktop { screen: monitor.modelData }
-            Bar { screen: monitor.modelData }
+            LazyLoader {
+                active: !Theme.barIsLeftRail
+                Bar { screen: monitor.modelData }
+            }
+            LazyLoader {
+                active: Theme.barIsLeftRail
+                SideRail { screen: monitor.modelData }
+            }
         }
     }
 

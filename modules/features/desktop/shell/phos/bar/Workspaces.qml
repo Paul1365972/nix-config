@@ -10,26 +10,27 @@ Item {
     id: root
 
     required property ShellScreen screen
+    property bool vertical: false
 
-    readonly property bool numbered: Theme.rice.numberedWorkspaces
+    readonly property bool numbered: Theme.rice.numberedWorkspaces && !vertical
     readonly property int activeId: Hyprland.monitorFor(screen)?.activeWorkspace?.id ?? 1
     readonly property var occupied: Hyprland.workspaces.values
         .filter(workspace => workspace.id > 0 && workspace.toplevels.values.length > 0)
         .map(workspace => workspace.id)
     readonly property int count: Math.max(5, activeId, ...occupied)
-    readonly property int slotWidth: numbered ? 26 : 22
+    readonly property int slotSize: vertical ? 24 : (numbered ? 26 : 22)
     readonly property int activeIndex: Math.max(0, Math.min(count - 1, activeId - 1))
 
-    implicitWidth: row.implicitWidth
-    implicitHeight: 26
+    implicitWidth: vertical ? 28 : count * slotSize
+    implicitHeight: vertical ? count * slotSize : 26
 
     Rectangle {
         id: activePill
 
-        x: row.x + root.activeIndex * root.slotWidth + (root.numbered ? 2 : 0)
-        anchors.verticalCenter: parent.verticalCenter
-        width: root.numbered ? root.slotWidth - 4 : root.slotWidth
-        height: root.numbered ? 20 : 12
+        x: root.vertical ? (parent.width - width) / 2 : root.activeIndex * root.slotSize + (root.numbered ? 2 : 0)
+        y: root.vertical ? root.activeIndex * root.slotSize + 1 : (parent.height - height) / 2
+        width: root.vertical ? 12 : (root.numbered ? root.slotSize - 4 : root.slotSize)
+        height: root.vertical ? root.slotSize - 2 : (root.numbered ? 20 : 12)
         radius: Theme.radiusFull
         color: Theme.accent
         border.width: Theme.rice.key === "bruteon" ? 1.5 : 0
@@ -42,12 +43,20 @@ Item {
                 easing.overshoot: 1.25
             }
         }
+        Behavior on y {
+            NumberAnimation {
+                duration: Theme.duration
+                easing.type: Theme.rice.motion === "spring" ? Easing.OutBack : Easing.OutCubic
+                easing.overshoot: 1.25
+            }
+        }
         Behavior on color { ColorAnimation { duration: Theme.durationColor } }
     }
 
-    Row {
-        id: row
-        anchors.centerIn: parent
+    Flow {
+        id: slots
+        anchors.fill: parent
+        flow: root.vertical ? Flow.TopToBottom : Flow.LeftToRight
 
         Repeater {
             model: root.count
@@ -60,8 +69,8 @@ Item {
                 readonly property bool active: workspaceId === root.activeId
                 readonly property bool busy: root.occupied.includes(workspaceId)
 
-                width: root.slotWidth
-                height: 22
+                width: root.vertical ? root.implicitWidth : root.slotSize
+                height: root.vertical ? root.slotSize : root.implicitHeight
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Hyprland.dispatch(`hl.dsp.focus({ workspace = ${workspaceId} })`)
 
@@ -73,7 +82,7 @@ Item {
                     radius: Theme.radiusFull
                     color: slot.busy ? Theme.barMuted : "transparent"
                     border.width: slot.busy ? 0 : 1.5
-                    border.color: Qt.alpha(Theme.barText, 0.42)
+                    border.color: Qt.alpha(Theme.barText, 0.45)
                 }
 
                 Txt {

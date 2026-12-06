@@ -8,6 +8,7 @@ Box {
     property alias text: input.text
     property string placeholder
     property bool secret: false
+    property bool autoFocus: true
     property string icon
     property alias input: input
 
@@ -16,8 +17,17 @@ Box {
     implicitHeight: 44
     radius: Theme.radiusFull
     color: Theme.surfaceHigh
-    border.width: input.activeFocus ? 2 : 0
-    border.color: Theme.accent
+    border.width: input.activeFocus ? 2 : (Theme.borderWidth > 1 ? Theme.borderWidth : 1)
+    border.color: input.activeFocus ? Theme.accentInk : Theme.outline
+
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.IBeamCursor
+        onPressed: mouse => {
+            input.forceActiveFocus();
+            mouse.accepted = false;
+        }
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -44,7 +54,7 @@ Box {
             echoMode: root.secret ? TextInput.Password : TextInput.Normal
             passwordCharacter: "•"
             clip: true
-            focus: root.visible
+            focus: root.autoFocus && root.visible
             onAccepted: root.accepted(text)
 
             Txt {

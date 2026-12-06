@@ -97,6 +97,7 @@ in
             output = "";
             scale = 1;
           };
+          services.hypridle.enable = lib.mkForce false;
         }
       ];
     };

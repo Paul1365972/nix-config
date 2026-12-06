@@ -12,6 +12,7 @@ Singleton {
     property alias accentFromWallpaper: settings.accentFromWallpaper
     property alias wallpaperTransition: settings.wallpaperTransition
     property alias tsukiParchment: settings.tsukiParchment
+    property alias showWidgets: settings.showWidgets
     property alias doNotDisturb: settings.doNotDisturb
     property alias launchCounts: settings.launchCounts
     property alias weatherLocation: settings.weatherLocation
@@ -53,6 +54,7 @@ Singleton {
             property bool accentFromWallpaper: false
             property string wallpaperTransition: "auto"
             property bool tsukiParchment: false
+            property bool showWidgets: true
             property bool doNotDisturb: false
             property var launchCounts: ({})
             property string weatherLocation: ""

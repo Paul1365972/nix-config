@@ -247,17 +247,19 @@ Overlay {
         property string label
         property var icons: []
         property bool accented: false
-        readonly property color ink: accented ? Theme.accent : Theme.text
+        readonly property color ink: accented ? Theme.accentText : Theme.text
 
         implicitWidth: Math.max(implicitHeight, glyphs.implicitWidth + 16)
         implicitHeight: 28
         radius: Theme.radiusSmall
-        color: accented ? Qt.alpha(Theme.accent, 0.4) : Theme.outline
+        color: accented ? Theme.frame : Theme.outline
 
         Box {
             anchors { fill: parent; bottomMargin: 2 }
             radius: keycap.radius
-            color: keycap.accented ? Qt.tint(Theme.surfaceHigh, Qt.alpha(Theme.accent, 0.16)) : Theme.surfaceHigh
+            color: keycap.accented ? Theme.accent : Theme.surfaceHigh
+            border.width: Theme.borderWidth > 1 ? 1.5 : 0
+            border.color: Theme.frame
 
             Row {
                 id: glyphs

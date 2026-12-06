@@ -23,6 +23,7 @@ PanelWindow {
     color: Theme.background
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "phos-wallpaper"
+    WlrLayershell.keyboardFocus: Theme.rice.key === "sekaipop" && Settings.showWidgets ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     WallpaperLayer {
         id: wallpaper
@@ -38,9 +39,26 @@ PanelWindow {
         animated: root.allowMotion
     }
 
-    SekaiClock {
-        anchors { right: parent.right; top: parent.top; rightMargin: 56; topMargin: 76 }
-        visible: Theme.rice.desktopClock && Theme.rice.clockStyle === "flip"
+    Loader {
+        active: Theme.rice.key === "sekaipop"
+        anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: Theme.barWidth + Theme.barInset + 22 }
+        opacity: Settings.showWidgets ? 1 : 0
+        scale: Settings.showWidgets ? 1 : 0.96
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: Theme.duration } }
+        Behavior on scale { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
+        source: "SekaiLeftWidgets.qml"
+    }
+
+    Loader {
+        active: Theme.rice.key === "sekaipop"
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 74 }
+        opacity: Settings.showWidgets ? 1 : 0
+        scale: Settings.showWidgets ? 1 : 0.96
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: Theme.duration } }
+        Behavior on scale { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
+        source: "SekaiRightWidgets.qml"
     }
 
     Card {

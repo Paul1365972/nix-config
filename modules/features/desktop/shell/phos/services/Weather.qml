@@ -6,11 +6,32 @@ import Quickshell
 Singleton {
     id: root
 
-    property var current: null
+    property var payload: null
+    readonly property var current: payload?.current_condition?.[0] ?? null
+    readonly property var today: payload?.weather?.[0] ?? null
+    readonly property var area: payload?.nearest_area?.[0] ?? null
+
     readonly property bool ready: current !== null
     readonly property real temperature: Number(current?.temp_C ?? 0)
-    readonly property string condition: current?.weatherDesc[0].value ?? ""
+    readonly property real feelsLike: Number(current?.FeelsLikeC ?? temperature)
+    readonly property int humidity: Number(current?.humidity ?? 0)
+    readonly property int windKmph: Number(current?.windspeedKmph ?? 0)
+    readonly property string windDir: current?.winddir16Point ?? ""
+    readonly property int uvIndex: Number(current?.uvIndex ?? 0)
+    readonly property real tempMax: Number(today?.maxtempC ?? temperature)
+    readonly property real tempMin: Number(today?.mintempC ?? temperature)
+    readonly property string areaName: {
+        const city = area?.areaName?.[0]?.value ?? "";
+        const country = area?.country?.[0]?.value ?? "";
+        return [city, country].filter(Boolean).join(", ");
+    }
+    readonly property string condition: current?.weatherDesc?.[0]?.value ?? ""
     readonly property string icon: ready ? weatherIcon(Number(current.weatherCode)) : "partly_cloudy_day"
+    readonly property var hourly: (today?.hourly ?? []).slice(0, 6).map(slot => ({
+        time: `${String(Math.floor(Number(slot.time ?? 0) / 100)).padStart(2, "0")}:00`,
+        temp: Number(slot.tempC ?? 0),
+        icon: weatherIcon(Number(slot.weatherCode ?? 116))
+    }))
 
     function weatherIcon(code: int): string {
         if (code === 113) return "clear_day";
@@ -27,7 +48,7 @@ Singleton {
         const request = new XMLHttpRequest();
         request.onreadystatechange = () => {
             if (request.readyState === XMLHttpRequest.DONE && request.status === 200)
-                root.current = JSON.parse(request.responseText).current_condition[0];
+                root.payload = JSON.parse(request.responseText);
         };
         request.open("GET", `https://wttr.in/${encodeURIComponent(Settings.weatherLocation)}?format=j1`);
         request.send();
