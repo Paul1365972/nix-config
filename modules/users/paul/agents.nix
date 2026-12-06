@@ -7,8 +7,10 @@ _: {
         uv
       ];
 
+      # T3 Code installs and updates the agents; Nix only carries their configuration.
       programs.claude-code = {
         enable = true;
+        package = null;
         context = ./AGENTS.md;
         skills = ./skills;
         mutableSettings = true;
@@ -37,6 +39,7 @@ _: {
 
       programs.codex = {
         enable = true;
+        package = null;
         context = ./AGENTS.md;
         skills = ./skills;
         mutableSettings = true;
@@ -60,20 +63,10 @@ _: {
         };
       };
 
-      programs.antigravity-cli = {
-        enable = true;
-        # T3 Code drives agy through `agy acp`, which the pinned nixpkgs version predates.
-        package = pkgs.antigravity-cli.overrideAttrs {
-          version = "1.5.25";
-          src = pkgs.fetchurl {
-            url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.25-4542227695927296/linux-x64/cli_linux_x64.tar.gz";
-            hash = "sha256-G0YCi1ecnhTd/zUsql2SGk6ca9gc36k2q0xI7FwhchA=";
-          };
-        };
-        context.AGENTS = ./AGENTS.md;
+      home.file = {
+        ".gemini/AGENTS.md".source = ./AGENTS.md;
+        # agy ignores a skill whose folder or SKILL.md is a symlink; a symlink to the whole skills folder works.
+        ".gemini/config/skills".source = ./skills;
       };
-
-      # agy ignores a skill whose folder or SKILL.md is a symlink, which is what `programs.antigravity-cli.skills` creates; a symlink to the whole skills folder works.
-      home.file.".gemini/config/skills".source = ./skills;
     };
 }
