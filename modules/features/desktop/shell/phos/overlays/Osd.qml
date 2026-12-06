@@ -71,7 +71,7 @@ PanelWindow {
                 name: root.icon
                 filled: true
                 size: 22
-                color: root.muted ? Theme.textFaint : Theme.accent
+                color: root.muted ? Theme.textFaint : Theme.accentInk
             }
 
             Box {

@@ -1,18 +1,39 @@
 _: {
   den.aspects.shell =
     { host, ... }:
+    let
+      inherit ((builtins.head (builtins.attrValues host.users))) userName;
+      buildShell =
+        pkgs:
+        pkgs.runCommand "phos-shell"
+          {
+            nativeBuildInputs = [ pkgs.qt6.qtshadertools ];
+          }
+          ''
+            cp -r ${./phos} $out
+            chmod -R u+w $out
+            qsb --qt6 -o $out/shaders/wallfx.frag.qsb $out/shaders/wallfx.frag
+          '';
+    in
     {
       nixos =
         { lib, pkgs, ... }:
+        let
+          phosShell = buildShell pkgs;
+        in
         {
           services.greetd = {
             enable = true;
             settings.default_session.command = lib.concatStringsSep " " [
-              "env GREETER_USER=${(lib.head (lib.attrValues host.users)).userName} QT_SCALE_FACTOR=1.6 QT_WAYLAND_DISABLE_WINDOWDECORATION=1"
+              "env GREETER_USER=${userName} QT_SCALE_FACTOR=1.6 QT_WAYLAND_DISABLE_WINDOWDECORATION=1"
               "${lib.getExe pkgs.cage} -s --"
-              "${lib.getExe pkgs.quickshell} --path ${./phos}/greeter.qml"
+              "${lib.getExe pkgs.quickshell} --path ${phosShell}/greeter.qml"
             ];
           };
+
+          systemd.tmpfiles.rules = [
+            "d /var/lib/phos-greeter 0755 ${userName} users -"
+          ];
 
           security.pam.services.quickshell = { };
 
@@ -23,6 +44,9 @@ _: {
 
       homeManager =
         { pkgs, ... }:
+        let
+          phosShell = buildShell pkgs;
+        in
         {
           home.packages = with pkgs; [
             brightnessctl
@@ -64,7 +88,7 @@ _: {
 
           programs.quickshell = {
             enable = true;
-            configs.phos = ./phos;
+            configs.phos = phosShell;
             activeConfig = "phos";
             systemd.enable = true;
           };

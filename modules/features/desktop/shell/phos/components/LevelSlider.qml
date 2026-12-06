@@ -11,8 +11,10 @@ Item {
     signal moved(real value)
     signal iconClicked
 
-    implicitHeight: 44
+    implicitHeight: area.pressed && Theme.hardShadow === 0 ? 48 : 44
     implicitWidth: 240
+
+    Behavior on implicitHeight { NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutCubic } }
 
     readonly property real fraction: Math.max(0, Math.min(1, value))
 
@@ -21,6 +23,8 @@ Item {
         anchors.fill: parent
         radius: Theme.radiusFull
         color: Theme.surfaceHigh
+        border.width: Theme.borderWidth > 1 ? Theme.borderWidth : 0
+        border.color: Theme.frame
         clip: true
 
         Box {
@@ -28,6 +32,8 @@ Item {
             height: parent.height
             radius: Theme.radiusFull
             color: root.muted ? Theme.textFaint : Theme.accent
+            border.width: Theme.borderWidth > 1 ? 1.5 : 0
+            border.color: Theme.frame
 
             Behavior on width {
                 enabled: !area.pressed

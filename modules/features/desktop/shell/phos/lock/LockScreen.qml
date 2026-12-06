@@ -17,6 +17,8 @@ Item {
     signal passwordEdited(string password)
     signal submitted
 
+    readonly property bool isLightSurface: Theme.light && !Wallpapers.usingImage
+
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
@@ -50,80 +52,119 @@ Item {
         blurEnabled: true
         blur: 1
         blurMax: 64
-        brightness: -0.12
+        brightness: Theme.light ? -0.06 : -0.14
     }
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha("#000000", 0.25)
+        visible: Wallpapers.usingImage
+        color: Qt.alpha("#000000", Theme.light ? 0.14 : 0.28)
     }
 
-    ColumnLayout {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.22
-        spacing: 0
+    Card {
+        anchors.centerIn: parent
+        width: 390
+        height: contentColumn.implicitHeight + 52
 
-        Txt {
-            Layout.alignment: Qt.AlignHCenter
-            text: Qt.formatDateTime(clock.date, "HH:mm")
-            font.family: Theme.displayFamily
-            font.pixelSize: Theme.fontDisplay * 1.3
-            font.weight: Theme.rice.displayWeight
-            color: "#ffffff"
-        }
+        ColumnLayout {
+            id: contentColumn
+            anchors { fill: parent; margins: 26 }
+            spacing: 16
 
-        Txt {
-            Layout.alignment: Qt.AlignHCenter
-            text: clock.date.toLocaleDateString(Qt.locale(), "dddd, d. MMMM")
-            font.pixelSize: Theme.fontTitle + 6
-            color: Qt.alpha("#ffffff", 0.9)
-        }
-    }
+            Rectangle {
+                visible: Theme.rice.key === "sekaipop" || Theme.rice.key === "bruteon"
+                Layout.alignment: Qt.AlignHCenter
+                implicitWidth: badgeText.implicitWidth + 24
+                implicitHeight: 28
+                radius: Theme.radiusFull
+                color: Theme.bannerTint
+                border.width: Theme.borderWidth
+                border.color: Theme.frame
 
-    ColumnLayout {
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: parent.height * 0.18 }
-        spacing: 14
-
-        Field {
-            id: passwordField
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 300
-            implicitHeight: 54
-            icon: "lock"
-            secret: true
-            enabled: !root.busy
-            placeholder: root.failed ? "Wrong password, try again" : root.busy ? "Checking…" : "Password"
-            border.color: root.failed ? Theme.error : Theme.accent
-            input.onTextEdited: root.passwordEdited(text)
-            onAccepted: root.submitted()
-            Component.onCompleted: input.forceActiveFocus()
-
-            Binding { target: passwordField; property: "text"; value: root.password }
-
-            IconButton {
-                anchors { left: parent.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
-                icon: root.busy ? "hourglass_top" : "arrow_forward"
-                highlighted: root.password !== ""
-                enabled: !root.busy
-                onClicked: root.submitted()
-            }
-        }
-
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
-            spacing: 18
-
-            Txt {
-                visible: UPower.displayDevice?.isLaptopBattery ?? false
-                text: `${Math.round((UPower.displayDevice?.percentage ?? 0) * 100)}% battery`
-                color: Qt.alpha("#ffffff", 0.8)
+                Txt {
+                    id: badgeText
+                    anchors.centerIn: parent
+                    text: `${Theme.rice.name.toUpperCase()} · PHOS`
+                    font.pixelSize: Theme.fontSmall
+                    font.weight: Font.ExtraBold
+                    color: Theme.text
+                }
             }
 
-            Txt {
-                visible: Media.active
-                text: `♪  ${Media.player?.trackTitle ?? ""}`
-                color: Qt.alpha("#ffffff", 0.8)
-                Layout.maximumWidth: 320
+            ColumnLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 2
+
+                Txt {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: Qt.formatDateTime(clock.date, "HH:mm")
+                    font.family: Theme.displayFamily
+                    font.pixelSize: 74
+                    font.weight: Theme.rice.displayWeight
+                    color: Theme.text
+                }
+
+                Txt {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: Theme.rice.key === "tsuki"
+                        ? `[ PHOS · ${Qt.formatDateTime(clock.date, "yyyy.MM.dd")} ]`
+                        : clock.date.toLocaleDateString(Qt.locale(), "dddd, d. MMMM")
+                    font.pixelSize: Theme.fontBody + 1
+                    color: Theme.textMuted
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Field {
+                    id: passwordField
+                    Layout.fillWidth: true
+                    implicitHeight: 48
+                    icon: "lock"
+                    secret: true
+                    enabled: !root.busy
+                    placeholder: root.failed ? "Wrong password, try again" : root.busy ? "Checking…" : "Password"
+                    border.width: root.failed || input.activeFocus ? 2 : Theme.borderWidth
+                    border.color: root.failed ? Theme.error : input.activeFocus ? Theme.accent : Theme.outline
+                    input.onTextEdited: root.passwordEdited(text)
+                    onAccepted: root.submitted()
+                    Component.onCompleted: input.forceActiveFocus()
+
+                    Binding { target: passwordField; property: "text"; value: root.password }
+                }
+
+                IconButton {
+                    implicitWidth: 48
+                    implicitHeight: 48
+                    icon: root.busy ? "hourglass_top" : "arrow_forward"
+                    highlighted: root.password !== ""
+                    restColor: Theme.surfaceHigh
+                    tactileShadow: Theme.hardShadow > 0
+                    enabled: !root.busy
+                    onClicked: root.submitted()
+                }
+            }
+
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 16
+
+                Txt {
+                    visible: UPower.displayDevice?.isLaptopBattery ?? false
+                    text: `${Math.round((UPower.displayDevice?.percentage ?? 0) * 100)}% battery`
+                    font.pixelSize: Theme.fontSmall + 1
+                    color: Theme.textMuted
+                }
+
+                Txt {
+                    visible: Media.active
+                    text: `♪  ${Media.player?.trackTitle ?? ""}`
+                    font.pixelSize: Theme.fontSmall + 1
+                    color: Theme.textMuted
+                    Layout.maximumWidth: 220
+                }
             }
         }
     }

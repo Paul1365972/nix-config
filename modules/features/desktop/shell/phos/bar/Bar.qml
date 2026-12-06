@@ -26,9 +26,10 @@ PanelWindow {
     readonly property UPowerDevice battery: UPower.displayDevice
     readonly property real batteryLevel: battery?.percentage ?? 0
     readonly property bool batteryCharging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged
+    readonly property int shadowPad: Theme.rice.barFloating && Theme.hardShadow > 0 ? 3 : 0
 
     anchors { top: !Theme.rice.barBottom; bottom: Theme.rice.barBottom; left: true; right: true }
-    implicitHeight: Theme.barHeight + Theme.barInset
+    implicitHeight: Theme.barHeight + Theme.barInset + shadowPad
     exclusiveZone: implicitHeight
     color: "transparent"
     WlrLayershell.namespace: "phos-bar"
@@ -37,7 +38,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         visible: !Theme.rice.barFloating
-        color: Theme.panel
+        color: Theme.barSurface
     }
 
     Island {
@@ -47,9 +48,21 @@ PanelWindow {
             implicitWidth: 28
             implicitHeight: 28
             icon: "apps"
+            iconColor: highlighted ? Theme.accentText : Theme.barText
             filled: highlighted
             highlighted: Shell.active === "launcher" && Shell.screen === bar.screen
             onClicked: Shell.toggle("launcher", bar.screen)
+        }
+
+        IconButton {
+            implicitWidth: 28
+            implicitHeight: 28
+            icon: "dashboard"
+            iconSize: 18
+            iconColor: highlighted ? Theme.accentText : Theme.barText
+            filled: highlighted
+            highlighted: Shell.active === "bento" && Shell.screen === bar.screen
+            onClicked: Shell.toggle("bento", bar.screen)
         }
 
         Workspaces { screen: bar.screen }
@@ -71,7 +84,7 @@ PanelWindow {
             Txt {
                 Layout.fillWidth: true
                 text: bar.activeToplevel?.title ?? ""
-                color: Theme.textMuted
+                color: Theme.barMuted
             }
         }
     }
@@ -84,7 +97,7 @@ PanelWindow {
 
             implicitWidth: clockRow.implicitWidth + 24
             implicitHeight: 28
-            highlightColor: Theme.surfaceHigh
+            highlightColor: Theme.accent
             highlighted: Shell.active === "calendar" && Shell.screen === bar.screen
             onClicked: Shell.toggle("calendar", bar.screen)
 
@@ -97,17 +110,18 @@ PanelWindow {
                     visible: Settings.doNotDisturb
                     name: "notifications_off"
                     size: 16
-                    color: Theme.textMuted
+                    color: clock.highlighted ? Theme.accentText : Theme.barMuted
                 }
 
                 Txt {
                     text: Shell.now.toLocaleDateString(Qt.locale(), "ddd d. MMM")
-                    color: Theme.textMuted
+                    color: clock.highlighted ? Theme.accentText : Theme.barMuted
                 }
 
                 Txt {
                     text: Qt.formatDateTime(Shell.now, "HH:mm")
                     font.weight: Font.DemiBold
+                    color: clock.highlighted ? Theme.accentText : Theme.barText
                 }
 
                 Rectangle {
@@ -130,9 +144,11 @@ PanelWindow {
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
             visible: Media.active
             Layout.minimumWidth: 0
-            Layout.preferredWidth: Math.min(nowPlayingRow.implicitWidth + 20, bar.width / 7)
+            Layout.preferredWidth: Math.min(nowPlayingRow.implicitWidth + 20, bar.width / 6)
             implicitHeight: 28
             onClicked: mouse => mouse.button === Qt.MiddleButton ? Media.player?.togglePlaying() : Shell.toggle("media", bar.screen)
+
+            Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
 
             RowLayout {
                 id: nowPlayingRow
@@ -147,9 +163,42 @@ PanelWindow {
 
                 Txt {
                     Layout.fillWidth: true
-                    Layout.maximumWidth: 240
+                    Layout.maximumWidth: 210
                     text: [Media.player?.trackTitle, Media.player?.trackArtist].filter(Boolean).join("  ·  ")
                     font.pixelSize: Theme.fontSmall + 1
+                    color: Theme.barText
+                }
+
+                RowLayout {
+                    visible: nowPlaying.containsMouse
+                    spacing: 2
+
+                    IconButton {
+                        implicitWidth: 22
+                        implicitHeight: 22
+                        icon: "skip_previous"
+                        iconSize: 15
+                        iconColor: Theme.barText
+                        onClicked: Media.player?.previous()
+                    }
+
+                    IconButton {
+                        implicitWidth: 22
+                        implicitHeight: 22
+                        icon: Media.player?.isPlaying ? "pause" : "play_arrow"
+                        iconSize: 16
+                        iconColor: Theme.accent
+                        onClicked: Media.player?.togglePlaying()
+                    }
+
+                    IconButton {
+                        implicitWidth: 22
+                        implicitHeight: 22
+                        icon: "skip_next"
+                        iconSize: 15
+                        iconColor: Theme.barText
+                        onClicked: Media.player?.next()
+                    }
                 }
             }
         }
@@ -193,7 +242,7 @@ PanelWindow {
 
             implicitWidth: statusRow.implicitWidth + 20
             implicitHeight: 28
-            highlightColor: Theme.surfaceHigh
+            highlightColor: Theme.accent
             highlighted: Shell.active === "settings" && Shell.screen === bar.screen
             onClicked: Shell.toggle("settings", bar.screen)
             onWheel: wheel => Audio.step(wheel.angleDelta.y > 0 ? 0.05 : -0.05)
@@ -204,13 +253,14 @@ PanelWindow {
                 spacing: 9
 
                 Icon { visible: Shell.keepAwake; name: "coffee"; size: 17; color: Theme.warning }
-                Icon { name: Connectivity.icon; size: 17 }
+                Icon { name: Connectivity.icon; size: 17; color: status.highlighted ? Theme.accentText : Theme.barText }
                 Icon {
                     visible: Bluetooth.defaultAdapter?.enabled ?? false
                     name: Bluetooth.devices.values.some(device => device.connected) ? "bluetooth_connected" : "bluetooth"
                     size: 17
+                    color: status.highlighted ? Theme.accentText : Theme.barText
                 }
-                Icon { name: Audio.icon; size: 18 }
+                Icon { name: Audio.icon; size: 18; color: status.highlighted ? Theme.accentText : Theme.barText }
 
                 RowLayout {
                     visible: bar.battery?.isLaptopBattery ?? false
@@ -222,12 +272,14 @@ PanelWindow {
                             : bar.batteryLevel > 0.95 ? "battery_full"
                             : `battery_${Math.round(bar.batteryLevel * 6)}_bar`
                         size: 18
-                        color: bar.batteryLevel < 0.15 && !bar.batteryCharging ? Theme.error : Theme.text
+                        color: bar.batteryLevel < 0.15 && !bar.batteryCharging ? Theme.error
+                            : status.highlighted ? Theme.accentText : Theme.barText
                     }
 
                     Txt {
                         text: `${Math.round(bar.batteryLevel * 100)}%`
                         font.pixelSize: Theme.fontSmall + 1
+                        color: status.highlighted ? Theme.accentText : Theme.barText
                     }
                 }
             }
@@ -238,6 +290,7 @@ PanelWindow {
             implicitHeight: 28
             icon: "power_settings_new"
             iconSize: 19
+            iconColor: Theme.barText
             onClicked: Shell.toggle("session", bar.screen)
         }
     }
@@ -270,7 +323,7 @@ PanelWindow {
             leftMargin: Theme.barInset + 6
             rightMargin: Theme.barInset + 6
             topMargin: Theme.rice.barBottom ? 0 : Theme.barInset
-            bottomMargin: Theme.rice.barBottom ? Theme.barInset : 0
+            bottomMargin: Theme.rice.barBottom ? Theme.barInset + bar.shadowPad : bar.shadowPad
         }
     }
 
@@ -279,18 +332,29 @@ PanelWindow {
         visible: !Theme.rice.barFloating
         y: Theme.rice.barBottom ? 0 : parent.height - 1
         height: 1
-        color: Theme.frame
+        color: Theme.barFrame
     }
 
     component Island: Box {
         default property alias content: row.data
 
-        implicitWidth: row.implicitWidth + (Theme.rice.barFloating ? 12 : 0)
+        implicitWidth: row.implicitWidth + (Theme.rice.barFloating ? 14 : 0)
         implicitHeight: Theme.barHeight
         radius: Theme.radiusFull
-        color: Theme.rice.barFloating ? Theme.panel : "transparent"
-        border.width: Theme.rice.barFloating ? 1 : 0
-        border.color: Theme.frame
+        color: Theme.rice.barFloating ? Theme.barSurface : "transparent"
+        border.width: Theme.rice.barFloating ? Theme.borderWidth : 0
+        border.color: Theme.barFrame
+
+        Rectangle {
+            visible: Theme.rice.barFloating && Theme.hardShadow > 0
+            x: Theme.rice.key === "sekaipop" ? 0 : 3
+            y: 3
+            width: parent.width
+            height: parent.height
+            radius: parent.radius
+            color: Theme.shadowColor
+            z: -1
+        }
 
         RowLayout {
             id: row

@@ -14,6 +14,9 @@ Popout {
     id: root
 
     readonly property MprisPlayer player: Media.player
+    readonly property bool isVinyl: Theme.rice.key === "studio"
+    readonly property bool isPastelSpectrum: Theme.rice.key === "bruteon" || Theme.rice.key === "sekaipop"
+    readonly property var pastelBands: [Theme.accent, Theme.secondary, Theme.bannerTint, Theme.bannerSecondary]
     property var bars: []
 
     name: "media"
@@ -27,7 +30,7 @@ Popout {
     }
 
     Process {
-        running: root.player?.isPlaying ?? false
+        running: (root.player?.isPlaying ?? false) && !Shell.powerSaving
         command: ["cava", "-p", Quickshell.shellPath("panels/cava.conf")]
         stdout: SplitParser {
             onRead: line => root.bars = line.split(";").filter(Boolean).map(Number)
@@ -37,17 +40,19 @@ Popout {
 
     ClippingRectangle {
         width: parent.width
-        height: 200
+        height: 204
         radius: Theme.radius
         color: Theme.surfaceHigh
+        border.width: Theme.borderWidth > 1 ? Theme.borderWidth : 0
+        border.color: Theme.frame
 
         Row {
             id: spectrum
-            width: parent.width
-            anchors.bottom: parent.bottom
-            height: parent.height * 0.55
+            width: parent.width - 16
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
+            height: parent.height * 0.52
             spacing: 4
-            opacity: 0.55
+            opacity: root.isPastelSpectrum ? 0.85 : 0.55
 
             Repeater {
                 model: 32
@@ -58,17 +63,31 @@ Popout {
                     width: (spectrum.width - 31 * spectrum.spacing) / 32
                     height: Math.max(3, parent.height * (root.bars[index] ?? 0) / 100)
                     radius: Theme.radiusFull
-                    color: Theme.accent
+                    color: root.isPastelSpectrum ? root.pastelBands[index % root.pastelBands.length] : Theme.accent
+                    border.width: root.isPastelSpectrum ? 1 : 0
+                    border.color: Theme.frame
                 }
             }
         }
 
         ClippingRectangle {
+            id: disc
             anchors.centerIn: parent
-            width: 150
-            height: 150
-            radius: Theme.radius
+            width: 148
+            height: 148
+            radius: root.isVinyl ? 74 : Theme.radius
             color: Theme.surface
+            border.width: root.isVinyl ? 3 : Theme.borderWidth
+            border.color: root.isVinyl ? Qt.alpha(Theme.accent, 0.7) : Theme.frame
+
+            RotationAnimator {
+                target: disc
+                from: 0
+                to: 360
+                duration: 14000
+                loops: Animation.Infinite
+                running: root.isVinyl && (root.player?.isPlaying ?? false) && !Shell.powerSaving
+            }
 
             Image {
                 id: art
@@ -82,8 +101,19 @@ Popout {
                 anchors.centerIn: parent
                 visible: art.status !== Image.Ready
                 name: "music_note"
-                size: 56
+                size: 54
                 color: Theme.textFaint
+            }
+
+            Rectangle {
+                visible: root.isVinyl
+                anchors.centerIn: parent
+                width: 28
+                height: 28
+                radius: 14
+                color: Theme.background
+                border.width: 4
+                border.color: Theme.accent
             }
         }
     }
@@ -115,9 +145,11 @@ Popout {
 
         Box {
             Layout.fillWidth: true
-            implicitHeight: 6
+            implicitHeight: 7
             radius: Theme.radiusFull
             color: Theme.surfaceHigh
+            border.width: Theme.borderWidth > 1 ? 1.5 : 0
+            border.color: Theme.frame
 
             Box {
                 width: parent.width * Math.min(1, (root.player?.position ?? 0) / Math.max(1, root.player?.length ?? 1))
@@ -162,6 +194,7 @@ Popout {
             icon: "skip_previous"
             iconSize: 26
             filled: true
+            tactileShadow: Theme.hardShadow > 0
             enabled: root.player?.canGoPrevious ?? false
             onClicked: root.player?.previous()
         }
@@ -173,6 +206,7 @@ Popout {
             iconSize: 30
             filled: true
             highlighted: true
+            tactileShadow: Theme.hardShadow > 0
             onClicked: root.player?.togglePlaying()
         }
 
@@ -180,6 +214,7 @@ Popout {
             icon: "skip_next"
             iconSize: 26
             filled: true
+            tactileShadow: Theme.hardShadow > 0
             enabled: root.player?.canGoNext ?? false
             onClicked: root.player?.next()
         }

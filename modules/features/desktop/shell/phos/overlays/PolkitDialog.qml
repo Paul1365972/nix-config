@@ -52,7 +52,7 @@ PanelWindow {
                 name: "admin_panel_settings"
                 size: 44
                 filled: true
-                color: Theme.accent
+                color: Theme.accentInk
             }
 
             Txt {

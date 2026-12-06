@@ -25,7 +25,7 @@ Clickable {
         Icon {
             name: root.icon
             size: 18
-            color: root.highlighted ? Theme.accent : Theme.text
+            color: root.highlighted ? Theme.accentInk : Theme.text
         }
 
         Txt {

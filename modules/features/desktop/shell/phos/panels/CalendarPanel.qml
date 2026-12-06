@@ -24,7 +24,7 @@ Popout {
             Layout.fillWidth: true
             spacing: 0
 
-            Txt { text: Shell.now.toLocaleDateString(Qt.locale(), "dddd"); color: Theme.accent; font.weight: Font.DemiBold }
+            Txt { text: Shell.now.toLocaleDateString(Qt.locale(), "dddd"); color: Theme.accentInk; font.weight: Font.DemiBold }
             Txt { text: Shell.now.toLocaleDateString(Qt.locale(), "d. MMMM yyyy"); font.pixelSize: Theme.fontTitle + 2; font.weight: Font.DemiBold }
         }
 
@@ -32,7 +32,7 @@ Popout {
             visible: Weather.ready
             spacing: 8
 
-            Icon { name: Weather.icon; size: 30; color: Theme.accent }
+            Icon { name: Weather.icon; size: 30; color: Theme.accentInk }
 
             ColumnLayout {
                 spacing: 0

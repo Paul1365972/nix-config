@@ -126,7 +126,7 @@ Overlay {
                 Layout.fillWidth: true
                 spacing: 12
 
-                Icon { name: "keyboard"; size: 28; color: Theme.accent }
+                Icon { name: "keyboard"; size: 28; color: Theme.accentInk }
                 Txt { Layout.fillWidth: true; text: "Shortcuts"; font.pixelSize: Theme.fontHeadline; font.weight: Font.DemiBold }
                 IconButton { icon: "close"; onClicked: Shell.active = "" }
             }
@@ -160,7 +160,7 @@ Overlay {
                                 Txt {
                                     Layout.bottomMargin: 4
                                     text: section.modelData.title
-                                    color: Theme.accent
+                                    color: Theme.accentInk
                                     font.pixelSize: Theme.fontSmall
                                     font.weight: Font.DemiBold
                                     font.letterSpacing: 1.4

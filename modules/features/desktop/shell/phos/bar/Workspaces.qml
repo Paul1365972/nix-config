@@ -17,9 +17,33 @@ Item {
         .filter(workspace => workspace.id > 0 && workspace.toplevels.values.length > 0)
         .map(workspace => workspace.id)
     readonly property int count: Math.max(5, activeId, ...occupied)
+    readonly property int slotWidth: numbered ? 26 : 22
+    readonly property int activeIndex: Math.max(0, Math.min(count - 1, activeId - 1))
 
     implicitWidth: row.implicitWidth
     implicitHeight: 26
+
+    Rectangle {
+        id: activePill
+
+        x: row.x + root.activeIndex * root.slotWidth + (root.numbered ? 2 : 0)
+        anchors.verticalCenter: parent.verticalCenter
+        width: root.numbered ? root.slotWidth - 4 : root.slotWidth
+        height: root.numbered ? 20 : 12
+        radius: Theme.radiusFull
+        color: Theme.accent
+        border.width: Theme.rice.key === "bruteon" ? 1.5 : 0
+        border.color: Theme.frame
+
+        Behavior on x {
+            NumberAnimation {
+                duration: Theme.duration
+                easing.type: Theme.rice.motion === "spring" ? Easing.OutBack : Easing.OutCubic
+                easing.overshoot: 1.25
+            }
+        }
+        Behavior on color { ColorAnimation { duration: Theme.durationColor } }
+    }
 
     Row {
         id: row
@@ -36,24 +60,20 @@ Item {
                 readonly property bool active: workspaceId === root.activeId
                 readonly property bool busy: root.occupied.includes(workspaceId)
 
-                width: root.numbered ? 26 : active ? 36 : 18
+                width: root.slotWidth
                 height: 22
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Hyprland.dispatch(`hl.dsp.focus({ workspace = ${workspaceId} })`)
 
-                Behavior on width { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
-
                 Rectangle {
                     anchors.centerIn: parent
-                    width: root.numbered ? 22 : slot.active ? 26 : 8
-                    height: root.numbered ? 20 : slot.active ? 10 : 8
+                    visible: !root.numbered && !slot.active
+                    width: 8
+                    height: 8
                     radius: Theme.radiusFull
-                    color: slot.active ? Theme.accent : slot.busy && !root.numbered ? Theme.textMuted : "transparent"
-                    border.width: root.numbered || slot.active || slot.busy ? 0 : 1.5
-                    border.color: Theme.textFaint
-
-                    Behavior on width { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
-                    Behavior on color { ColorAnimation { duration: Theme.duration } }
+                    color: slot.busy ? Theme.barMuted : "transparent"
+                    border.width: slot.busy ? 0 : 1.5
+                    border.color: Qt.alpha(Theme.barText, 0.42)
                 }
 
                 Txt {
@@ -61,7 +81,8 @@ Item {
                     visible: root.numbered
                     text: slot.workspaceId
                     font.pixelSize: Theme.fontSmall + 1
-                    color: slot.active ? Theme.accentText : slot.busy ? Theme.text : Theme.textFaint
+                    font.weight: slot.active ? Font.Bold : Font.Medium
+                    color: slot.active ? Theme.accentText : slot.busy ? Theme.barText : Qt.alpha(Theme.barText, 0.45)
                 }
             }
         }

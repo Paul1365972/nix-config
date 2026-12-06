@@ -208,9 +208,11 @@ Popout {
 
         signal expand
 
-        radius: Theme.radius
+        radius: Theme.morphPill && active ? 999 : Theme.radius
         highlighted: active
         restColor: Theme.surfaceHigh
+        tactileShadow: Theme.hardShadow > 0
+        showBorder: Theme.borderWidth > 1
         implicitHeight: 60
 
         RowLayout {

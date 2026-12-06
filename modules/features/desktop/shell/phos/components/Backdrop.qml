@@ -10,6 +10,7 @@ Item {
     property var rice: Theme.rice
     property bool animated: false
     property bool pictured: false
+    property bool allowOverlayEffects: true
     readonly property var colors: rice.backdropColors
 
     function scatter(index: int, salt: int): real {
@@ -21,7 +22,13 @@ Item {
 
     Loader {
         anchors.fill: parent
-        sourceComponent: ({ glow: glow, petals: petals, night: night })[root.rice.backdrop]
+        sourceComponent: ({
+            glow: glow,
+            cream: cream,
+            sekaipop: sekaipop,
+            petals: petals,
+            reticle: reticle
+        })[root.rice.backdrop] ?? glow
     }
 
     component Halo: Shape {
@@ -56,11 +63,78 @@ Item {
 
         Rectangle {
             visible: !root.pictured
-            color: Qt.darker(Qt.color(root.rice.background), 1.25)
+            color: Qt.darker(Qt.color(root.rice.background), 1.2)
 
-            Halo { centerX: 0.16; centerY: 0.20; reach: 0.62; tint: Qt.alpha(root.colors[0], 0.5) }
-            Halo { centerX: 0.90; centerY: 0.88; reach: 0.58; tint: Qt.alpha(root.colors[1], 0.42) }
-            Halo { centerX: 0.74; centerY: 0.14; reach: 0.34; tint: Qt.alpha(root.colors[2], 0.3) }
+            Halo { centerX: 0.16; centerY: 0.20; reach: 0.62; tint: Qt.alpha(root.colors[0], 0.46) }
+            Halo { centerX: 0.88; centerY: 0.84; reach: 0.58; tint: Qt.alpha(root.colors[1], 0.38) }
+            Halo { centerX: 0.72; centerY: 0.16; reach: 0.36; tint: Qt.alpha(root.colors[2], 0.30) }
+        }
+    }
+
+    Component {
+        id: cream
+
+        Rectangle {
+            visible: !root.pictured
+            color: root.colors[2]
+
+            Halo { centerX: 0.18; centerY: 0.24; reach: 0.65; tint: Qt.alpha(root.colors[0], 0.72) }
+            Halo { centerX: 0.82; centerY: 0.76; reach: 0.65; tint: Qt.alpha(root.colors[1], 0.72) }
+        }
+    }
+
+    Component {
+        id: sekaipop
+
+        Rectangle {
+            id: stage
+            visible: !root.pictured
+            color: "#f8eaf4"
+
+            Halo { centerX: 0.22; centerY: 0.28; reach: 0.66; tint: Qt.alpha(root.colors[0], 0.85) }
+            Halo { centerX: 0.80; centerY: 0.22; reach: 0.62; tint: Qt.alpha(root.colors[1], 0.82) }
+            Halo { centerX: 0.68; centerY: 0.82; reach: 0.64; tint: Qt.alpha(root.colors[2], 0.85) }
+
+            Repeater {
+                model: 16
+
+                Rectangle {
+                    id: sparkle
+
+                    required property int index
+                    readonly property real baseSize: Math.max(6, stage.height * (0.012 + root.scatter(index, 1) * 0.022))
+                    readonly property real baseY: root.scatter(index, 3) * stage.height
+
+                    x: root.scatter(index, 2) * stage.width
+                    y: baseY
+                    width: baseSize
+                    height: baseSize
+                    radius: index % 2 === 0 ? baseSize / 2 : 3
+                    rotation: index % 2 === 0 ? 0 : 45
+                    color: Qt.alpha("#ffffff", 0.55)
+                    border.width: 1.5
+                    border.color: Qt.alpha(root.colors[3], 0.18)
+
+                    SequentialAnimation {
+                        running: root.animated && !root.pictured
+                        loops: Animation.Infinite
+                        YAnimator {
+                            target: sparkle
+                            from: sparkle.baseY
+                            to: sparkle.baseY - 14
+                            duration: 3800 + root.scatter(sparkle.index, 4) * 3200
+                            easing.type: Easing.InOutSine
+                        }
+                        YAnimator {
+                            target: sparkle
+                            from: sparkle.baseY - 14
+                            to: sparkle.baseY
+                            duration: 3800 + root.scatter(sparkle.index, 4) * 3200
+                            easing.type: Easing.InOutSine
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -70,21 +144,22 @@ Item {
         Rectangle {
             id: field
 
+            visible: !root.pictured || root.allowOverlayEffects
             color: root.pictured ? "transparent" : root.colors[0]
 
             Repeater {
-                model: 34
+                model: 30
 
                 Rectangle {
                     id: petal
 
                     required property int index
-                    readonly property real size: field.height * (0.006 + Math.pow(root.scatter(index, 1), 3) * 0.022)
+                    readonly property real size: field.height * (0.006 + Math.pow(root.scatter(index, 1), 3) * 0.020)
                     readonly property real start: root.scatter(index, 2)
                     readonly property real restX: root.scatter(index, 5) * field.width
                     readonly property real restY: start * field.height
                     readonly property real restRotation: root.scatter(index, 6) * 360
-                    readonly property real fall: 26000 + root.scatter(index, 3) * 30000
+                    readonly property real fall: 26000 + root.scatter(index, 3) * 28000
                     readonly property real drift: field.width * (0.02 + root.scatter(index, 4) * 0.05)
 
                     x: restX
@@ -96,8 +171,8 @@ Item {
                     topRightRadius: height * 0.15
                     bottomLeftRadius: height * 0.15
                     rotation: restRotation
-                    color: Qt.darker(root.colors[1], 1 + root.scatter(index, 7) * 0.4)
-                    opacity: 0.6 + root.scatter(index, 8) * 0.4
+                    color: Qt.darker(root.colors[1], 1 + root.scatter(index, 7) * 0.35)
+                    opacity: 0.58 + root.scatter(index, 8) * 0.38
 
                     SequentialAnimation {
                         running: root.animated
@@ -127,56 +202,70 @@ Item {
     }
 
     Component {
-        id: night
+        id: reticle
 
         Rectangle {
-            id: sky
+            id: gridField
 
             visible: !root.pictured
             color: root.colors[0]
 
-            Repeater {
-                model: 90
-
-                Rectangle {
-                    id: star
-
-                    required property int index
-                    readonly property bool bright: index % 9 === 0
-
-                    x: Math.round(root.scatter(index, 1) * sky.width)
-                    y: Math.round(root.scatter(index, 2) * sky.height)
-                    width: Math.max(1, Math.round(sky.height * (bright ? 0.004 : 0.002)))
-                    height: width
-                    color: bright ? root.colors[1] : root.colors[2]
-
-                    SequentialAnimation {
-                        running: root.animated && star.bright && !root.pictured
-                        loops: Animation.Infinite
-                        PauseAnimation { duration: root.scatter(star.index, 3) * 6000 }
-                        OpacityAnimator { target: star; from: 1; to: 0.15; duration: 1800 }
-                        OpacityAnimator { target: star; from: 0.15; to: 1; duration: 1800 }
+            Canvas {
+                anchors.fill: parent
+                onPaint: {
+                    const context = getContext("2d");
+                    context.clearRect(0, 0, width, height);
+                    context.strokeStyle = Qt.alpha(root.colors[1], 0.07);
+                    context.lineWidth = 1;
+                    const step = 36;
+                    for (let posX = 0; posX < width; posX += step) {
+                        context.beginPath();
+                        context.moveTo(posX, 0);
+                        context.lineTo(posX, height);
+                        context.stroke();
+                    }
+                    for (let posY = 0; posY < height; posY += step) {
+                        context.beginPath();
+                        context.moveTo(0, posY);
+                        context.lineTo(width, posY);
+                        context.stroke();
                     }
                 }
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
             }
 
             Rectangle {
-                id: moon
-
-                x: sky.width * 0.74
-                y: sky.height * 0.14
-                width: sky.height * 0.26
+                anchors.centerIn: parent
+                width: Math.min(parent.width, parent.height) * 0.44
                 height: width
                 radius: width / 2
-                color: root.colors[1]
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.alpha(root.colors[1], 0.16)
 
                 Rectangle {
-                    x: parent.width * 0.2
-                    y: -parent.height * 0.08
-                    width: parent.width
+                    anchors.centerIn: parent
+                    width: parent.width * 0.66
                     height: width
                     radius: width / 2
-                    color: root.colors[0]
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Qt.alpha(root.colors[1], 0.12)
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 1
+                    height: parent.height + 48
+                    color: Qt.alpha(root.colors[1], 0.12)
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: parent.width + 48
+                    height: 1
+                    color: Qt.alpha(root.colors[1], 0.12)
                 }
             }
         }

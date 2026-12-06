@@ -11,6 +11,7 @@ SearchOverlay {
 
     readonly property string projectRoot: `${Quickshell.env("HOME")}/Programming/`
     property var projects: []
+    property bool projectsLoaded: false
     property string calculation: ""
     property string calculated: ""
 
@@ -33,7 +34,7 @@ SearchOverlay {
                 .filter(entry => !entry.noDisplay)
                 .map(entry => ({ entry, rank: score(entry, term) }))
                 .filter(item => item.rank > 0)
-                .sort((left, right) => right.rank - left.rank)
+                .sort((left, right) => right.rank - left.rank || left.entry.name.localeCompare(right.entry.name))
                 .slice(0, 40)
                 .map(({ entry }) => ({ title: entry.name, detail: entry.comment || entry.genericName, image: entry.icon, id: entry.id }));
         }
@@ -126,11 +127,14 @@ SearchOverlay {
     }
 
     Process {
-        running: root.mode === "projects"
+        running: root.mode === "projects" && !root.projectsLoaded
 
         command: ["find", "-L", root.projectRoot, "-mindepth", "2", "-maxdepth", "2", "-type", "d", "-not", "-name", ".*"]
         stdout: StdioCollector {
-            onStreamFinished: root.projects = text.trim().split("\n").filter(line => line !== "").sort()
+            onStreamFinished: {
+                root.projects = text.trim().split("\n").filter(line => line !== "").sort();
+                root.projectsLoaded = true;
+            }
         }
     }
 }

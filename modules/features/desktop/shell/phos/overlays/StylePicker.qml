@@ -9,6 +9,7 @@ import qs.services
 import qs.components
 
 Overlay {
+    id: root
     name: "style"
 
     Item {
@@ -18,9 +19,27 @@ Overlay {
     }
 
     Card {
+        id: sheet
         anchors.centerIn: parent
-        width: Math.min(1100, parent.width - 120)
+        width: Math.min(1160, parent.width - 96)
         height: column.implicitHeight + 48
+
+        property real reveal: 0
+        opacity: reveal
+        scale: 0.95 + 0.05 * reveal
+
+        Component.onCompleted: revealAnim.start()
+
+        NumberAnimation {
+            id: revealAnim
+            target: sheet
+            property: "reveal"
+            from: 0
+            to: 1
+            duration: Theme.rice.motion === "snap" ? 130 : 210
+            easing.type: Theme.rice.motion === "spring" ? Easing.OutBack : Easing.OutCubic
+            easing.overshoot: 0.75
+        }
 
         MouseArea { anchors.fill: parent }
 
@@ -32,7 +51,37 @@ Overlay {
 
             RowLayout {
                 Layout.fillWidth: true
-                Txt { Layout.fillWidth: true; text: "Style"; font.pixelSize: Theme.fontHeadline; font.weight: Font.DemiBold }
+                spacing: 10
+
+                Txt { Layout.fillWidth: true; text: "Style & Wallpapers"; font.pixelSize: Theme.fontHeadline; font.weight: Font.DemiBold }
+
+                Clickable {
+                    visible: Theme.rice.key === "tsuki"
+                    implicitWidth: variantRow.implicitWidth + 22
+                    implicitHeight: 32
+                    restColor: Theme.surfaceHigh
+                    highlighted: Settings.tsukiParchment
+                    onClicked: Settings.tsukiParchment = !Settings.tsukiParchment
+
+                    RowLayout {
+                        id: variantRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Icon {
+                            name: Settings.tsukiParchment ? "light_mode" : "dark_mode"
+                            size: 16
+                            color: Settings.tsukiParchment ? Theme.accentText : Theme.textMuted
+                        }
+
+                        Txt {
+                            text: Settings.tsukiParchment ? "YoRHa Parchment" : "Tsuki Noir"
+                            font.pixelSize: Theme.fontSmall + 1
+                            color: Settings.tsukiParchment ? Theme.accentText : Theme.text
+                        }
+                    }
+                }
+
                 IconButton { icon: "close"; onClicked: Shell.active = "" }
             }
 
@@ -40,13 +89,13 @@ Overlay {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 12
+                spacing: 10
 
                 Repeater {
                     model: Theme.rices
 
-                    Thumbnail {
-                        id: card
+                    RiceTile {
+                        id: tile
                         required property var modelData
                         readonly property real ratio: width / 1600
 
@@ -57,19 +106,19 @@ Overlay {
                         caption: modelData.mood
                         onClicked: Settings.rice = modelData.key
 
-                        Backdrop { anchors.fill: parent; rice: card.modelData }
+                        Backdrop { anchors.fill: parent; rice: tile.modelData }
 
                         Rectangle {
-                            readonly property real inset: card.modelData.barFloating ? 8 * card.ratio : 0
+                            readonly property real inset: tile.modelData.barFloating ? 6 : 0
 
                             x: inset
-                            y: card.modelData.barBottom ? parent.height - height - inset : inset
+                            y: tile.modelData.barBottom ? parent.height - height - inset : inset
                             width: parent.width - inset * 2
-                            height: card.modelData.barHeight * card.ratio
-                            radius: card.modelData.pills ? height / 2 : 0
-                            color: card.modelData.background
+                            height: Math.max(9, Math.round(tile.modelData.barHeight * 0.28))
+                            radius: tile.modelData.pills ? height / 2 : 0
+                            color: tile.modelData.barSurface !== "" ? tile.modelData.barSurface : tile.modelData.background
                             border.width: 1
-                            border.color: card.modelData.frame
+                            border.color: tile.modelData.frame
                         }
 
                         Repeater {
@@ -77,23 +126,24 @@ Overlay {
 
                             Rectangle {
                                 required property int index
-                                readonly property real gap: card.modelData.gapsOut * card.ratio * 2.5
+                                readonly property real gap: tile.modelData.gapsOut * tile.ratio * 2.2
 
-                                x: parent.width * (0.14 + index * 0.37) + gap / 2
-                                y: parent.height * 0.24
-                                width: parent.width * 0.35 - gap
-                                height: parent.height * 0.5
-                                radius: card.modelData.rounding * card.ratio * 2.5
-                                color: card.modelData.surface
-                                border.width: card.modelData.borderSize > 0 ? 1 : 0
-                                border.color: index === 0 ? card.modelData.accent : card.modelData.outline
+                                x: parent.width * (0.12 + index * 0.39) + gap / 2
+                                y: tile.modelData.barBottom ? parent.height * 0.16 : parent.height * 0.28
+                                width: parent.width * 0.36 - gap
+                                height: parent.height * 0.48
+                                radius: tile.modelData.rounding * tile.ratio * 2.2
+                                color: tile.modelData.surface
+                                border.width: tile.modelData.borderWidth > 0 ? 1.5 : 0
+                                border.color: index === 0 ? tile.modelData.accent : tile.modelData.frame
 
                                 Text {
-                                    anchors { left: parent.left; top: parent.top; margins: 10 }
+                                    anchors { left: parent.left; top: parent.top; margins: 8 }
                                     text: "Aa"
-                                    color: index === 0 ? card.modelData.accent : card.modelData.text
-                                    font.family: index === 0 ? card.modelData.displayFont : card.modelData.font
-                                    font.pixelSize: 22
+                                    color: index === 0 ? tile.modelData.accentInk : tile.modelData.text
+                                    font.family: index === 0 ? tile.modelData.displayFont : tile.modelData.font
+                                    font.pixelSize: 18
+                                    font.weight: Font.DemiBold
                                 }
                             }
                         }
@@ -103,15 +153,48 @@ Overlay {
 
             RowLayout {
                 Layout.fillWidth: true
+                spacing: 8
 
                 Section { Layout.fillWidth: true; text: `Wallpaper for ${Theme.rice.name}` }
+
+                RowLayout {
+                    spacing: 4
+
+                    Repeater {
+                        model: [
+                            { key: "auto", label: "Auto FX" },
+                            { key: "contagion", label: "Contagion" },
+                            { key: "scan", label: "Diagonal Scan" }
+                        ]
+
+                        Clickable {
+                            id: modeChip
+                            required property var modelData
+
+                            implicitWidth: modeLabel.implicitWidth + 18
+                            implicitHeight: 30
+                            restColor: Theme.surfaceHigh
+                            highlighted: Settings.wallpaperTransition === modelData.key
+                            onClicked: Settings.wallpaperTransition = modelData.key
+
+                            Txt {
+                                id: modeLabel
+                                anchors.centerIn: parent
+                                text: modeChip.modelData.label
+                                font.pixelSize: Theme.fontSmall
+                                font.weight: modeChip.highlighted ? Font.DemiBold : Font.Normal
+                                color: modeChip.highlighted ? Theme.accentText : Theme.text
+                            }
+                        }
+                    }
+                }
 
                 Clickable {
                     id: accentToggle
                     enabled: Wallpapers.usingImage
                     opacity: enabled ? 1 : 0.4
-                    implicitWidth: accentChip.implicitWidth + 24
-                    implicitHeight: 32
+                    implicitWidth: accentChip.implicitWidth + 22
+                    implicitHeight: 30
                     restColor: Theme.surfaceHigh
                     highlighted: enabled && Settings.accentFromWallpaper
                     onClicked: Settings.accentFromWallpaper = !Settings.accentFromWallpaper
@@ -123,13 +206,13 @@ Overlay {
 
                         Icon {
                             name: "colorize"
-                            size: 16
+                            size: 15
                             color: accentToggle.highlighted ? Theme.accentText : Theme.textMuted
                         }
 
                         Txt {
                             text: "Accent from wallpaper"
-                            font.pixelSize: Theme.fontSmall + 1
+                            font.pixelSize: Theme.fontSmall
                             color: accentToggle.highlighted ? Theme.accentText : Theme.text
                         }
                     }
@@ -138,21 +221,19 @@ Overlay {
 
             Flickable {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(grid.implicitHeight, 2 * 132 + 12)
-                contentHeight: grid.implicitHeight
+                Layout.preferredHeight: 154
+                contentWidth: ribbonRow.implicitWidth + 76
+                contentHeight: 154
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
-                Flow {
-                    id: grid
-                    readonly property int columns: 5
-                    readonly property real tileWidth: (width - spacing * (columns - 1)) / columns
-
-                    width: parent.width
+                Row {
+                    id: ribbonRow
+                    x: 38
+                    y: 10
                     spacing: 12
 
-                    Thumbnail {
-                        width: grid.tileWidth
+                    RibbonCard {
                         selected: !Wallpapers.usingImage
                         label: "Drawn"
                         onClicked: Settings.setWallpaper("")
@@ -163,29 +244,27 @@ Overlay {
                     Repeater {
                         model: Wallpapers.files
 
-                        Thumbnail {
-                            id: thumbnail
+                        RibbonCard {
+                            id: wallpaperCard
                             required property string filePath
                             required property string fileName
 
-                            width: grid.tileWidth
                             selected: Wallpapers.path === filePath
                             label: fileName
                             onClicked: Settings.setWallpaper(filePath)
 
                             Image {
                                 anchors.fill: parent
-                                source: `file://${thumbnail.filePath}`
-                                sourceSize.width: 320
-                                sourceSize.height: 200
+                                source: `file://${wallpaperCard.filePath}`
+                                sourceSize.width: 380
+                                sourceSize.height: 240
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                             }
                         }
                     }
 
-                    Thumbnail {
-                        width: grid.tileWidth
+                    RibbonCard {
                         label: "Add your own"
                         onClicked: Quickshell.execDetached(["sh", "-c", `mkdir -p "$1" && exec uwsm app -- xdg-open "$1"`, "sh", Wallpapers.directory])
 
@@ -207,24 +286,22 @@ Overlay {
         color: Theme.textMuted
     }
 
-    component Thumbnail: Clickable {
+    component RiceTile: Clickable {
         id: tile
         property bool selected: false
         property string label
         property string caption
         default property alias preview: frame.data
-        readonly property int footer: caption === "" ? 22 : 44
 
-        implicitHeight: 120
         radius: Theme.radius
 
         ClippingRectangle {
             id: frame
-            anchors { fill: parent; bottomMargin: tile.footer }
+            anchors { fill: parent; bottomMargin: 44 }
             radius: Theme.radius
             color: "transparent"
-            border.width: tile.selected ? 3 : 0
-            border.color: Theme.accent
+            border.width: tile.selected ? 3 : 1
+            border.color: tile.selected ? Theme.accent : Theme.outline
         }
 
         Column {
@@ -235,17 +312,89 @@ Overlay {
                 horizontalAlignment: Text.AlignHCenter
                 text: tile.label
                 color: tile.selected ? Theme.text : Theme.textMuted
-                font.pixelSize: tile.caption === "" ? Theme.fontSmall : Theme.fontBody
-                font.weight: tile.caption === "" ? Font.Normal : Font.DemiBold
+                font.pixelSize: Theme.fontBody
+                font.weight: Font.DemiBold
             }
 
             Txt {
                 width: parent.width
-                visible: tile.caption !== ""
                 horizontalAlignment: Text.AlignHCenter
                 text: tile.caption
                 color: Theme.textFaint
-                font.pixelSize: Theme.fontSmall
+                font.pixelSize: Theme.fontSmall - 1
+            }
+        }
+    }
+
+    component RibbonCard: MouseArea {
+        id: card
+        property bool selected: false
+        property string label
+        default property alias art: contentHolder.data
+
+        readonly property real skewFactor: Math.tan((Theme.rice.ribbonSkew ?? -14) * Math.PI / 180)
+
+        width: selected ? 216 : containsMouse ? 148 : 96
+        height: 130
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+
+        Behavior on width { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
+
+        ClippingRectangle {
+            anchors.fill: parent
+            radius: Math.min(12, Theme.radius)
+            color: Theme.surfaceHigh
+            border.width: card.selected ? 3 : 1.5
+            border.color: card.selected ? Theme.accent : Theme.frame
+
+            transform: Matrix4x4 {
+                matrix: Qt.matrix4x4(
+                    1, card.skewFactor, 0, 0,
+                    0, 1, 0, 0,
+                    0, 0, 1, 0,
+                    0, 0, 0, 1
+                )
+            }
+
+            Item {
+                id: contentHolder
+                anchors { fill: parent; leftMargin: -28; rightMargin: -28 }
+
+                transform: Matrix4x4 {
+                    matrix: Qt.matrix4x4(
+                        1, -card.skewFactor, 0, 0,
+                        0, 1, 0, 0,
+                        0, 0, 1, 0,
+                        0, 0, 0, 1
+                    )
+                }
+            }
+
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: 30
+                opacity: card.selected || card.containsMouse ? 1 : 0
+                color: Qt.alpha("#000000", 0.58)
+                Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+
+                Txt {
+                    anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                    verticalAlignment: Text.AlignVCenter
+                    text: card.label
+                    color: "#ffffff"
+                    font.pixelSize: Theme.fontSmall
+                    font.weight: Font.DemiBold
+
+                    transform: Matrix4x4 {
+                        matrix: Qt.matrix4x4(
+                            1, -card.skewFactor, 0, 0,
+                            0, 1, 0, 0,
+                            0, 0, 1, 0,
+                            0, 0, 0, 1
+                        )
+                    }
+                }
             }
         }
     }

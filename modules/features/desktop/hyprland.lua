@@ -132,7 +132,7 @@ hl.window_rule({
 })
 
 hl.layer_rule({ name = "blur bar", match = { namespace = "^phos-bar$" }, blur = true, blur_popups = true, ignore_alpha = 0.3 })
-hl.layer_rule({ name = "frost surfaces", match = { namespace = "^phos-(launcher|style|session|clipboard|polkit|settings|calendar|media|shortcuts)$" }, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ name = "frost surfaces", match = { namespace = "^phos-(launcher|bento|style|session|clipboard|polkit|settings|calendar|media|shortcuts)$" }, blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ name = "frost notifications", match = { namespace = "^phos-(notifications|osd)$" }, blur = true, ignore_alpha = 0.5 })
 
 local function run(command) return hl.dsp.exec_cmd(command) end
@@ -150,6 +150,7 @@ hl.bind("SUPER + C", app("code.desktop"), { desc = "Apps: VS Code" })
 
 hl.bind("SUPER + SPACE", panel("launcher"), { desc = "Shell: Launcher" })
 hl.bind("SUPER + R", panel("launcher"), { desc = "Shell: Launcher" })
+hl.bind("SUPER + D", panel("bento"), { desc = "Shell: Bento hub" })
 hl.bind("SUPER + V", panel("clipboard"), { desc = "Shell: Clipboard history" })
 hl.bind("SUPER + T", panel("style"), { desc = "Shell: Rices and wallpapers" })
 hl.bind("SUPER + SHIFT + T", run("qs -c phos ipc call rice next"), { desc = "Shell: Next rice" })

@@ -117,7 +117,7 @@ Overlay {
                                 visible: row.modelData.icon !== undefined
                                 name: row.modelData.icon ?? ""
                                 size: 26
-                                color: Theme.accent
+                                color: Theme.accentInk
                             }
                         }
 

@@ -10,6 +10,7 @@ Singleton {
     readonly property string directory: `${Quickshell.env("HOME")}/Pictures/Wallpapers`
     readonly property string path: Settings.wallpapers[Settings.rice] ?? ""
     readonly property bool usingImage: path !== ""
+    readonly property bool animatedImage: /\.(gif|webp)$/i.test(path)
     readonly property url source: usingImage ? `file://${path}` : ""
     readonly property alias files: folder
 
@@ -30,7 +31,7 @@ Singleton {
     FolderListModel {
         id: folder
         folder: `file://${root.directory}`
-        nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]
+        nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.gif"]
         showDirs: false
         sortField: FolderListModel.Name
     }

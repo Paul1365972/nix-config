@@ -15,6 +15,8 @@ PanelWindow {
     id: root
 
     readonly property bool uncovered: (Hyprland.monitorFor(screen)?.activeWorkspace?.toplevels.values.length ?? 0) === 0
+    readonly property bool allowMotion: uncovered && !UPower.onBattery && !Shell.powerSaving
+    readonly property bool isHiganArt: !Wallpapers.usingImage || Wallpapers.path.endsWith("/higan.jpg")
 
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
@@ -22,85 +24,92 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "phos-wallpaper"
 
-    Image {
-        id: picture
+    WallpaperLayer {
+        id: wallpaper
         anchors.fill: parent
-        source: Wallpapers.source
-        sourceSize.width: root.screen.width * root.screen.devicePixelRatio
-        sourceSize.height: root.screen.height * root.screen.devicePixelRatio
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        opacity: status === Image.Ready ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.durationSlow } }
+        screen: root.screen
+        animated: root.allowMotion
     }
 
     Backdrop {
         anchors.fill: parent
-        pictured: picture.opacity === 1
-        animated: root.uncovered && !UPower.onBattery && !Shell.powerSaving
+        pictured: Wallpapers.usingImage
+        allowOverlayEffects: root.isHiganArt
+        animated: root.allowMotion
     }
 
-    ColumnLayout {
-        anchors { left: parent.left; bottom: parent.bottom; leftMargin: 72; bottomMargin: 80 }
-        visible: Theme.rice.desktopClock
-        spacing: 4
+    SekaiClock {
+        anchors { right: parent.right; top: parent.top; rightMargin: 56; topMargin: 76 }
+        visible: Theme.rice.desktopClock && Theme.rice.clockStyle === "flip"
+    }
 
-        Txt {
-            text: Qt.formatDateTime(Shell.now, "HH:mm")
-            font.family: Theme.displayFamily
-            font.pixelSize: Theme.fontDisplay
-            font.weight: Theme.rice.displayWeight
-            color: "#ffffff"
-            style: Text.Raised
-            styleColor: Qt.alpha("#000000", 0.45)
-        }
+    Card {
+        anchors { left: parent.left; bottom: parent.bottom; leftMargin: 56; bottomMargin: Theme.rice.barBottom ? 76 : 56 }
+        visible: Theme.rice.desktopClock && Theme.rice.clockStyle !== "flip"
+        width: clockColumn.implicitWidth + 44
+        height: clockColumn.implicitHeight + 36
 
-        Txt {
-            text: Shell.now.toLocaleDateString(Qt.locale(), "dddd, d. MMMM")
-            font.pixelSize: Theme.fontTitle + 6
-            color: Qt.alpha("#ffffff", 0.9)
-            style: Text.Raised
-            styleColor: Qt.alpha("#000000", 0.45)
-        }
+        ColumnLayout {
+            id: clockColumn
+            anchors { left: parent.left; top: parent.top; leftMargin: 22; topMargin: 18 }
+            spacing: 4
 
-        RowLayout {
-            Layout.topMargin: 14
-            spacing: 12
-
-            Pill {
-                visible: Weather.ready
-                Icon { name: Weather.icon; size: 22; color: Theme.accent }
-                Txt { text: `${Math.round(Weather.temperature)}°  ${Weather.condition}` }
+            Txt {
+                text: Qt.formatDateTime(Shell.now, "HH:mm")
+                font.family: Theme.displayFamily
+                font.pixelSize: Theme.fontDisplay * 0.88
+                font.weight: Theme.rice.displayWeight
+                color: Theme.text
             }
 
-            Pill {
-                visible: Media.active
+            Txt {
+                text: Theme.rice.clockStyle === "tactical"
+                    ? `[ PHOS · ${Qt.formatDateTime(Shell.now, "yyyy.MM.dd")} ]`
+                    : Shell.now.toLocaleDateString(Qt.locale(), "dddd, d. MMMM")
+                font.pixelSize: Theme.rice.clockStyle === "tactical" ? Theme.fontBody : Theme.fontTitle + 2
+                color: Theme.textMuted
+            }
 
-                ClippingRectangle {
-                    Layout.preferredWidth: 26
-                    Layout.preferredHeight: 26
-                    radius: Theme.radiusSmall
-                    color: Theme.surfaceHigh
+            RowLayout {
+                Layout.topMargin: 10
+                spacing: 10
+                visible: Weather.ready || Media.active
 
-                    Image {
-                        anchors.fill: parent
-                        source: Media.player?.trackArtUrl ?? ""
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
+                Pill {
+                    visible: Weather.ready
+                    Icon { name: Weather.icon; size: 20; color: Theme.accentInk }
+                    Txt { text: `${Math.round(Weather.temperature)}°  ${Weather.condition}` }
+                }
+
+                Pill {
+                    visible: Media.active
+
+                    ClippingRectangle {
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
+                        radius: Theme.radiusSmall
+                        color: Theme.surfaceHigh
+
+                        Image {
+                            anchors.fill: parent
+                            source: Media.player?.trackArtUrl ?? ""
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                        }
                     }
-                }
 
-                Txt {
-                    Layout.maximumWidth: 280
-                    text: [Media.player?.trackTitle, Media.player?.trackArtist].filter(Boolean).join("  ·  ")
-                }
+                    Txt {
+                        Layout.maximumWidth: 240
+                        text: [Media.player?.trackTitle, Media.player?.trackArtist].filter(Boolean).join("  ·  ")
+                    }
 
-                IconButton {
-                    implicitWidth: 28
-                    implicitHeight: 28
-                    icon: Media.player?.isPlaying ? "pause" : "play_arrow"
-                    filled: true
-                    onClicked: Media.player?.togglePlaying()
+                    IconButton {
+                        implicitWidth: 26
+                        implicitHeight: 26
+                        icon: Media.player?.isPlaying ? "pause" : "play_arrow"
+                        filled: true
+                        onClicked: Media.player?.togglePlaying()
+                    }
                 }
             }
         }
@@ -109,17 +118,17 @@ PanelWindow {
     component Pill: Box {
         default property alias content: row.data
 
-        implicitWidth: row.implicitWidth + 28
-        implicitHeight: 44
+        implicitWidth: row.implicitWidth + 24
+        implicitHeight: 38
         radius: Theme.radiusFull
-        color: Theme.panel
-        border.width: 1
-        border.color: Theme.frame
+        color: Theme.surfaceHigh
+        border.width: Theme.borderWidth
+        border.color: Theme.outline
 
         RowLayout {
             id: row
             anchors.centerIn: parent
-            spacing: 10
+            spacing: 8
         }
     }
 }
