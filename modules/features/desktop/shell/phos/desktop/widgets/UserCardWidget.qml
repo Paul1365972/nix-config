@@ -4,6 +4,7 @@ import Quickshell
 import qs.theme
 import qs.services
 import qs.components
+import ".."
 
 WidgetCard {
     id: root
@@ -16,6 +17,9 @@ WidgetCard {
 
     implicitWidth: 320
     implicitHeight: column.implicitHeight + 24
+
+    Component.onCompleted: SystemMetrics.readers++
+    Component.onDestruction: SystemMetrics.readers--
 
     ColumnLayout {
         id: column

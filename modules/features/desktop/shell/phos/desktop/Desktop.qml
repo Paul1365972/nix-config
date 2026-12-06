@@ -11,7 +11,6 @@ PanelWindow {
 
     readonly property bool uncovered: (Hyprland.monitorFor(screen)?.activeWorkspace?.toplevels.values.length ?? 0) === 0
     readonly property bool allowMotion: uncovered && !UPower.onBattery && !Shell.powerSaving
-    readonly property bool metricsNeeded: DesktopLayout.rectFor(Theme.rice.key, "user").visible && Settings.showWidgets
 
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
@@ -19,12 +18,6 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "phos-wallpaper"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-
-    onMetricsNeededChanged: SystemMetrics.active = metricsNeeded
-    Component.onCompleted: {
-        if (metricsNeeded)
-            SystemMetrics.active = true;
-    }
 
     MouseArea {
         anchors.fill: parent

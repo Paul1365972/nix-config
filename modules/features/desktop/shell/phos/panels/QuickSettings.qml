@@ -60,7 +60,7 @@ Popout {
             }
         }
 
-        IconButton { icon: "palette"; onClicked: Shell.toggle("style", root.screen) }
+        IconButton { icon: "palette"; onClicked: Shell.openEdit(root.screen, "style") }
         IconButton {
             icon: "lock"
             onClicked: {

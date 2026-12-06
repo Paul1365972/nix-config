@@ -6,12 +6,11 @@ import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import qs.theme
 import qs.components
+import ".."
 
-Item {
+BarModule {
     id: root
 
-    required property var barWindow
-    property bool interactive: true
     property int maxIcons: 6
     property bool expanded: false
 
@@ -20,29 +19,9 @@ Item {
     readonly property int shownCount: expanded ? total : Math.min(total, maxIcons)
     readonly property bool hasOverflow: total > maxIcons
 
-    visible: total > 0
-    implicitWidth: visible ? row.implicitWidth + (Theme.rice.barShell === "pills" ? 12 : 0) : 0
-    implicitHeight: Theme.rice.barShell === "pills" ? Theme.barHeight : 26
-
-    Box {
-        visible: Theme.rice.barShell === "pills" && root.visible
-        anchors.fill: parent
-        radius: Theme.radiusFull
-        color: Theme.barSurface
-        border.width: Theme.borderWidth
-        border.color: Theme.barFrame
-
-        Rectangle {
-            visible: Theme.hardShadow > 0
-            x: 0
-            y: Theme.hardShadow
-            width: parent.width
-            height: parent.height
-            radius: parent.radius
-            color: Theme.shadowColor
-            z: -1
-        }
-    }
+    shown: total > 0
+    clickable: false
+    implicitWidth: row.implicitWidth + (pillFrame ? 12 : 0)
 
     Row {
         id: row
@@ -67,9 +46,9 @@ Item {
                         return;
                     if (mouse.button === Qt.LeftButton && !trayItem.onlyMenu) {
                         trayItem.activate();
-                    } else if (trayItem.hasMenu && root.barWindow) {
-                        const pos = root.barWindow.contentItem.mapFromItem(entry, 0, Theme.barBottom ? -6 : entry.height + 6);
-                        trayItem.display(root.barWindow, pos.x, pos.y);
+                    } else if (trayItem.hasMenu) {
+                        const pos = root.slot.barWindow.contentItem.mapFromItem(entry, 0, Theme.barBottom ? -6 : entry.height + 6);
+                        trayItem.display(root.slot.barWindow, pos.x, pos.y);
                     }
                 }
                 onWheel: wheel => trayItem?.scroll(wheel.angleDelta.y, false)

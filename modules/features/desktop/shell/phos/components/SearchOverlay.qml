@@ -47,7 +47,7 @@ Overlay {
             property: "reveal"
             from: 0
             to: 1
-            duration: Theme.rice.motion === "snap" ? 120 : 190
+            duration: Theme.look.motion === "snap" ? 120 : 190
             easing.type: Easing.OutCubic
         }
 

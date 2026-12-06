@@ -8,16 +8,15 @@ import ".."
 BarModule {
     id: root
 
-    panelName: "calendar"
-    chipFill: Theme.rice.comicChips ? Theme.bannerSecondary : "transparent"
-    chipBorder: Theme.rice.comicChips
+    chipFill: Theme.look.comicChips ? Theme.bannerSecondary : "transparent"
+    chipBorder: Theme.look.comicChips
 
     readonly property string dateStr: Shell.now.toLocaleDateString(Qt.locale(), "ddd d. MMM")
     readonly property string timeStr: Qt.formatDateTime(Shell.now, "HH:mm")
     readonly property real fixedDateW: Math.ceil(dateMetrics.advanceWidth)
     readonly property real fixedTimeW: Math.ceil(timeMetrics.advanceWidth)
-    readonly property color dateColor: highlighted ? Theme.accentText : (Theme.rice.comicChips ? Theme.frame : Theme.barMuted)
-    readonly property color timeColor: highlighted ? Theme.accentText : (Theme.rice.comicChips ? Theme.frame : Theme.barText)
+    readonly property color dateColor: highlighted ? Theme.accentText : (Theme.look.comicChips ? Theme.bannerInk : Theme.barMuted)
+    readonly property color timeColor: highlighted ? Theme.accentText : (Theme.look.comicChips ? Theme.bannerInk : Theme.barText)
 
     implicitWidth: fixedDateW + fixedTimeW + 28
 

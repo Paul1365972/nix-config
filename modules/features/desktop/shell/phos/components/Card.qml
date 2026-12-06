@@ -11,7 +11,7 @@ Box {
 
     Rectangle {
         visible: Theme.hardShadow > 0
-        x: Theme.rice.key === "sekaipop" ? 0 : Theme.hardShadow
+        x: Theme.look.key === "sekaipop" ? 0 : Theme.hardShadow
         y: Theme.hardShadow
         width: parent.width
         height: parent.height

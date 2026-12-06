@@ -13,7 +13,7 @@ Item {
     readonly property string activeMode: {
         if (Settings.wallpaperTransition === "contagion" || Settings.wallpaperTransition === "scan")
             return Settings.wallpaperTransition;
-        return Theme.rice.transitionDefault ?? "scan";
+        return Theme.look.transitionDefault ?? "scan";
     }
 
     property url displayedSource: Wallpapers.source

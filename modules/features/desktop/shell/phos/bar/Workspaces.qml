@@ -10,8 +10,9 @@ Item {
     id: root
 
     required property ShellScreen screen
+    property bool interactive: true
 
-    readonly property bool numbered: Theme.rice.numberedWorkspaces
+    readonly property bool numbered: Theme.look.numberedWorkspaces
     readonly property int activeId: Hyprland.monitorFor(screen)?.activeWorkspace?.id ?? 1
     readonly property var occupied: Hyprland.workspaces.values
         .filter(workspace => workspace.id > 0 && workspace.toplevels.values.length > 0)
@@ -32,13 +33,13 @@ Item {
         height: root.numbered ? 20 : 10
         radius: Theme.radiusFull
         color: Theme.accent
-        border.width: Theme.rice.comicChips ? 1.5 : 0
+        border.width: Theme.look.comicChips ? 1.5 : 0
         border.color: Theme.frame
 
         Behavior on x {
             NumberAnimation {
                 duration: Theme.duration
-                easing.type: Theme.rice.motion === "spring" ? Easing.OutBack : Easing.OutCubic
+                easing.type: Theme.look.motion === "spring" ? Easing.OutBack : Easing.OutCubic
                 easing.overshoot: 1.2
             }
         }
@@ -62,6 +63,7 @@ Item {
 
                 width: root.slotWidth
                 height: 22
+                enabled: root.interactive
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Hyprland.dispatch(`hl.dsp.focus({ workspace = ${workspaceId} })`)
 
@@ -89,6 +91,7 @@ Item {
     }
 
     WheelHandler {
+        enabled: root.interactive
         onWheel: event => Hyprland.dispatch(`hl.dsp.focus({ workspace = "${event.angleDelta.y > 0 ? "e-1" : "e+1"}" })`)
     }
 }

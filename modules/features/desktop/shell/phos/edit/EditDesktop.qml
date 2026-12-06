@@ -19,7 +19,6 @@ Overlay {
         ? Math.max(0.4, Math.min(0.76, (area.height - topGap - shelf.height - 36) / area.height))
         : 0.76
     readonly property real liveScale: 1 - (1 - cardScale) * reveal
-    readonly property int barShadowPad: Theme.barFloating && Theme.hardShadow > 0 ? Theme.hardShadow : 0
 
     name: "edit"
     color: Qt.darker(Theme.background, Theme.light ? 1.1 : 1.5)
@@ -84,7 +83,7 @@ Overlay {
 
             Rectangle {
                 visible: Theme.hardShadow > 0
-                x: Theme.rice.key === "sekaipop" ? 0 : Theme.hardShadow * 3
+                x: Theme.look.key === "sekaipop" ? 0 : Theme.hardShadow * 3
                 y: Theme.hardShadow * 3
                 width: parent.width
                 height: parent.height
@@ -104,12 +103,11 @@ Overlay {
                     screen: root.screen
                     editMode: true
                     animated: false
-                    sceneScale: root.cardScale
                 }
 
                 BarContent {
                     anchors { left: parent.left; right: parent.right }
-                    y: Theme.barBottom ? parent.height - height - Theme.barInset - root.barShadowPad : Theme.barInset
+                    y: Theme.barBottom ? parent.height - height - Theme.barInset - Theme.barShadow : Theme.barInset
                     height: Theme.barHeight
                     screen: root.screen
                     barWindow: root
@@ -117,8 +115,8 @@ Overlay {
                 }
 
                 DockContent {
-                    visible: Boolean(Theme.rice.dock)
-                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
+                    visible: Look.dock
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 + Theme.dockLift }
                     screen: root.screen
                     preview: true
                 }
@@ -144,6 +142,8 @@ Overlay {
             anchors.horizontalCenter: parent.horizontalCenter
             y: area.height - (height + 18) * root.reveal
             width: Math.min(area.width - 48, 1240)
+            sceneWidth: area.width
+            sceneHeight: area.height
             opacity: root.reveal
         }
     }

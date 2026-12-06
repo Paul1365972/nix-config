@@ -9,7 +9,7 @@ BarModule {
 
     readonly property int wsId: Hyprland.monitorFor(screen)?.activeWorkspace?.id ?? 1
 
-    interactive: false
+    clickable: false
     implicitWidth: Math.ceil(metrics.advanceWidth) + 20
 
     TextMetrics {

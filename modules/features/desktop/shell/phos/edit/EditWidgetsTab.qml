@@ -4,17 +4,16 @@ import QtQuick
 import qs.theme
 import qs.services
 import qs.components
+import "../desktop/Widgets.js" as Widgets
 
 ListView {
     id: root
-
-    readonly property string riceKey: Theme.rice.key
 
     orientation: ListView.Horizontal
     spacing: 10
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    model: DesktopLayout.widgetCatalog
+    model: Widgets.list
 
     WheelHandler {
         onWheel: event => {
@@ -27,9 +26,9 @@ ListView {
         id: tile
 
         required property var modelData
-        readonly property var placement: DesktopLayout.rectFor(root.riceKey, modelData.id)
-        readonly property bool shown: Boolean(placement.visible)
-        readonly property bool locked: Boolean(placement.locked)
+        readonly property var placement: Look.widgets[modelData.id]
+        readonly property bool shown: placement.visible
+        readonly property bool locked: placement.locked
         readonly property bool selected: shown && Edit.selectedWidget === modelData.id
 
         width: 178
@@ -38,9 +37,8 @@ ListView {
         restColor: Theme.surfaceHigh
         showBorder: Theme.borderWidth > 1
         onClicked: {
-            const next = !shown;
-            DesktopLayout.setWidgetVisible(root.riceKey, modelData.id, next);
-            Edit.selectedWidget = next ? modelData.id : "";
+            Look.setWidgetVisible(modelData.id, !shown);
+            Edit.selectedWidget = shown ? "" : modelData.id;
         }
 
         Rectangle {
@@ -117,7 +115,7 @@ ListView {
             filled: tile.locked
             restColor: tile.locked ? Theme.warning : "transparent"
             iconColor: tile.locked ? "#191919" : Theme.textFaint
-            onClicked: DesktopLayout.setWidgetLocked(root.riceKey, tile.modelData.id, !tile.locked)
+            onClicked: Look.setWidgetLocked(tile.modelData.id, !tile.locked)
         }
     }
 }

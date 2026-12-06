@@ -20,7 +20,7 @@ Item {
         { icon: "folder", tip: "Files", command: ["uwsm", "app", "--", "org.gnome.Nautilus.desktop"] },
         { icon: "content_paste", tip: "Clipboard", panel: "clipboard" },
         { icon: "palette", tip: "Wallpapers", panel: "wallpapers" },
-        { icon: "tune", tip: "Edit Desktop", edit: "widgets" },
+        { icon: "tune", tip: "Edit Desktop", edit: "presets" },
         { icon: "terminal", tip: "Terminal", command: ["uwsm", "app", "--", "kitty"] },
         { icon: "public", tip: "Browser", command: ["uwsm", "app", "--", "google-chrome-stable"] }
     ]
@@ -34,7 +34,7 @@ Item {
         y: Theme.hardShadow
         width: pill.width
         height: pill.height
-        radius: 999
+        radius: Theme.radiusFull
         color: Theme.shadowColor
     }
 
@@ -42,7 +42,7 @@ Item {
         id: pill
         implicitWidth: row.implicitWidth + 24
         implicitHeight: 50
-        radius: 999
+        radius: Theme.radiusFull
         color: Theme.barSurface
         border.width: Theme.borderWidth
         border.color: Theme.barFrame
@@ -62,7 +62,7 @@ Item {
 
                     implicitWidth: 36
                     implicitHeight: 36
-                    radius: 999
+                    radius: Theme.radiusFull
                     highlighted: isOpen
                     restColor: Qt.alpha("#ffffff", 0.08)
                     enabled: !root.preview
@@ -98,7 +98,7 @@ Item {
                 visible: Media.active
                 implicitWidth: mediaRow.implicitWidth + 14
                 implicitHeight: 36
-                radius: 999
+                radius: Theme.radiusFull
                 restColor: Qt.alpha("#ffffff", 0.1)
                 highlighted: Shell.isOpen("media", root.screen)
                 enabled: !root.preview

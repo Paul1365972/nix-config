@@ -13,17 +13,27 @@ Item {
     property var registerAnchor: null
     property bool preview: false
 
-    readonly property string shellKind: Theme.rice.barShell ?? "islands"
-    readonly property bool isConsole: shellKind === "console"
-    readonly property bool isFlat: shellKind === "flat"
-    readonly property bool isPills: shellKind === "pills"
-    readonly property bool isIslands: shellKind === "islands"
-    readonly property var zones: Theme.rice.zones ?? ({ start: [], before: [], center: [], after: [], end: [] })
+    readonly property bool isConsole: Theme.barShell === "console"
+    readonly property bool isFlat: Theme.barShell === "flat"
+    readonly property bool isIslands: Theme.barShell === "islands"
+    readonly property var zones: Theme.look.bar.zones
 
     readonly property real consoleWidth: Math.round(Math.max(760, Math.min(980, width * 0.62)))
     readonly property real stageX: isConsole ? Math.round((width - consoleWidth) / 2) : (Theme.barFloating ? 8 : 0)
     readonly property real stageW: isConsole ? consoleWidth : (width - (Theme.barFloating ? 16 : 0))
-    readonly property real padX: isConsole ? 12 : (isFlat ? 10 : 0)
+    readonly property real edgePad: isIslands || isFlat ? 10 : isConsole ? 12 : 0
+    readonly property real zoneGap: isIslands ? 28 : 10
+
+    readonly property real elasticCap: isConsole ? 150 : stageW * 0.22
+    readonly property real rigidWidth: startZone.rigidWidth + beforeZone.rigidWidth + centerZone.rigidWidth + afterZone.rigidWidth + endZone.rigidWidth
+    readonly property int elasticCount: startZone.elasticCount + beforeZone.elasticCount + centerZone.elasticCount + afterZone.elasticCount + endZone.elasticCount
+    readonly property real centerElastic: Math.max(0, Math.min(elasticCap, (stageW - edgePad * 2 - zoneGap * 4 - rigidWidth) / Math.max(1, elasticCount)))
+    readonly property real centerReach: centerZone.rigidWidth + centerZone.elasticCount * centerElastic
+
+    function sideElastic(edge: BarZone, inner: BarZone): real {
+        const room = (stageW - centerReach) / 2 - edgePad - zoneGap * 2 - edge.rigidWidth - inner.rigidWidth;
+        return Math.max(0, room / Math.max(1, edge.elasticCount + inner.elasticCount));
+    }
 
     implicitHeight: Theme.barHeight
 
@@ -44,7 +54,6 @@ Item {
     Item {
         id: stage
         x: root.stageX
-        y: 0
         width: root.stageW
         height: root.height
 
@@ -69,99 +78,61 @@ Item {
             }
         }
 
-        IslandWrap {
-            visible: root.isIslands
-            targetItem: startZone
-        }
+        Island { zone: startZone }
+        Island { zone: beforeZone }
+        Island { zone: centerZone }
+        Island { zone: afterZone }
+        Island { zone: endZone }
 
-        IslandWrap {
-            visible: root.isIslands
-            targetItem: centerZone
-        }
-
-        IslandWrap {
-            visible: root.isIslands
-            targetItem: endZone
-        }
-
-        BarZone {
+        Zone {
             id: centerZone
             anchors.centerIn: parent
-            screen: root.screen
-            barWindow: root.barWindow
             moduleIds: root.zones.center
-            registerAnchor: root.registerAnchor
-            preview: root.preview
+            elasticWidth: root.centerElastic
         }
 
-        BarZone {
+        Zone {
             id: beforeZone
-            anchors {
-                right: centerZone.left
-                rightMargin: root.isIslands ? 18 : 10
-                verticalCenter: parent.verticalCenter
-            }
-            screen: root.screen
-            barWindow: root.barWindow
+            anchors { right: centerZone.left; rightMargin: root.zoneGap; verticalCenter: parent.verticalCenter }
             moduleIds: root.zones.before
-            registerAnchor: root.registerAnchor
-            preview: root.preview
-            maxVolatileWidth: Math.max(80, (stage.width - centerZone.width) / 2 - startZone.width - 28)
+            elasticWidth: root.sideElastic(startZone, beforeZone)
         }
 
-        BarZone {
+        Zone {
             id: afterZone
-            anchors {
-                left: centerZone.right
-                leftMargin: root.isIslands ? 18 : 10
-                verticalCenter: parent.verticalCenter
-            }
-            screen: root.screen
-            barWindow: root.barWindow
+            anchors { left: centerZone.right; leftMargin: root.zoneGap; verticalCenter: parent.verticalCenter }
             moduleIds: root.zones.after
-            registerAnchor: root.registerAnchor
-            preview: root.preview
-            maxVolatileWidth: Math.max(80, (stage.width - centerZone.width) / 2 - endZone.width - 28)
+            elasticWidth: root.sideElastic(endZone, afterZone)
         }
 
-        BarZone {
+        Zone {
             id: startZone
-            anchors {
-                left: parent.left
-                leftMargin: root.isIslands ? 10 : root.padX
-                verticalCenter: parent.verticalCenter
-            }
-            screen: root.screen
-            barWindow: root.barWindow
+            anchors { left: parent.left; leftMargin: root.edgePad; verticalCenter: parent.verticalCenter }
             moduleIds: root.zones.start
-            registerAnchor: root.registerAnchor
-            preview: root.preview
-            maxVolatileWidth: Math.max(0, Math.min(root.isConsole ? 150 : stage.width * 0.22, beforeZone.x - x - rigidWidth - 12))
+            elasticWidth: Math.min(root.elasticCap, root.sideElastic(startZone, beforeZone))
         }
 
-        BarZone {
+        Zone {
             id: endZone
-            anchors {
-                right: parent.right
-                rightMargin: root.isIslands ? 10 : root.padX
-                verticalCenter: parent.verticalCenter
-            }
-            screen: root.screen
-            barWindow: root.barWindow
+            anchors { right: parent.right; rightMargin: root.edgePad; verticalCenter: parent.verticalCenter }
             moduleIds: root.zones.end
-            registerAnchor: root.registerAnchor
-            preview: root.preview
-            reverse: true
-            maxVolatileWidth: Math.max(0, Math.min(root.isConsole ? 140 : 180, stage.width - (root.isIslands ? 10 : root.padX) - afterZone.x - afterZone.width - rigidWidth - 12))
+            elasticWidth: Math.min(root.elasticCap, root.sideElastic(endZone, afterZone))
         }
     }
 
-    component IslandWrap: Item {
-        required property Item targetItem
+    component Zone: BarZone {
+        screen: root.screen
+        barWindow: root.barWindow
+        registerAnchor: root.registerAnchor
+        preview: root.preview
+    }
 
-        x: targetItem.x - 10
-        y: 0
-        width: targetItem.width + 20
+    component Island: Item {
+        required property BarZone zone
+
+        visible: root.isIslands && zone.width > 0
+        x: zone.x - 10
+        width: zone.width + 20
         height: root.height
 
         Rectangle {

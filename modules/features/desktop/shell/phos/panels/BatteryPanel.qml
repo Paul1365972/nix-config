@@ -15,7 +15,7 @@ Popout {
     readonly property int shownPercent: scrubbing ? scrubTarget : Power.percent
     readonly property int shownTier: Power.tierFor(shownPercent, Power.plugged)
     readonly property var tierColors: [Theme.accent, Theme.accent, Theme.accent, Theme.secondary, Theme.warning, Theme.error]
-    readonly property real shear: Math.tan(Theme.rice.ribbonSkew * Math.PI / 180)
+    readonly property real shear: Math.tan(Theme.look.ribbonSkew * Math.PI / 180)
     readonly property var modes: [
         { key: "saver", label: "Saver", icon: "energy_savings_leaf" },
         { key: "balanced", label: "Balanced", icon: "balance" },

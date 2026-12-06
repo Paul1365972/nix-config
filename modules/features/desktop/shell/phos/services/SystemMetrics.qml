@@ -7,7 +7,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    property bool active: false
+    property int readers: 0
     property int cpuPercent: 0
     property int memoryPercent: 0
     property int temperatureCelsius: 0
@@ -17,12 +17,10 @@ Singleton {
     property double previousIdle: 0
     property double previousTotal: 0
 
-    readonly property bool shouldPoll: active || Settings.rice === "sekaipop" || Settings.rice === "tsuki"
-
     Timer {
         interval: 2500
         repeat: true
-        running: root.shouldPoll && !Shell.powerSaving
+        running: root.readers > 0 && !Shell.powerSaving
         triggeredOnStart: true
         onTriggered: {
             if (!reader.running)

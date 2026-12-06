@@ -7,43 +7,29 @@ import qs.components
 Clickable {
     id: root
 
-    required property ShellScreen screen
-    property string moduleId: ""
-    property string panelName: ""
-    property var registerAnchor: null
-    property bool interactive: true
-    property bool pillFrame: Theme.rice.barShell === "pills"
+    required property BarSlot slot
+    property bool shown: true
+    property bool clickable: true
     property color chipFill: "transparent"
     property bool chipBorder: false
-    property real padX: 8
 
+    readonly property ShellScreen screen: slot.screen
+    readonly property string panelName: slot.module.panel ?? ""
+    readonly property bool interactive: !slot.preview
+    readonly property bool pillFrame: Theme.barShell === "pills"
     readonly property bool panelOpen: panelName !== "" && Shell.isOpen(panelName, screen)
 
-    implicitHeight: pillFrame ? Theme.barHeight : (Theme.rice.comicChips ? 28 : 26)
-    radius: pillFrame ? Theme.radiusFull : (Theme.rice.comicChips ? Theme.radiusSmall : Theme.radiusFull)
+    implicitHeight: pillFrame ? Theme.barHeight : (Theme.look.comicChips ? 28 : 26)
+    radius: pillFrame || !Theme.look.comicChips ? Theme.radiusFull : Theme.radiusSmall
     restColor: pillFrame ? Theme.barSurface : chipFill
     showBorder: pillFrame || chipBorder
     tactileShadow: pillFrame && Theme.hardShadow > 0
     highlighted: panelOpen
-    highlightColor: Theme.accent
-    enabled: interactive
-    hoverEnabled: interactive
+    enabled: clickable && interactive
+    hoverEnabled: enabled
 
-    onClicked: {
-        if (panelName !== "" && interactive) {
-            if (registerAnchor)
-                registerAnchor(panelName, root);
+    onClicked: mouse => {
+        if (panelName !== "" && mouse.button === Qt.LeftButton)
             Shell.toggle(panelName, screen);
-        }
-    }
-
-    Component.onCompleted: {
-        if (panelName !== "" && registerAnchor)
-            registerAnchor(panelName, root);
-    }
-
-    onPanelNameChanged: {
-        if (panelName !== "" && registerAnchor)
-            registerAnchor(panelName, root);
     }
 }

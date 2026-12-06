@@ -33,7 +33,7 @@ _: {
     homeManager =
       { config, pkgs, ... }:
       let
-        # The shell writes this file whenever the rice changes.
+        # The shell writes this file whenever the look changes.
         shellColors =
           version: ''@import url("file://${config.xdg.configHome}/gtk-${version}/phos-colors.css");'';
       in

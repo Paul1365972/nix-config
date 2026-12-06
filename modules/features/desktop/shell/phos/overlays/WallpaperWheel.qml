@@ -100,7 +100,7 @@ PathView {
 
         Rectangle {
             visible: Theme.hardShadow > 0
-            x: Theme.rice.key === "sekaipop" ? 0 : Theme.hardShadow + 1
+            x: Theme.look.key === "sekaipop" ? 0 : Theme.hardShadow + 1
             y: Theme.hardShadow + 1
             width: parent.width
             height: parent.height

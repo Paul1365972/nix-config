@@ -8,8 +8,6 @@ import ".."
 BarModule {
     id: root
 
-    panelName: "battery"
-
     readonly property real fixedPctWidth: Math.ceil(pctMetrics.advanceWidth)
     readonly property color fgColor: highlighted ? Theme.accentText : Theme.barText
     readonly property color iconTint: highlighted

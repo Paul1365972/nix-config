@@ -16,7 +16,7 @@ Singleton {
     property real menuX: 0
     property real menuY: 0
     property ShellScreen menuScreen
-    property string editTab: "widgets"
+    property string editTab: "presets"
 
     readonly property bool powerSaving: PowerProfiles.profile === PowerProfile.PowerSaver
     readonly property alias now: clock.date
@@ -37,7 +37,7 @@ Singleton {
 
     function openEdit(targetScreen: ShellScreen, tab: string): void {
         closeMenu();
-        editTab = tab || "widgets";
+        editTab = tab;
         screen = targetScreen ?? focusedScreen;
         active = "edit";
     }
@@ -71,7 +71,7 @@ Singleton {
     IpcHandler {
         target: "shell"
         function toggle(name: string): void { root.toggle(name, root.focusedScreen); }
-        function edit(tab: string): void { root.openEdit(root.focusedScreen, tab || "widgets"); }
+        function edit(tab: string): void { root.openEdit(root.focusedScreen, tab); }
         function close(): void {
             root.active = "";
             root.closeMenu();

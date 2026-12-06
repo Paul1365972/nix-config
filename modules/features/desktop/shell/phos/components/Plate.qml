@@ -9,7 +9,7 @@ Item {
     property string title
     property string subtitle
     property color tint: Theme.bannerTint
-    property bool halftone: Theme.rice.key === "sekaipop"
+    property bool halftone: Theme.look.key === "sekaipop"
     default property alias content: body.data
 
     readonly property bool crisp: Theme.borderWidth > 1

@@ -10,28 +10,20 @@ import ".."
 BarModule {
     id: root
 
-    panelName: "voice"
+    shown: Voice.inCall
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-    visible: Voice.inCall
 
     readonly property var topAvatars: (Voice.participants ?? []).slice(0, 3)
     readonly property color fgColor: highlighted ? Theme.accentText : Theme.barText
     readonly property color stateTint: Voice.deafened ? Theme.error : Voice.muted ? Theme.warning : Theme.accent
 
-    implicitWidth: visible ? Math.min(220, row.implicitWidth + 18) : 0
+    implicitWidth: Math.min(220, row.implicitWidth + 18)
 
     onClicked: mouse => {
-        if (!interactive)
-            return;
-        if (mouse.button === Qt.MiddleButton) {
+        if (mouse.button === Qt.MiddleButton)
             Voice.toggleMute();
-        } else if (mouse.button === Qt.RightButton) {
+        else if (mouse.button === Qt.RightButton)
             Voice.toggleDeafen();
-        } else {
-            if (registerAnchor)
-                registerAnchor("voice", root);
-            Shell.toggle("voice", screen);
-        }
     }
 
     RowLayout {

@@ -12,8 +12,8 @@ Popout {
     id: root
 
     readonly property MprisPlayer player: Media.player
-    readonly property bool isVinyl: Theme.rice.key === "studio"
-    readonly property bool isPastelSpectrum: Theme.rice.key === "bruteon" || Theme.rice.key === "sekaipop"
+    readonly property bool isVinyl: Theme.look.key === "studio"
+    readonly property bool isPastelSpectrum: Theme.look.key === "bruteon" || Theme.look.key === "sekaipop"
     readonly property var pastelBands: [Theme.accent, Theme.secondary, Theme.bannerTint, Theme.bannerSecondary]
     readonly property bool playing: player?.isPlaying ?? false
     property bool spectrumHeld: false

@@ -58,11 +58,3 @@ var groups = [
         backdrop: ["#e4d9ff", "#f8d8f0", "#eee8ff", "#342459"]
     }
 ];
-
-function find(key) {
-    for (var i = 0; i < groups.length; i++) {
-        if (groups[i].key === key)
-            return groups[i];
-    }
-    return groups[0];
-}

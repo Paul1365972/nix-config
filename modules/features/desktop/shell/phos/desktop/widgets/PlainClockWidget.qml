@@ -20,15 +20,15 @@ Card {
             text: Qt.formatDateTime(Shell.now, "HH:mm")
             font.family: Theme.displayFamily
             font.pixelSize: Math.round(Theme.fontDisplay * 0.84)
-            font.weight: Theme.rice.displayWeight
+            font.weight: Theme.look.displayWeight
             color: Theme.text
         }
 
         Txt {
-            text: Theme.rice.clockStyle === "tactical"
+            text: Theme.look.clockStyle === "tactical"
                 ? `[ PHOS · ${Qt.formatDateTime(Shell.now, "yyyy.MM.dd")} ]`
                 : Shell.now.toLocaleDateString(Qt.locale(), "dddd, d. MMMM")
-            font.pixelSize: Theme.rice.clockStyle === "tactical" ? Theme.fontBody : Theme.fontTitle + 2
+            font.pixelSize: Theme.look.clockStyle === "tactical" ? Theme.fontBody : Theme.fontTitle + 2
             color: Theme.textMuted
         }
 

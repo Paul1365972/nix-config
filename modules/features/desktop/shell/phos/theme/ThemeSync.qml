@@ -8,36 +8,47 @@ import qs.theme
 Scope {
     id: root
 
+    readonly property string greeterWallpaper: Wallpapers.lockPath || Wallpapers.path
+    readonly property string greeterLook: JSON.stringify({
+        current: {
+            style: Look.styleKey,
+            palette: Look.paletteKey,
+            accentFromWallpaper: Look.accentFromWallpaper,
+            wallpaper: greeterWallpaper !== "" ? "/var/lib/phos-greeter/wallpaper" : ""
+        },
+        presets: []
+    })
+
     function hex(colorValue: color): string {
         return colorValue.toString().slice(1, 7);
     }
 
     function applyHyprland(suppressAnimations: bool): void {
-        const rice = Theme.rice;
+        const look = Theme.look;
         const lively = !Shell.powerSaving;
-        const animate = !suppressAnimations && rice.motion !== "none" && lively;
-        const windows = rice.motion === "spring" ? `spring = "bouncy"` : `bezier = "standard"`;
-        const shadowSharp = rice.hardShadow > 0 ? "true" : "false";
-        const shadowRange = rice.hardShadow > 0 ? 1 : 18;
-        const shadowPower = rice.hardShadow > 0 ? 1 : 3;
-        const shadowOffset = rice.hardShadow > 0 ? `{ ${rice.hardShadow}, ${rice.hardShadow} }` : "{ 0, 4 }";
-        const shadowColor = rice.hardShadow > 0 ? `"rgb(${hex(Theme.shadowColor)})"` : `"rgba(00000055)"`;
+        const animate = !suppressAnimations && look.motion !== "none" && lively;
+        const windows = look.motion === "spring" ? `spring = "bouncy"` : `bezier = "standard"`;
+        const shadowSharp = look.hardShadow > 0 ? "true" : "false";
+        const shadowRange = look.hardShadow > 0 ? 1 : 18;
+        const shadowPower = look.hardShadow > 0 ? 1 : 3;
+        const shadowOffset = look.hardShadow > 0 ? `{ ${look.hardShadow}, ${look.hardShadow} }` : "{ 0, 4 }";
+        const shadowColor = look.hardShadow > 0 ? `"rgb(${hex(Theme.shadowColor)})"` : `"rgba(00000055)"`;
         Quickshell.execDetached(["hyprctl", "eval", `
             hl.config({
               general = {
-                gaps_in = ${rice.gapsIn}, gaps_out = ${rice.gapsOut}, border_size = ${rice.borderSize},
+                gaps_in = ${look.gapsIn}, gaps_out = ${look.gapsOut}, border_size = ${look.borderSize},
                 col = { active_border = "rgb(${hex(Theme.accent)})", inactive_border = "rgba(${hex(Theme.outline)}aa)" },
               },
               decoration = {
-                rounding = ${rice.rounding},
-                blur = { enabled = ${rice.blur && lively} },
-                shadow = { enabled = ${rice.shadow && lively}, sharp = ${shadowSharp}, range = ${shadowRange}, render_power = ${shadowPower}, offset = ${shadowOffset}, color = ${shadowColor} },
+                rounding = ${look.rounding},
+                blur = { enabled = ${look.blur && lively} },
+                shadow = { enabled = ${look.shadow && lively}, sharp = ${shadowSharp}, range = ${shadowRange}, render_power = ${shadowPower}, offset = ${shadowOffset}, color = ${shadowColor} },
               },
               animations = { enabled = ${animate} },
               misc = { background_color = "rgb(${hex(Theme.background)})" },
             })
-            hl.animation({ leaf = "windowsIn", enabled = true, speed = ${rice.motion === "snap" ? 2 : 4}, ${windows}, style = "popin 90%" })
-            hl.animation({ leaf = "windowsMove", enabled = true, speed = ${rice.motion === "snap" ? 2 : 4}, ${windows} })
+            hl.animation({ leaf = "windowsIn", enabled = true, speed = ${look.motion === "snap" ? 2 : 4}, ${windows}, style = "popin 90%" })
+            hl.animation({ leaf = "windowsMove", enabled = true, speed = ${look.motion === "snap" ? 2 : 4}, ${windows} })
         `]);
     }
 
@@ -61,22 +72,11 @@ Scope {
     }
 
     function syncGreeter(): void {
-        const wallPath = Wallpapers.lockPath || Wallpapers.path;
-        const greeterWall = wallPath !== "" ? "/var/lib/phos-greeter/wallpaper" : "";
-        const payload = JSON.stringify({
-            rice: Settings.rice,
-            sekaiGroup: Settings.sekaiGroup,
-            sekaiDark: Settings.sekaiDark,
-            accentFromWallpaper: Settings.accentFromWallpaper,
-            tsukiParchment: Settings.tsukiParchment,
-            wallpapers: greeterWall !== "" ? { [Settings.rice]: greeterWall } : {},
-            lockWallpapers: greeterWall !== "" ? { [Settings.rice]: greeterWall } : {}
-        });
         Quickshell.execDetached(["sh", "-c",
             `dir=/var/lib/phos-greeter; [ -d "$dir" ] || exit 0; ` +
             `if [ -n "$1" ] && [ -r "$1" ]; then cp -Lf "$1" "$dir/wallpaper.tmp" && chmod 0644 "$dir/wallpaper.tmp" && mv -f "$dir/wallpaper.tmp" "$dir/wallpaper"; else rm -f "$dir/wallpaper"; fi; ` +
-            `printf '%s\n' "$2" > "$dir/settings.json.tmp" && chmod 0644 "$dir/settings.json.tmp" && mv -f "$dir/settings.json.tmp" "$dir/settings.json"`,
-            "sh", wallPath, payload
+            `printf '%s\n' "$2" >"$dir/look.json.tmp" && chmod 0644 "$dir/look.json.tmp" && mv -f "$dir/look.json.tmp" "$dir/look.json"`,
+            "sh", greeterWallpaper, greeterLook
         ]);
     }
 
@@ -97,13 +97,16 @@ Scope {
             `inactive_tab_foreground ${Theme.textMuted}`,
             `inactive_tab_background ${Theme.surface}`,
             `tab_bar_background ${Theme.background}`,
-            ...Theme.rice.terminal.map((color, index) => `color${index} ${color}`)
+            ...Theme.look.terminal.map((color, index) => `color${index} ${color}`)
         ];
         kitty.setText(lines.join("\n") + "\n");
         applyGtk();
-        syncGreeter();
         if (suppressAnimations)
             restoreAnimTimer.restart();
+    }
+
+    function refresh(): void {
+        apply(Theme.switching);
     }
 
     Timer {
@@ -112,21 +115,25 @@ Scope {
         onTriggered: root.applyHyprland(false)
     }
 
-    Component.onCompleted: Qt.callLater(() => apply(false))
+    Component.onCompleted: Qt.callLater(() => {
+        apply(false);
+        syncGreeter();
+    })
+    onGreeterLookChanged: Qt.callLater(syncGreeter)
+    onGreeterWallpaperChanged: Qt.callLater(syncGreeter)
 
     Connections {
         target: Theme
-        function onCommitRequested(key: string): void {
+        function onCommitRequested(): void {
             Quickshell.execDetached(["hyprctl", "eval", "hl.config({ animations = { enabled = false } })"]);
         }
-        function onRiceChanged(): void { Qt.callLater(() => root.apply(Theme.switching)); }
-        function onAccentChanged(): void { Qt.callLater(() => root.apply(false)); }
+        function onAccentChanged(): void { Qt.callLater(root.refresh); }
     }
 
     Connections {
-        target: Wallpapers
-        function onPathChanged(): void { Qt.callLater(root.syncGreeter); }
-        function onLockPathChanged(): void { Qt.callLater(root.syncGreeter); }
+        target: Look
+        function onStyleKeyChanged(): void { Qt.callLater(root.refresh); }
+        function onPaletteKeyChanged(): void { Qt.callLater(root.refresh); }
     }
 
     Connections {
@@ -165,11 +172,5 @@ Scope {
         preload: false
         printErrors: false
         atomicWrites: true
-    }
-
-    IpcHandler {
-        target: "rice"
-        function set(key: string): void { Theme.switchTo(key); }
-        function next(): void { Theme.cycle(1); }
     }
 }

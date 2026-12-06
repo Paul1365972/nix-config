@@ -8,8 +8,8 @@ Singleton {
     id: root
 
     readonly property string directory: `${Quickshell.env("HOME")}/Pictures/Wallpapers`
-    readonly property string path: Settings.wallpapers[Settings.rice] ?? ""
-    readonly property string lockPath: Settings.lockWallpapers[Settings.rice] ?? ""
+    readonly property string path: Look.wallpaper
+    readonly property string lockPath: Look.lockWallpaper
     readonly property bool usingImage: path !== ""
     readonly property bool usingLockImage: (lockPath || path) !== ""
     readonly property bool animatedImage: /\.(gif|webp)$/i.test(path)
@@ -41,7 +41,7 @@ Singleton {
 
     ColorQuantizer {
         id: quantizer
-        source: Settings.accentFromWallpaper ? root.source : ""
+        source: Look.accentFromWallpaper ? root.source : ""
         depth: 3
         rescaleSize: 96
     }

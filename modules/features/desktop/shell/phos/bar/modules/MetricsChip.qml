@@ -1,19 +1,19 @@
 import QtQuick
-import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.components
+import ".."
 
-Item {
+BarModule {
     id: root
 
     readonly property real fixedWidth: Math.ceil(metrics.advanceWidth)
 
-    implicitWidth: fixedWidth + 12
-    implicitHeight: 26
+    clickable: false
+    implicitWidth: fixedWidth + (pillFrame ? 24 : 12)
 
-    Component.onCompleted: SystemMetrics.active = true
-    Component.onDestruction: SystemMetrics.active = false
+    Component.onCompleted: SystemMetrics.readers++
+    Component.onDestruction: SystemMetrics.readers--
 
     TextMetrics {
         id: metrics
@@ -25,7 +25,7 @@ Item {
     Txt {
         anchors.centerIn: parent
         width: root.fixedWidth
-        horizontalAlignment: Text.AlignCenter
+        horizontalAlignment: Text.AlignHCenter
         text: `CPU ${SystemMetrics.cpuPercent}% · RAM ${SystemMetrics.memoryPercent}%`
         font.pixelSize: Theme.fontSmall
         color: Theme.barMuted

@@ -2,20 +2,17 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.components
-import ".."
 
 BarModule {
     id: root
 
-    property string icon: ""
     property string label: ""
-    property string inkOverride: ""
+    property color ink: Theme.barText
 
-    readonly property color glyphColor: highlighted
-        ? Theme.accentText
-        : (inkOverride !== "" ? inkOverride : Theme.barText)
+    readonly property color glyphColor: highlighted ? Theme.accentText : ink
 
     implicitWidth: label !== "" ? row.implicitWidth + 16 : (pillFrame ? 34 : 28)
+    chipBorder: Theme.look.comicChips
 
     RowLayout {
         id: row
@@ -23,7 +20,7 @@ BarModule {
         spacing: 5
 
         Icon {
-            name: root.icon
+            name: root.slot.module.icon
             size: 17
             filled: root.highlighted
             color: root.glyphColor

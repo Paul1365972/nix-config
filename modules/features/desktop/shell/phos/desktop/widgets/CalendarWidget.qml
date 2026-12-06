@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import qs.theme
 import qs.components
+import ".."
 
 WidgetCard {
     id: root

@@ -29,7 +29,6 @@ ShellRoot {
     LazyLoader { active: Shell.active === "launcher"; Launcher {} }
     LazyLoader { active: Shell.active === "bento"; BentoHub {} }
     LazyLoader { active: Shell.active === "clipboard"; Clipboard {} }
-    LazyLoader { active: Shell.active === "style"; StylePicker {} }
     LazyLoader { active: Shell.active === "wallpapers"; WallpaperPicker {} }
     LazyLoader { active: Shell.active === "edit"; EditDesktop {} }
     LazyLoader { active: Shell.active === "session"; SessionMenu {} }

@@ -9,10 +9,7 @@ import ".."
 BarModule {
     id: root
 
-    panelName: "settings"
-
-    readonly property bool separateBattery: (Theme.rice.zones?.end ?? []).includes("battery") && !Settings.isBarModuleHidden("battery")
-    readonly property bool showInlineBattery: !separateBattery && Power.hasBattery
+    readonly property bool showInlineBattery: Power.hasBattery && !Look.hasModule("battery")
     readonly property bool bluetoothOn: Bluetooth.defaultAdapter?.enabled ?? false
     readonly property bool bluetoothConnected: bluetoothOn && Bluetooth.devices.values.some(device => device.connected)
     readonly property real fixedPctWidth: Math.ceil(pctMetrics.advanceWidth)
@@ -20,10 +17,7 @@ BarModule {
 
     implicitWidth: row.implicitWidth + 18
 
-    onWheel: wheel => {
-        if (interactive)
-            Audio.step(wheel.angleDelta.y > 0 ? 0.05 : -0.05);
-    }
+    onWheel: wheel => Audio.step(wheel.angleDelta.y > 0 ? 0.05 : -0.05)
 
     TextMetrics {
         id: pctMetrics

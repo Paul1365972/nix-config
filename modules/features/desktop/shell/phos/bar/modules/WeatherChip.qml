@@ -8,8 +8,6 @@ import ".."
 BarModule {
     id: root
 
-    panelName: "weather"
-
     readonly property real fixedTempWidth: Math.ceil(tempMetrics.advanceWidth)
     readonly property color glyphColor: highlighted ? Theme.accentText : Theme.accent
     readonly property color textColor: highlighted ? Theme.accentText : Theme.barText

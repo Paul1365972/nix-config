@@ -19,7 +19,7 @@ MouseArea {
 
     Rectangle {
         visible: root.shadowOffset > 0
-        x: Theme.rice.key === "sekaipop" ? 0 : root.shadowOffset
+        x: Theme.look.key === "sekaipop" ? 0 : root.shadowOffset
         y: root.shadowOffset
         width: parent.width
         height: parent.height
@@ -29,7 +29,7 @@ MouseArea {
     }
 
     Box {
-        x: Theme.rice.key === "sekaipop" ? 0 : root.pressShift
+        x: Theme.look.key === "sekaipop" ? 0 : root.pressShift
         y: root.pressShift
         width: parent.width
         height: parent.height

@@ -7,33 +7,37 @@ import "SnapMath.js" as SnapMath
 Item {
     id: host
 
-    required property string widgetId
-    required property string widgetLabel
+    required property var modelData
     required property real sceneWidth
     required property real sceneHeight
     property bool editMode: false
     property var peerRects: []
-    default property alias widgetBody: contentLayer.data
 
-    readonly property var saved: DesktopLayout.rectFor(Theme.rice.key, widgetId)
+    readonly property string widgetId: modelData.id
+    readonly property var placement: Look.widgets[widgetId]
     readonly property bool isSelected: editMode && Edit.selectedWidget === widgetId
-    readonly property bool isLocked: Boolean(saved.locked)
+    readonly property bool isLocked: placement.locked
+
+    readonly property real barClearance: Theme.barInset + Theme.barHeight + 8
+    readonly property real topInset: Theme.barBottom ? 12 : barClearance
+    readonly property real bottomInset: Theme.barBottom ? barClearance : 12
 
     property bool dragging: false
-    property real dragX: saved.x
-    property real dragY: saved.y
+    property real dragX: placement.x
+    property real dragY: placement.y
 
-    visible: saved.visible && (editMode || Settings.showWidgets)
-    x: dragging ? dragX : Math.min(Math.max(12, saved.x), Math.max(12, sceneWidth - width - 12))
-    y: dragging ? dragY : Math.min(Math.max(12, saved.y), Math.max(12, sceneHeight - height - 12))
-    width: contentLayer.childrenRect.width > 0 ? contentLayer.childrenRect.width : saved.width
-    height: contentLayer.childrenRect.height > 0 ? contentLayer.childrenRect.height : saved.height
+    visible: placement.visible && (editMode || Settings.showWidgets)
+    x: dragging ? dragX : Math.min(Math.max(12, placement.x), Math.max(12, sceneWidth - width - 12))
+    y: dragging ? dragY : Math.min(Math.max(topInset, placement.y), Math.max(topInset, sceneHeight - height - bottomInset))
+    width: body.item ? body.implicitWidth : placement.width
+    height: body.item ? body.implicitHeight : placement.height
     z: dragging ? 20 : (isSelected ? 10 : 1)
 
-    Item {
-        id: contentLayer
-        anchors.fill: parent
+    Loader {
+        id: body
+        active: host.placement.visible
         enabled: !host.editMode
+        source: Qt.resolvedUrl(`widgets/${host.modelData.component}.qml`)
     }
 
     Rectangle {
@@ -73,10 +77,8 @@ Item {
                 if (!host.dragging)
                     return;
                 const mapped = mapToItem(host.parent, mouse.x, mouse.y);
-                const rawX = originX + (mapped.x - startLocalX);
-                const rawY = originY + (mapped.y - startLocalY);
                 const snapped = SnapMath.snap(
-                    { x: rawX, y: rawY, width: host.width, height: host.height },
+                    { x: originX + (mapped.x - startLocalX), y: originY + (mapped.y - startLocalY), width: host.width, height: host.height },
                     host.peerRects,
                     host.sceneWidth,
                     host.sceneHeight
@@ -91,7 +93,7 @@ Item {
                     return;
                 host.dragging = false;
                 Edit.clearGuides();
-                DesktopLayout.setWidgetPos(Theme.rice.key, host.widgetId, host.dragX, host.dragY);
+                Look.setWidgetPosition(host.widgetId, host.dragX, host.dragY);
             }
         }
 
@@ -110,7 +112,7 @@ Item {
                 Txt {
                     id: tagText
                     anchors.centerIn: parent
-                    text: host.widgetLabel
+                    text: host.modelData.label
                     font.pixelSize: 10
                     font.weight: Font.Bold
                     color: Theme.barText
@@ -123,7 +125,7 @@ Item {
                 radius: 999
                 restColor: host.isLocked ? Theme.warning : Theme.barSurface
                 showBorder: true
-                onClicked: DesktopLayout.setWidgetLocked(Theme.rice.key, host.widgetId, !host.isLocked)
+                onClicked: Look.setWidgetLocked(host.widgetId, !host.isLocked)
 
                 Icon {
                     anchors.centerIn: parent
@@ -139,7 +141,7 @@ Item {
                 radius: 999
                 restColor: Theme.barSurface
                 showBorder: true
-                onClicked: DesktopLayout.setWidgetVisible(Theme.rice.key, host.widgetId, false)
+                onClicked: Look.setWidgetVisible(host.widgetId, false)
 
                 Icon {
                     anchors.centerIn: parent

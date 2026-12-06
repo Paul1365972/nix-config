@@ -8,11 +8,11 @@ Column {
     property date now: new Date()
     property bool overImage: false
 
-    readonly property string riceKey: Theme.rice.key
-    readonly property bool isSekai: riceKey === "sekaipop"
-    readonly property bool isBruteon: riceKey === "bruteon"
-    readonly property bool isHigan: riceKey === "higan"
-    readonly property bool isTsuki: riceKey === "tsuki"
+    readonly property string styleKey: Theme.look.key
+    readonly property bool isSekai: styleKey === "sekaipop"
+    readonly property bool isBruteon: styleKey === "bruteon"
+    readonly property bool isHigan: styleKey === "higan"
+    readonly property bool isTsuki: styleKey === "tsuki"
     readonly property bool isComic: isSekai || isBruteon
     readonly property color ink: overImage ? "#ffffff" : Theme.text
     readonly property string dateText: isTsuki

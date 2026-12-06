@@ -14,8 +14,8 @@ Overlay {
 
     name: "bento"
 
-    Component.onCompleted: SystemMetrics.active = true
-    Component.onDestruction: SystemMetrics.active = false
+    Component.onCompleted: SystemMetrics.readers++
+    Component.onDestruction: SystemMetrics.readers--
 
     readonly property UPowerDevice battery: UPower.displayDevice
     readonly property int batteryPercent: Math.round((battery?.percentage ?? 0) * 100)
@@ -38,8 +38,8 @@ Overlay {
             property: "reveal"
             from: 0
             to: 1
-            duration: Theme.rice.motion === "snap" ? 130 : 220
-            easing.type: Theme.rice.motion === "spring" ? Easing.OutBack : Easing.OutCubic
+            duration: Theme.look.motion === "snap" ? 130 : 220
+            easing.type: Theme.look.motion === "spring" ? Easing.OutBack : Easing.OutCubic
             easing.overshoot: 0.75
         }
 
@@ -56,11 +56,11 @@ Overlay {
                 spacing: 10
 
                 Rectangle {
-                    implicitWidth: headerRow.implicitWidth + (Theme.rice.key === "sekaipop" ? 20 : 0)
-                    implicitHeight: Theme.rice.key === "sekaipop" ? 32 : headerRow.implicitHeight
+                    implicitWidth: headerRow.implicitWidth + (Theme.look.key === "sekaipop" ? 20 : 0)
+                    implicitHeight: Theme.look.key === "sekaipop" ? 32 : headerRow.implicitHeight
                     radius: Theme.radiusFull
-                    color: Theme.rice.key === "sekaipop" ? Theme.bannerTint : "transparent"
-                    border.width: Theme.rice.key === "sekaipop" ? 2 : 0
+                    color: Theme.look.key === "sekaipop" ? Theme.bannerTint : "transparent"
+                    border.width: Theme.look.key === "sekaipop" ? 2 : 0
                     border.color: Theme.frame
 
                     RowLayout {
@@ -68,10 +68,10 @@ Overlay {
                         anchors.centerIn: parent
                         spacing: 8
 
-                        Icon { name: "dashboard"; size: 18; color: Theme.rice.key === "sekaipop" ? Theme.text : Theme.accentInk }
+                        Icon { name: "dashboard"; size: 18; color: Theme.look.key === "sekaipop" ? Theme.text : Theme.accentInk }
                         Txt {
-                            text: `${Theme.rice.name} Hub`
-                            font.pixelSize: Theme.rice.key === "sekaipop" ? Theme.fontBody + 1 : Theme.fontTitle
+                            text: `${Theme.look.name} Hub`
+                            font.pixelSize: Theme.look.key === "sekaipop" ? Theme.fontBody + 1 : Theme.fontTitle
                             font.weight: Font.Bold
                         }
                     }
@@ -85,7 +85,7 @@ Overlay {
                     font.pixelSize: Theme.fontSmall + 1
                 }
 
-                IconButton { icon: "palette"; onClicked: Shell.toggle("style", root.screen) }
+                IconButton { icon: "palette"; onClicked: Shell.openEdit(root.screen, "style") }
                 IconButton { icon: "close"; onClicked: Shell.active = "" }
             }
 
@@ -107,7 +107,7 @@ Overlay {
                             text: Qt.formatDateTime(Shell.now, "HH:mm")
                             font.family: Theme.displayFamily
                             font.pixelSize: 44
-                            font.weight: Theme.rice.displayWeight
+                            font.weight: Theme.look.displayWeight
                             lineHeight: 0.95
                         }
 

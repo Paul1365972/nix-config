@@ -133,7 +133,7 @@ hl.window_rule({
 })
 
 hl.layer_rule({ name = "blur bar", match = { namespace = "^phos-bar$" }, blur = true, blur_popups = true, ignore_alpha = 0.3 })
-hl.layer_rule({ name = "frost surfaces", match = { namespace = "^phos-(launcher|bento|style|session|clipboard|polkit|settings|calendar|media|shortcuts|voice|battery|weather|menu|edit|wallpapers|dock)$" }, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ name = "frost surfaces", match = { namespace = "^phos-(launcher|bento|session|clipboard|polkit|settings|calendar|media|shortcuts|voice|battery|weather|menu|edit|wallpapers|dock)$" }, blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ name = "frost notifications", match = { namespace = "^phos-(notifications|osd)$" }, blur = true, ignore_alpha = 0.5 })
 
 local function run(command) return hl.dsp.exec_cmd(command) end
@@ -145,18 +145,18 @@ local function brightness(direction) return run("qs -c phos ipc call brightness 
 hl.bind("SUPER + Return", app("kitty"), { desc = "Apps: Terminal" })
 hl.bind("SUPER + B", app("google-chrome-stable"), { desc = "Apps: Browser" })
 hl.bind("SUPER + E", app("org.gnome.Nautilus.desktop"), { desc = "Apps: Files" })
-hl.bind("SUPER + SHIFT + E", app("kitty yazi"), { desc = "Apps: Files in the terminal" })
+hl.bind("SUPER + ALT + E", app("kitty yazi"), { desc = "Apps: Files in the terminal" })
 hl.bind("SUPER + A", app("t3code.desktop"), { desc = "Apps: T3 Code" })
 hl.bind("SUPER + C", app("code.desktop"), { desc = "Apps: VS Code" })
 
 hl.bind("SUPER + SPACE", panel("launcher"), { desc = "Shell: Launcher" })
 hl.bind("SUPER + R", panel("launcher"), { desc = "Shell: Launcher" })
 hl.bind("SUPER + D", panel("bento"), { desc = "Shell: Bento hub" })
-hl.bind("SUPER + SHIFT + D", run("qs -c phos ipc call shell edit widgets"), { desc = "Shell: Edit desktop" })
+hl.bind("SUPER + SHIFT + E", run("qs -c phos ipc call shell edit widgets"), { desc = "Shell: Edit widgets" })
 hl.bind("SUPER + W", panel("wallpapers"), { desc = "Shell: Wallpaper wheel" })
 hl.bind("SUPER + V", panel("clipboard"), { desc = "Shell: Clipboard history" })
-hl.bind("SUPER + T", panel("style"), { desc = "Shell: Rices and wallpapers" })
-hl.bind("SUPER + SHIFT + T", run("qs -c phos ipc call rice next"), { desc = "Shell: Next rice" })
+hl.bind("SUPER + T", run("qs -c phos ipc call shell edit presets"), { desc = "Shell: Edit the look" })
+hl.bind("SUPER + SHIFT + T", run("qs -c phos ipc call look next"), { desc = "Shell: Wear the next preset" })
 hl.bind("SUPER + N", panel("calendar"), { desc = "Shell: Calendar and notifications" })
 hl.bind("SUPER + S", panel("settings"), { desc = "Shell: Quick settings" })
 hl.bind("SUPER + M", panel("media"), { desc = "Shell: Media" })

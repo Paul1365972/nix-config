@@ -8,28 +8,20 @@ import ".."
 BarModule {
     id: root
 
-    property real maxWidth: 200
-
-    panelName: "media"
+    shown: Media.active
+    clip: true
+    opacity: slot.elasticWidth < 48 ? 0 : 1
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-    visible: Media.active
 
     readonly property string trackLabel: [Media.player?.trackTitle, Media.player?.trackArtist].filter(Boolean).join(" · ")
     readonly property color fgColor: highlighted ? Theme.accentText : Theme.barText
     readonly property color accentColor: highlighted ? Theme.accentText : Theme.accent
 
-    implicitWidth: visible ? Math.min(maxWidth, Math.max(96, row.implicitWidth + 18)) : 0
+    implicitWidth: Math.min(slot.elasticWidth, Math.max(96, row.implicitWidth + 18))
 
     onClicked: mouse => {
-        if (!interactive)
-            return;
-        if (mouse.button === Qt.MiddleButton) {
+        if (mouse.button === Qt.MiddleButton)
             Media.player?.togglePlaying();
-        } else {
-            if (registerAnchor)
-                registerAnchor("media", root);
-            Shell.toggle("media", screen);
-        }
     }
 
     RowLayout {

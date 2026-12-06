@@ -7,22 +7,22 @@ import qs.services
 PanelWindow {
     id: dock
 
-    readonly property bool enabledForRice: Boolean(Theme.rice.dock)
     readonly property int dockWidth: 660
     readonly property int dockHeight: 68
     readonly property var screenRect: ({
         x: Math.round(((screen?.width ?? 1600) - content.implicitWidth) / 2),
-        y: (screen?.height ?? 1000) - dockHeight - 6,
+        y: (screen?.height ?? 1000) - dockHeight - 6 - Theme.dockLift,
         width: Math.max(320, content.implicitWidth),
         height: dockHeight + 6
     })
     readonly property bool covered: Occlusion.covered(screen, screenRect)
 
     property bool peeking: false
-    readonly property bool shown: enabledForRice && !Theme.switching && (!covered || peeking || Shell.isOpen("media", screen))
+    readonly property bool shown: Look.dock && !Theme.switching && (!covered || peeking || Shell.isOpen("media", screen))
 
-    visible: enabledForRice
+    visible: Look.dock
     anchors { bottom: true }
+    margins.bottom: Theme.dockLift
     implicitWidth: dockWidth
     implicitHeight: dockHeight
     exclusionMode: ExclusionMode.Ignore

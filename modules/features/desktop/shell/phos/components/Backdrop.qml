@@ -7,11 +7,11 @@ import qs.theme
 Item {
     id: root
 
-    property var rice: Theme.rice
+    property var look: Theme.look
     property bool animated: false
     property bool pictured: false
     property bool allowOverlayEffects: true
-    readonly property var colors: rice.backdropColors
+    readonly property var colors: look.backdropColors
 
     function scatter(index: int, salt: int): real {
         const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
@@ -28,7 +28,7 @@ Item {
             sekaipop: sekaipop,
             petals: petals,
             reticle: reticle
-        })[root.rice.backdrop] ?? glow
+        })[root.look.backdrop] ?? glow
     }
 
     component Halo: Shape {
@@ -63,7 +63,7 @@ Item {
 
         Rectangle {
             visible: !root.pictured
-            color: Qt.darker(Qt.color(root.rice.background), 1.2)
+            color: Qt.darker(Qt.color(root.look.background), 1.2)
 
             Halo { centerX: 0.16; centerY: 0.20; reach: 0.62; tint: Qt.alpha(root.colors[0], 0.46) }
             Halo { centerX: 0.88; centerY: 0.84; reach: 0.58; tint: Qt.alpha(root.colors[1], 0.38) }
@@ -116,7 +116,7 @@ Item {
                     border.color: Qt.alpha(root.colors[3], 0.18)
 
                     SequentialAnimation {
-                        running: root.animated && !root.pictured
+                        running: root.animated && !root.pictured && stage.height > 0
                         loops: Animation.Infinite
                         YAnimator {
                             target: sparkle
@@ -175,14 +175,14 @@ Item {
                     opacity: 0.58 + root.scatter(index, 8) * 0.38
 
                     SequentialAnimation {
-                        running: root.animated
+                        running: root.animated && field.height > 0
                         loops: Animation.Infinite
                         YAnimator { target: petal; from: petal.restY; to: field.height + petal.size; duration: petal.fall * (1 - petal.start) }
                         YAnimator { target: petal; from: -petal.size; to: petal.restY; duration: petal.fall * petal.start }
                     }
 
                     SequentialAnimation {
-                        running: root.animated
+                        running: root.animated && field.height > 0
                         loops: Animation.Infinite
                         XAnimator { target: petal; from: petal.restX; to: petal.restX + petal.drift; duration: 5000 + petal.fall / 8; easing.type: Easing.InOutSine }
                         XAnimator { target: petal; from: petal.restX + petal.drift; to: petal.restX; duration: 5000 + petal.fall / 8; easing.type: Easing.InOutSine }
@@ -190,7 +190,7 @@ Item {
 
                     RotationAnimator {
                         target: petal
-                        running: root.animated
+                        running: root.animated && field.height > 0
                         loops: Animation.Infinite
                         from: petal.restRotation
                         to: petal.restRotation + 360

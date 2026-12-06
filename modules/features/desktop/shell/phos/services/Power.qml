@@ -57,7 +57,7 @@ Singleton {
     }
 
     function wordFor(pct: int, isPlugged: bool): string {
-        return Theme.rice.gaugeWords[tierFor(pct, isPlugged)];
+        return Theme.look.gaugeWords[tierFor(pct, isPlugged)];
     }
 
     function formatDuration(minutes: int): string {

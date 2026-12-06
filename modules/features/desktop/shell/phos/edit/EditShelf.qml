@@ -9,17 +9,18 @@ import qs.components
 Card {
     id: root
 
+    required property real sceneWidth
+    required property real sceneHeight
+
     property bool resetArmed: false
 
-    readonly property string riceKey: Theme.rice.key
-    readonly property bool everythingLocked: DesktopLayout.allLocked(riceKey)
-    readonly property var tabs: ({ widgets: widgetsTab, bar: barTab, theme: themeTab, presets: presetsTab })
-    readonly property var hints: ({
-        widgets: "Drag widgets on the stage, they snap to edges and to each other",
-        bar: "Changes apply live to the bar on the stage",
-        theme: "Every rice keeps its own layout and wallpaper",
-        presets: "A preset stores rice, colours, wallpapers, bar edge and layout"
-    })
+    readonly property var tabs: [
+        { key: "presets", label: "PRESETS", icon: "bookmarks", content: presetsTab, hint: "A preset is the whole look: style, palette, bar, widgets and wallpaper" },
+        { key: "style", label: "STYLE", icon: "palette", content: styleTab, hint: "Shapes and type come from the style, colours from one of its palettes" },
+        { key: "bar", label: "BAR", icon: "toolbar", content: barTab, hint: "Drag modules between zones, the bar follows as you go", reset: () => Look.resetBar() },
+        { key: "widgets", label: "WIDGETS", icon: "widgets", content: widgetsTab, hint: "Drag widgets on the stage, they snap to edges and to each other", reset: () => Look.resetWidgets() }
+    ]
+    readonly property var tab: tabs.find(candidate => candidate.key === Shell.editTab) ?? tabs[0]
 
     implicitHeight: column.implicitHeight + 28
     height: implicitHeight
@@ -42,52 +43,51 @@ Card {
             spacing: 10
 
             Segmented {
-                Layout.preferredWidth: 440
+                Layout.preferredWidth: 460
                 Layout.preferredHeight: 36
-                options: [
-                    { key: "widgets", label: "WIDGETS", icon: "widgets" },
-                    { key: "bar", label: "BAR", icon: "toolbar" },
-                    { key: "theme", label: "THEME", icon: "palette" },
-                    { key: "presets", label: "PRESETS", icon: "bookmarks" }
-                ]
-                currentKey: Shell.editTab
-                onSelected: key => Shell.editTab = key
+                options: root.tabs
+                currentKey: root.tab.key
+                onSelected: key => {
+                    root.resetArmed = false;
+                    Shell.editTab = key;
+                }
             }
 
             Txt {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: root.hints[Shell.editTab] ?? ""
+                text: root.tab.hint
                 color: Theme.textFaint
                 font.pixelSize: Theme.fontSmall
             }
 
             ShelfButton {
+                visible: root.tab.reset !== undefined
                 icon: "restart_alt"
                 label: root.resetArmed ? "SURE?" : "RESET"
                 active: root.resetArmed
                 tint: Theme.error
                 activeInk: "#ffffff"
                 onClicked: {
-                    if (!root.resetArmed) {
-                        root.resetArmed = true;
+                    root.resetArmed = !root.resetArmed;
+                    if (root.resetArmed) {
                         resetDisarm.restart();
                         return;
                     }
                     resetDisarm.stop();
-                    root.resetArmed = false;
                     Edit.selectedWidget = "";
-                    DesktopLayout.resetRice(root.riceKey);
+                    root.tab.reset();
                 }
             }
 
             ShelfButton {
-                icon: root.everythingLocked ? "lock" : "lock_open"
+                visible: root.tab.key === "widgets"
+                icon: Look.allWidgetsLocked ? "lock" : "lock_open"
                 label: "LOCK ALL"
-                active: root.everythingLocked
+                active: Look.allWidgetsLocked
                 tint: Theme.warning
                 activeInk: "#191919"
-                onClicked: DesktopLayout.setAllLocked(root.riceKey, !root.everythingLocked)
+                onClicked: Look.setAllWidgetsLocked(!Look.allWidgetsLocked)
             }
 
             ShelfButton {
@@ -100,14 +100,22 @@ Card {
 
         Loader {
             Layout.fillWidth: true
-            Layout.preferredHeight: 128
-            sourceComponent: root.tabs[Shell.editTab] ?? widgetsTab
+            Layout.preferredHeight: 148
+            sourceComponent: root.tab.content
         }
     }
 
     Component {
-        id: widgetsTab
-        EditWidgetsTab {}
+        id: presetsTab
+        EditPresetsTab {
+            sceneWidth: root.sceneWidth
+            sceneHeight: root.sceneHeight
+        }
+    }
+
+    Component {
+        id: styleTab
+        EditStyleTab {}
     }
 
     Component {
@@ -116,13 +124,8 @@ Card {
     }
 
     Component {
-        id: themeTab
-        EditThemeTab {}
-    }
-
-    Component {
-        id: presetsTab
-        EditPresetsTab {}
+        id: widgetsTab
+        EditWidgetsTab {}
     }
 
     component ShelfButton: Clickable {

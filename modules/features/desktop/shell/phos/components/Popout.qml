@@ -68,8 +68,8 @@ PanelWindow {
             property: "reveal"
             from: 0
             to: 1
-            duration: Theme.rice.motion === "snap" ? 120 : 210
-            easing.type: Theme.rice.motion === "spring" ? Easing.OutBack : Easing.OutCubic
+            duration: Theme.look.motion === "snap" ? 120 : 210
+            easing.type: Theme.look.motion === "spring" ? Easing.OutBack : Easing.OutCubic
             easing.overshoot: 0.85
         }
 

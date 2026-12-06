@@ -73,7 +73,7 @@ Item {
                 width: badgeLabel.implicitWidth + 16
                 height: 20
                 scale: root.unit
-                radius: Theme.rice.pills ? height / 2 : Theme.radiusSmall
+                radius: Theme.look.pills ? height / 2 : Theme.radiusSmall
                 color: guide.tint
                 border.width: Theme.borderWidth > 1 ? 1.5 : 0
                 border.color: guide.ink

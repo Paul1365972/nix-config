@@ -49,7 +49,7 @@ Singleton {
         JsonAdapter {
             id: store
             property var items: [
-                { text: "Try Super+T for rices & wallpapers", done: false },
+                { text: "Try Super+T to change the whole look", done: false },
                 { text: "Hit Super+D for Bento Hub", done: false },
                 { text: "Add custom wallpapers to ~/Pictures/Wallpapers", done: false }
             ]

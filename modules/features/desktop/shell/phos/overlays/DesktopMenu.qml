@@ -13,26 +13,20 @@ PanelWindow {
 
     property int current: -1
 
-    readonly property bool isSekai: Theme.rice.key === "sekaipop"
     readonly property int menuWidth: 236
     readonly property int shadowMargin: Theme.hardShadow + 4
     readonly property var entries: [
-        { action: "edit", label: "Edit Desktop", icon: "dashboard_customize" },
-        { action: "wallpapers", label: "Wallpapers", icon: "wallpaper" },
-        isSekai
-            ? { action: "groups", label: "Group Themes", icon: "palette" }
-            : { action: "style", label: "Switch Rice", icon: "style" },
-        { action: "bento", label: "Bento Hub", icon: "dashboard" }
+        { edit: "presets", label: "Edit Desktop", icon: "dashboard_customize" },
+        { edit: "style", label: "Style and Palette", icon: "palette" },
+        { panel: "wallpapers", label: "Wallpapers", icon: "wallpaper" },
+        { panel: "bento", label: "Bento Hub", icon: "dashboard" }
     ]
 
-    function run(action: string): void {
-        const target = root.screen;
-        if (action === "edit")
-            Shell.openEdit(target, "widgets");
-        else if (action === "groups")
-            Shell.openEdit(target, "theme");
+    function run(entry: var): void {
+        if (entry.edit)
+            Shell.openEdit(root.screen, entry.edit);
         else
-            Shell.toggle(action, target);
+            Shell.toggle(entry.panel, root.screen);
     }
 
     function step(delta: int): void {
@@ -84,7 +78,7 @@ PanelWindow {
             property: "reveal"
             from: 0
             to: 1
-            duration: Theme.rice.motion === "snap" ? 100 : 170
+            duration: Theme.look.motion === "snap" ? 100 : 170
             easing.type: Easing.OutCubic
         }
 
@@ -103,7 +97,7 @@ PanelWindow {
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || event.key === Qt.Key_K)
                     root.step(-1);
                 else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.current >= 0)
-                    root.run(root.entries[root.current].action);
+                    root.run(root.entries[root.current]);
                 else
                     return;
                 event.accepted = true;
@@ -113,7 +107,7 @@ PanelWindow {
                 x: 10
                 width: parent.width - 20
                 height: 24
-                text: `PHOS · ${Theme.rice.name.toUpperCase()}`
+                text: `PHOS · ${Theme.look.name.toUpperCase()}`
                 color: Theme.textFaint
                 font.pixelSize: 10
                 font.weight: Font.ExtraBold
@@ -136,7 +130,7 @@ PanelWindow {
                     radius: Theme.radiusSmall
                     highlighted: selected
                     onEntered: root.current = index
-                    onClicked: root.run(modelData.action)
+                    onClicked: root.run(modelData)
 
                     Icon {
                         x: 10

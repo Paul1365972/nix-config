@@ -39,9 +39,9 @@ Overlay {
 
     function apply(path: string): void {
         if (forLock)
-            Settings.setLockWallpaper(path);
+            Look.setLockWallpaper(path);
         else
-            Settings.setWallpaper(path);
+            Look.setWallpaper(path);
     }
 
     function applyCurrent(): void {
@@ -97,8 +97,8 @@ Overlay {
             property: "reveal"
             from: 0
             to: 1
-            duration: Theme.rice.motion === "snap" ? 130 : 210
-            easing.type: Theme.rice.motion === "spring" ? Easing.OutBack : Easing.OutCubic
+            duration: Theme.look.motion === "snap" ? 130 : 210
+            easing.type: Theme.look.motion === "spring" ? Easing.OutBack : Easing.OutCubic
             easing.overshoot: 0.75
         }
 
@@ -119,13 +119,7 @@ Overlay {
                     font.weight: Font.DemiBold
                 }
 
-                Txt {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignBottom
-                    Layout.bottomMargin: 4
-                    text: `for ${Theme.rice.name}`
-                    color: Theme.textMuted
-                }
+                Item { Layout.fillWidth: true }
 
                 Segmented {
                     Layout.preferredWidth: 280
@@ -286,42 +280,6 @@ Overlay {
                     tactileShadow: Theme.hardShadow > 0
                     onClicked: root.applyCurrent()
                 }
-            }
-        }
-    }
-
-    component Chip: Clickable {
-        id: chip
-
-        property string icon
-        property string label
-        readonly property color ink: highlighted ? Theme.accentText : Theme.text
-
-        implicitWidth: chipRow.implicitWidth + 24
-        implicitHeight: 34
-        opacity: enabled ? 1 : 0.45
-        restColor: Theme.surfaceHigh
-        showBorder: Theme.borderWidth > 1
-
-        Row {
-            id: chipRow
-            anchors.centerIn: parent
-            spacing: 6
-
-            Icon {
-                visible: chip.icon !== ""
-                anchors.verticalCenter: parent.verticalCenter
-                name: chip.icon
-                size: 16
-                color: chip.ink
-            }
-
-            Txt {
-                anchors.verticalCenter: parent.verticalCenter
-                text: chip.label
-                color: chip.ink
-                font.pixelSize: Theme.fontSmall
-                font.weight: Font.DemiBold
             }
         }
     }

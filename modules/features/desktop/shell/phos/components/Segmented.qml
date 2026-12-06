@@ -40,7 +40,7 @@ Item {
         Behavior on x {
             NumberAnimation {
                 duration: Theme.duration
-                easing.type: Theme.rice.motion === "spring" ? Easing.OutBack : Easing.OutCubic
+                easing.type: Theme.look.motion === "spring" ? Easing.OutBack : Easing.OutCubic
                 easing.overshoot: 1.1
             }
         }

@@ -11,7 +11,6 @@ PanelWindow {
     id: bar
 
     property var anchorsMap: ({})
-    readonly property int shadowPad: Theme.barFloating && Theme.hardShadow > 0 ? Theme.hardShadow : 0
 
     function registerAnchor(name: string, item: Item): void {
         anchorsMap[name] = item;
@@ -27,7 +26,7 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: Theme.barHeight + Theme.barInset + shadowPad
+    implicitHeight: Theme.barHeight + Theme.barInset + Theme.barShadow
     exclusiveZone: Theme.barExclusiveZone
     color: "transparent"
     WlrLayershell.namespace: "phos-bar"
@@ -35,14 +34,8 @@ PanelWindow {
 
     BarContent {
         id: content
-        anchors {
-            left: parent.left
-            right: parent.right
-            top: Theme.barBottom ? undefined : parent.top
-            bottom: Theme.barBottom ? parent.bottom : undefined
-            topMargin: Theme.barBottom ? 0 : Theme.barInset
-            bottomMargin: Theme.barBottom ? Theme.barInset + bar.shadowPad : 0
-        }
+        anchors { left: parent.left; right: parent.right }
+        y: Theme.barBottom ? parent.height - height - Theme.barInset - Theme.barShadow : Theme.barInset
         height: Theme.barHeight
         screen: bar.screen
         barWindow: bar

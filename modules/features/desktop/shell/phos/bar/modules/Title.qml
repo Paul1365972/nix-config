@@ -5,12 +5,10 @@ import Quickshell.Hyprland
 import Quickshell.Widgets
 import qs.theme
 import qs.components
+import ".."
 
-Item {
+BarModule {
     id: root
-
-    required property ShellScreen screen
-    property real maxWidth: 180
 
     readonly property HyprlandToplevel activeToplevel: {
         const active = Hyprland.activeToplevel;
@@ -18,14 +16,17 @@ Item {
     }
     readonly property string appId: activeToplevel?.wayland?.appId ?? ""
     readonly property DesktopEntry entry: appId ? DesktopEntries.heuristicLookup(appId) : null
+    readonly property int padX: pillFrame ? 12 : 4
 
-    visible: activeToplevel !== null
-    implicitWidth: activeToplevel ? Math.min(row.implicitWidth + 8, maxWidth) : 0
-    implicitHeight: 26
+    shown: activeToplevel !== null
+    clickable: false
+    clip: true
+    opacity: slot.elasticWidth < 40 ? 0 : 1
+    implicitWidth: Math.min(row.implicitWidth + padX * 2, slot.elasticWidth)
 
     RowLayout {
         id: row
-        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 4; rightMargin: 4 }
+        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: root.padX; rightMargin: root.padX }
         spacing: 6
 
         IconImage {
