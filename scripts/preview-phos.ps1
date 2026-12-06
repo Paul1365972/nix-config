@@ -35,7 +35,7 @@ touch /etc/exports
 printf '/nix/store 127.0.0.1(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 10.0.0.0/8(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 172.16.0.0/12(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 192.168.0.0/16(ro,fsid=0,no_subtree_check,insecure,no_root_squash)\n' > /etc/exports.d/phos-preview.exports
 $nfsUtilsPath/bin/exportfs -ra
 pkill -x rpc.mountd 2>/dev/null || true
-$nfsUtilsPath/bin/rpc.mountd --no-nfs-version 3
+setsid $nfsUtilsPath/bin/rpc.mountd --no-nfs-version 3 </dev/null >/dev/null 2>&1
 $nfsUtilsPath/bin/rpc.nfsd -N 3 -V 4.2 -U 16
 "@ -replace "`r", ''
 $startNfsFile = "$stateDirectory\start-nfs.sh"

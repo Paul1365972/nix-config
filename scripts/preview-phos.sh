@@ -35,7 +35,7 @@ case "${1:-}" in
       printf '/nix/store 127.0.0.1(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 10.0.0.0/8(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 172.16.0.0/12(ro,fsid=0,no_subtree_check,insecure,no_root_squash) 192.168.0.0/16(ro,fsid=0,no_subtree_check,insecure,no_root_squash)\n' > /etc/exports.d/phos-preview.exports
       $nfs_utils/bin/exportfs -ra
       pkill -x rpc.mountd 2>/dev/null || true
-      $nfs_utils/bin/rpc.mountd --no-nfs-version 3
+      setsid $nfs_utils/bin/rpc.mountd --no-nfs-version 3 </dev/null >/dev/null 2>&1
       $nfs_utils/bin/rpc.nfsd -N 3 -V 4.2 -U 16
     "
     QEMU_KERNEL_PARAMS="nix_store_nfs=10.0.3.2" \
