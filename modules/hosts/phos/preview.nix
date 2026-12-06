@@ -93,9 +93,14 @@ in
 
       home-manager.sharedModules = [
         {
-          wayland.windowManager.hyprland.settings.monitor = lib.mkForce {
-            output = "";
-            scale = 1;
+          wayland.windowManager.hyprland = {
+            settings.monitor = lib.mkForce {
+              output = "";
+              scale = 1;
+            };
+            extraConfig = lib.mkAfter ''
+              hl.config({ quirks = { skip_non_kms_dmabuf_formats = false } })
+            '';
           };
           services.hypridle.enable = lib.mkForce false;
         }

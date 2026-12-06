@@ -2,8 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import qs.theme
@@ -17,25 +15,31 @@ Popout {
     readonly property bool isVinyl: Theme.rice.key === "studio"
     readonly property bool isPastelSpectrum: Theme.rice.key === "bruteon" || Theme.rice.key === "sekaipop"
     readonly property var pastelBands: [Theme.accent, Theme.secondary, Theme.bannerTint, Theme.bannerSecondary]
-    property var bars: []
+    readonly property bool playing: player?.isPlaying ?? false
+    property bool spectrumHeld: false
 
     name: "media"
     cardWidth: 400
 
+    function holdSpectrum(wanted: bool): void {
+        if (wanted === spectrumHeld)
+            return;
+        spectrumHeld = wanted;
+        if (wanted)
+            Cava.acquire();
+        else
+            Cava.release();
+    }
+
+    onPlayingChanged: holdSpectrum(playing)
+    Component.onCompleted: holdSpectrum(playing)
+    Component.onDestruction: holdSpectrum(false)
+
     Timer {
         interval: 1000
         repeat: true
-        running: root.player?.isPlaying ?? false
+        running: root.playing
         onTriggered: root.player?.positionChanged()
-    }
-
-    Process {
-        running: (root.player?.isPlaying ?? false) && !Shell.powerSaving
-        command: ["cava", "-p", Quickshell.shellPath("panels/cava.conf")]
-        stdout: SplitParser {
-            onRead: line => root.bars = line.split(";").filter(Boolean).map(Number)
-        }
-        onRunningChanged: { if (!running) root.bars = []; }
     }
 
     ClippingRectangle {
@@ -61,7 +65,7 @@ Popout {
                     required property int index
                     anchors.bottom: parent.bottom
                     width: (spectrum.width - 31 * spectrum.spacing) / 32
-                    height: Math.max(3, parent.height * (root.bars[index] ?? 0) / 100)
+                    height: Math.max(3, parent.height * (Cava.bars[index] ?? 0) / 100)
                     radius: Theme.radiusFull
                     color: root.isPastelSpectrum ? root.pastelBands[index % root.pastelBands.length] : Theme.accent
                     border.width: root.isPastelSpectrum ? 1 : 0
@@ -86,7 +90,7 @@ Popout {
                 to: 360
                 duration: 14000
                 loops: Animation.Infinite
-                running: root.isVinyl && (root.player?.isPlaying ?? false) && !Shell.powerSaving
+                running: root.isVinyl && root.playing && !Shell.powerSaving
             }
 
             Image {

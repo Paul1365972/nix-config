@@ -60,9 +60,6 @@ hl.config({
     no_update_news = true,
     no_donation_nag = true,
   },
-  quirks = {
-    skip_non_kms_dmabuf_formats = false,
-  },
 })
 
 hl.device({ name = "pixa3854:00-093a:0274-touchpad", accel_profile = "adaptive", sensitivity = 0 })
@@ -121,10 +118,11 @@ hl.window_rule({
   no_focus = true,
 })
 
-hl.workspace_rule({
-  workspace = "special:terminal",
-  on_created_empty = "uwsm app -- kitty --class dropdown-terminal",
-})
+hl.on("workspace.created", function(workspace)
+  if workspace.name == "special:terminal" and workspace.is_empty then
+    hl.exec_cmd("uwsm app -- kitty --class dropdown-terminal", { workspace = "special:terminal" })
+  end
+end)
 
 hl.window_rule({
   name = "dropdown terminal",
@@ -135,7 +133,7 @@ hl.window_rule({
 })
 
 hl.layer_rule({ name = "blur bar", match = { namespace = "^phos-bar$" }, blur = true, blur_popups = true, ignore_alpha = 0.3 })
-hl.layer_rule({ name = "frost surfaces", match = { namespace = "^phos-(launcher|bento|style|session|clipboard|polkit|settings|calendar|media|shortcuts)$" }, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ name = "frost surfaces", match = { namespace = "^phos-(launcher|bento|style|session|clipboard|polkit|settings|calendar|media|shortcuts|voice|battery|weather|menu|edit|wallpapers|dock)$" }, blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ name = "frost notifications", match = { namespace = "^phos-(notifications|osd)$" }, blur = true, ignore_alpha = 0.5 })
 
 local function run(command) return hl.dsp.exec_cmd(command) end
@@ -154,6 +152,8 @@ hl.bind("SUPER + C", app("code.desktop"), { desc = "Apps: VS Code" })
 hl.bind("SUPER + SPACE", panel("launcher"), { desc = "Shell: Launcher" })
 hl.bind("SUPER + R", panel("launcher"), { desc = "Shell: Launcher" })
 hl.bind("SUPER + D", panel("bento"), { desc = "Shell: Bento hub" })
+hl.bind("SUPER + SHIFT + D", run("qs -c phos ipc call shell edit widgets"), { desc = "Shell: Edit desktop" })
+hl.bind("SUPER + W", panel("wallpapers"), { desc = "Shell: Wallpaper wheel" })
 hl.bind("SUPER + V", panel("clipboard"), { desc = "Shell: Clipboard history" })
 hl.bind("SUPER + T", panel("style"), { desc = "Shell: Rices and wallpapers" })
 hl.bind("SUPER + SHIFT + T", run("qs -c phos ipc call rice next"), { desc = "Shell: Next rice" })

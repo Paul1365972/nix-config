@@ -1,0 +1,113 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: root
+
+    readonly property string socketPath: `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/phos-voice.sock`
+    property bool staleSocketRemoved: false
+    property Socket peer: null
+    property var snapshot: null
+
+    readonly property bool inCall: peer !== null && snapshot !== null
+        && Boolean(snapshot.inCall ?? (snapshot.channel || (snapshot.participants ?? []).length > 0))
+    readonly property string channel: inCall ? (snapshot.channel ?? "") : ""
+    readonly property string guildName: inCall ? (snapshot.guildName ?? "") : ""
+    readonly property string guildIcon: inCall ? (snapshot.guildIcon ?? "") : ""
+    readonly property string selfId: inCall ? String(snapshot.selfId ?? "") : ""
+    readonly property bool muted: inCall && Boolean(snapshot.muted)
+    readonly property bool deafened: inCall && Boolean(snapshot.deafened)
+    readonly property var participants: {
+        if (!inCall)
+            return [];
+        const everyone = (snapshot.participants ?? []).map(entry => {
+            const id = String(entry.id ?? "");
+            return {
+                id: id,
+                name: entry.name ?? "Unknown",
+                avatar: entry.avatar ?? "",
+                speaking: Boolean(entry.speaking),
+                muted: Boolean(entry.muted),
+                deafened: Boolean(entry.deafened),
+                self: Boolean(entry.self) || (id !== "" && id === selfId)
+            };
+        });
+        return everyone.filter(entry => entry.self).concat(everyone.filter(entry => !entry.self));
+    }
+    readonly property int count: participants.length
+
+    function receive(connection: Socket, line: string): void {
+        let message = null;
+        try {
+            message = JSON.parse(line);
+        } catch (error) {
+            return;
+        }
+        if (message === null || typeof message !== "object" || (message.type !== undefined && message.type !== "state"))
+            return;
+        peer = connection;
+        snapshot = message;
+    }
+
+    function drop(connection: Socket): void {
+        if (peer !== connection)
+            return;
+        peer = null;
+        snapshot = null;
+    }
+
+    function send(command: var): void {
+        if (peer === null)
+            return;
+        peer.write(`${JSON.stringify(Object.assign({ type: "command" }, command))}\n`);
+        peer.flush();
+    }
+
+    function toggleMute(): void {
+        send({ mute: !muted });
+    }
+
+    function toggleDeafen(): void {
+        send({ deaf: !deafened });
+    }
+
+    Process {
+        command: ["rm", "-f", root.socketPath]
+        running: !Settings.isGreeter
+        onExited: root.staleSocketRemoved = true
+    }
+
+    SocketServer {
+        active: root.staleSocketRemoved
+        path: root.socketPath
+        handler: Component {
+            Socket {
+                id: connection
+
+                parser: SplitParser {
+                    onRead: line => root.receive(connection, line)
+                }
+                onConnectionStateChanged: {
+                    if (!connected)
+                        root.drop(connection);
+                }
+            }
+        }
+    }
+
+    IpcHandler {
+        target: "voice"
+
+        function mute(): void {
+            root.toggleMute();
+        }
+
+        function deafen(): void {
+            root.toggleDeafen();
+        }
+    }
+}

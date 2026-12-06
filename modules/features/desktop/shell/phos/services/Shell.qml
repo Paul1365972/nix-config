@@ -9,21 +9,49 @@ import Quickshell.Services.UPower
 Singleton {
     id: root
 
-    property string active
+    property string active: ""
     property ShellScreen screen
     property bool keepAwake: false
-    readonly property bool powerSaving: PowerProfiles.profile === PowerProfile.PowerSaver
+    property bool menuOpen: false
+    property real menuX: 0
+    property real menuY: 0
+    property ShellScreen menuScreen
+    property string editTab: "widgets"
 
+    readonly property bool powerSaving: PowerProfiles.profile === PowerProfile.PowerSaver
     readonly property alias now: clock.date
     readonly property ShellScreen focusedScreen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null
-
     readonly property bool nightLight: Settings.nightLight === "on" || (Settings.nightLight === "auto" && (clock.hours >= 20 || clock.hours < 7))
     readonly property string nightLightLabel: Settings.nightLight === "auto" ? (nightLight ? "Auto, on" : "Auto, off") : Settings.nightLight === "on" ? "On" : "Off"
 
+    function isOpen(name: string, targetScreen: ShellScreen): bool {
+        return active === name && screen === targetScreen;
+    }
+
     function toggle(name: string, targetScreen: ShellScreen): void {
+        closeMenu();
         const closing = active === name && screen === targetScreen;
         screen = targetScreen;
         active = closing ? "" : name;
+    }
+
+    function openEdit(targetScreen: ShellScreen, tab: string): void {
+        closeMenu();
+        editTab = tab || "widgets";
+        screen = targetScreen ?? focusedScreen;
+        active = "edit";
+    }
+
+    function openMenu(targetScreen: ShellScreen, x: real, y: real): void {
+        active = "";
+        menuScreen = targetScreen ?? focusedScreen;
+        menuX = x;
+        menuY = y;
+        menuOpen = true;
+    }
+
+    function closeMenu(): void {
+        menuOpen = false;
     }
 
     function cycleNightLight(): void {
@@ -43,6 +71,10 @@ Singleton {
     IpcHandler {
         target: "shell"
         function toggle(name: string): void { root.toggle(name, root.focusedScreen); }
-        function close(): void { root.active = ""; }
+        function edit(tab: string): void { root.openEdit(root.focusedScreen, tab || "widgets"); }
+        function close(): void {
+            root.active = "";
+            root.closeMenu();
+        }
     }
 }

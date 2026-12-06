@@ -12,7 +12,9 @@ _: {
           ''
             cp -r ${./phos} $out
             chmod -R u+w $out
-            qsb --qt6 -o $out/shaders/wallfx.frag.qsb $out/shaders/wallfx.frag
+            for shader in "$out"/shaders/*.frag; do
+              qsb --qt6 -o "$shader.qsb" "$shader"
+            done
           '';
     in
     {

@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.services
+import qs.theme
 
 Scope {
     id: root
@@ -11,9 +12,10 @@ Scope {
         return colorValue.toString().slice(1, 7);
     }
 
-    function applyHyprland(): void {
+    function applyHyprland(suppressAnimations: bool): void {
         const rice = Theme.rice;
         const lively = !Shell.powerSaving;
+        const animate = !suppressAnimations && rice.motion !== "none" && lively;
         const windows = rice.motion === "spring" ? `spring = "bouncy"` : `bezier = "standard"`;
         const shadowSharp = rice.hardShadow > 0 ? "true" : "false";
         const shadowRange = rice.hardShadow > 0 ? 1 : 18;
@@ -31,7 +33,7 @@ Scope {
                 blur = { enabled = ${rice.blur && lively} },
                 shadow = { enabled = ${rice.shadow && lively}, sharp = ${shadowSharp}, range = ${shadowRange}, render_power = ${shadowPower}, offset = ${shadowOffset}, color = ${shadowColor} },
               },
-              animations = { enabled = ${rice.motion !== "none" && lively} },
+              animations = { enabled = ${animate} },
               misc = { background_color = "rgb(${hex(Theme.background)})" },
             })
             hl.animation({ leaf = "windowsIn", enabled = true, speed = ${rice.motion === "snap" ? 2 : 4}, ${windows}, style = "popin 90%" })
@@ -59,13 +61,16 @@ Scope {
     }
 
     function syncGreeter(): void {
-        const wallPath = Wallpapers.path;
+        const wallPath = Wallpapers.lockPath || Wallpapers.path;
         const greeterWall = wallPath !== "" ? "/var/lib/phos-greeter/wallpaper" : "";
         const payload = JSON.stringify({
             rice: Settings.rice,
+            sekaiGroup: Settings.sekaiGroup,
+            sekaiDark: Settings.sekaiDark,
             accentFromWallpaper: Settings.accentFromWallpaper,
             tsukiParchment: Settings.tsukiParchment,
-            wallpapers: greeterWall !== "" ? { [Settings.rice]: greeterWall } : {}
+            wallpapers: greeterWall !== "" ? { [Settings.rice]: greeterWall } : {},
+            lockWallpapers: greeterWall !== "" ? { [Settings.rice]: greeterWall } : {}
         });
         Quickshell.execDetached(["sh", "-c",
             `dir=/var/lib/phos-greeter; [ -d "$dir" ] || exit 0; ` +
@@ -75,8 +80,8 @@ Scope {
         ]);
     }
 
-    function apply(): void {
-        applyHyprland();
+    function apply(suppressAnimations: bool): void {
+        applyHyprland(suppressAnimations);
         const lines = [
             `foreground ${Theme.text}`,
             `background ${Theme.background}`,
@@ -97,31 +102,43 @@ Scope {
         kitty.setText(lines.join("\n") + "\n");
         applyGtk();
         syncGreeter();
+        if (suppressAnimations)
+            restoreAnimTimer.restart();
     }
 
-    Component.onCompleted: Qt.callLater(apply)
+    Timer {
+        id: restoreAnimTimer
+        interval: 170
+        onTriggered: root.applyHyprland(false)
+    }
+
+    Component.onCompleted: Qt.callLater(() => apply(false))
 
     Connections {
         target: Theme
-        function onRiceChanged(): void { Qt.callLater(root.apply); }
-        function onAccentChanged(): void { Qt.callLater(root.apply); }
+        function onCommitRequested(key: string): void {
+            Quickshell.execDetached(["hyprctl", "eval", "hl.config({ animations = { enabled = false } })"]);
+        }
+        function onRiceChanged(): void { Qt.callLater(() => root.apply(Theme.switching)); }
+        function onAccentChanged(): void { Qt.callLater(() => root.apply(false)); }
     }
 
     Connections {
         target: Wallpapers
         function onPathChanged(): void { Qt.callLater(root.syncGreeter); }
+        function onLockPathChanged(): void { Qt.callLater(root.syncGreeter); }
     }
 
     Connections {
         target: Shell
-        function onPowerSavingChanged(): void { root.applyHyprland(); }
+        function onPowerSavingChanged(): void { root.applyHyprland(false); }
     }
 
     Connections {
         target: Hyprland
         function onRawEvent(event: HyprlandEvent): void {
             if (event.name === "configreloaded")
-                root.applyHyprland();
+                root.applyHyprland(false);
         }
     }
 
@@ -152,10 +169,7 @@ Scope {
 
     IpcHandler {
         target: "rice"
-        function set(key: string): void {
-            if (Theme.rices.some(rice => rice.key === key))
-                Settings.rice = key;
-        }
+        function set(key: string): void { Theme.switchTo(key); }
         function next(): void { Theme.cycle(1); }
     }
 }

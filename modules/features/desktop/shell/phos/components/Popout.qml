@@ -12,28 +12,23 @@ PanelWindow {
     required property QsWindow barWindow
     required property string name
     property int cardWidth: 380
+    property var extraGrabWindows: []
+    property bool fromBottom: Theme.barBottom
     default property alias content: column.data
 
-    readonly property bool fromLeftRail: Theme.barIsLeftRail
     readonly property int shadowMargin: Theme.hardShadow + 4
-    readonly property real anchorCenterX: anchorItem.mapToItem(null, anchorItem.width / 2, 0).x
-    readonly property real anchorCenterY: anchorItem.mapToItem(null, 0, anchorItem.height / 2).y
+    readonly property real anchorCenterX: anchorItem ? anchorItem.mapToItem(null, anchorItem.width / 2, 0).x : (screenWidth / 2)
     readonly property int screenWidth: barWindow.screen?.width ?? 1600
-    readonly property int screenHeight: barWindow.screen?.height ?? 1000
     readonly property int clampedLeft: Math.round(Math.max(8, Math.min(screenWidth - cardWidth - shadowMargin - 8, anchorCenterX - cardWidth / 2)))
-    readonly property int clampedTop: Math.round(Math.max(12, Math.min(screenHeight - implicitHeight - 12, anchorCenterY - implicitHeight / 2)))
 
     screen: barWindow.screen
     anchors {
-        top: fromLeftRail || !Theme.rice.barBottom
-        bottom: !fromLeftRail && Theme.rice.barBottom
+        top: !fromBottom
+        bottom: fromBottom
         left: true
     }
-    margins {
-        left: fromLeftRail ? Theme.barWidth + Theme.barInset + 10 : clampedLeft
-        top: fromLeftRail ? clampedTop : 0
-    }
-    implicitWidth: cardWidth + shadowMargin + (fromLeftRail ? 12 : 0)
+    margins.left: clampedLeft
+    implicitWidth: cardWidth + shadowMargin
     implicitHeight: card.height + shadowMargin + 12
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
@@ -45,7 +40,7 @@ PanelWindow {
 
     HyprlandFocusGrab {
         active: true
-        windows: [root, root.barWindow]
+        windows: [root, root.barWindow, ...root.extraGrabWindows]
         onCleared: {
             if (Shell.active === root.name && Shell.screen === root.screen)
                 Shell.active = "";
@@ -57,15 +52,13 @@ PanelWindow {
 
         property real reveal: 0
 
-        x: root.fromLeftRail ? 4 + (1 - reveal) * -14 : 0
-        y: root.fromLeftRail
-            ? 4
-            : (Theme.rice.barBottom ? root.height - height - root.shadowMargin - 4 : 6) + (1 - reveal) * (Theme.rice.barBottom ? 12 : -10)
+        x: 0
+        y: (root.fromBottom ? root.height - height - root.shadowMargin - 4 : 6) + (1 - reveal) * (root.fromBottom ? 12 : -10)
         width: root.cardWidth
         height: column.implicitHeight + Theme.padding * 2
         opacity: reveal
         scale: 0.94 + 0.06 * reveal
-        transformOrigin: root.fromLeftRail ? Item.Left : Theme.rice.barBottom ? Item.Bottom : Item.Top
+        transformOrigin: root.fromBottom ? Item.Bottom : Item.Top
 
         Component.onCompleted: revealAnim.start()
 
