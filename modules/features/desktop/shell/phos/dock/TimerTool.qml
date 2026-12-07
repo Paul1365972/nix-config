@@ -23,7 +23,7 @@ DockTool {
 
         Icon {
             anchors.centerIn: parent
-            name: root.timer?.paused ? "pause" : Pomodoro.icon(root.timer?.id ?? "")
+            name: root.timer?.paused ? "pause" : "timer"
             size: 13
             filled: true
             color: root.ink

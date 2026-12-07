@@ -63,14 +63,6 @@ Popout {
                 onClicked: Timers.toggle(root.frontId)
             }
 
-            PlateAction {
-                visible: Pomodoro.session?.timer === root.frontId
-                ink: plate.ink
-                icon: "skip_next"
-                label: "Skip"
-                onClicked: Pomodoro.skip()
-            }
-
             Item { Layout.fillWidth: true }
 
             PlateAction {
@@ -129,49 +121,6 @@ Popout {
         onAccepted: entered => {
             if (Timers.startFrom(entered.trim().replace(/^(\d+)(?=\s|$)/, "$1m")) !== "")
                 text = "";
-        }
-    }
-
-    SectionTag {
-        width: parent.width
-        text: "Pomodoro"
-        detail: `${Pomodoro.cycle.focus} · ${Pomodoro.cycle.shortBreak} · ${Pomodoro.cycle.longBreak} min`
-    }
-
-    RowLayout {
-        width: parent.width
-        spacing: 6
-
-        Repeater {
-            model: Pomodoro.cycle.rounds
-
-            StateMark {
-                required property int index
-
-                tone: Pomodoro.active && index < Pomodoro.session.round ? "good" : "idle"
-            }
-        }
-
-        Txt {
-            Layout.fillWidth: true
-            Layout.leftMargin: 4
-            text: Pomodoro.active ? Pomodoro.phases[Pomodoro.session.phase].label : ""
-            color: Theme.textMuted
-            font.pixelSize: Theme.fontSmall
-        }
-
-        Chip {
-            visible: Pomodoro.active
-            icon: "skip_next"
-            label: "Skip"
-            onClicked: Pomodoro.skip()
-        }
-
-        Chip {
-            icon: Pomodoro.active ? "stop" : "target"
-            label: Pomodoro.active ? "Stop" : "Start focus"
-            highlighted: Pomodoro.active
-            onClicked: Pomodoro.toggle()
         }
     }
 }

@@ -23,7 +23,6 @@ LauncherProvider {
         Hardware: Hardware,
         Firmware: Firmware,
         Equalizer: Equalizer,
-        Pomodoro: Pomodoro,
         Shelf: Shelf,
         Picture: Picture,
         Stage: stage,

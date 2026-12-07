@@ -34,8 +34,6 @@ var list = [
     { id: "burst-muting", label: "Mute notification bursts", icon: "speed", keywords: "notifications spam mute", run: "Settings.notificationBurstMuting" },
     { id: "equalizer", label: "Equalizer", icon: "equalizer", keywords: "audio sound bass treble", run: ["equalizer", "toggle"], state: "Equalizer.enabled" },
     { id: "equalizer-bypass", label: "Bypass the equalizer", icon: "compare", keywords: "audio sound compare flat", run: "Equalizer.bypassed" },
-    { id: "pomodoro", label: "Pomodoro", icon: "target", keywords: "focus timer break", run: "Pomodoro.toggle", state: "Pomodoro.active" },
-    { id: "pomodoro-skip", label: "Skip the Pomodoro phase", icon: "skip_next", keywords: "focus timer break next", run: "Pomodoro.skip" },
     { id: "note", label: "Add a sticky note", icon: "sticky_note_2", keywords: "notes write memo", run: "Stage.note" },
     { id: "shelf", label: "Shelf", icon: "inventory_2", keywords: "files tray drop park", run: "Shelf.open" },
     { id: "shelf-clear", label: "Clear the shelf", icon: "delete_sweep", keywords: "files tray empty", run: "Shelf.clear" },
