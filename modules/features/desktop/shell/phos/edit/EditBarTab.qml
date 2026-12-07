@@ -11,8 +11,10 @@ ColumnLayout {
     id: root
 
     property string dragId: ""
+    property string pressId: ""
     property string hoverId: ""
 
+    readonly property var selected: Modules.find(Edit.selectedModule) ?? null
     readonly property var zoneWells: [startWell, beforeWell, centerWell, afterWell, endWell]
     readonly property var hiddenIds: Modules.list.map(module => module.id).filter(id => !Look.hasModule(id))
 
@@ -41,9 +43,28 @@ ColumnLayout {
             Look.moveModule(dragId, well.zone, index);
     }
 
+    function drop(): void {
+        if (dragId !== "")
+            Look.endGesture();
+        dragId = "";
+        pressId = "";
+    }
+
     spacing: 8
+    Component.onDestruction: drop()
+
+    EditInspector {
+        visible: root.selected !== null
+        Layout.fillWidth: true
+        entry: root.selected
+        settings: Look.moduleSettings(Edit.selectedModule)
+        onFaceChosen: key => Look.setModuleFace(Edit.selectedModule, key)
+        onOptionChosen: (key, value) => Look.setModuleOption(Edit.selectedModule, key, value)
+        onDismissed: Edit.selectedModule = ""
+    }
 
     RowLayout {
+        visible: root.selected === null
         Layout.fillWidth: true
         spacing: 10
 
@@ -79,6 +100,21 @@ ColumnLayout {
         }
 
         Item { Layout.fillWidth: true }
+
+        Icon {
+            visible: Edit.overflow.length > 0
+            name: "more_horiz"
+            size: 18
+            color: Theme.warning
+        }
+
+        Txt {
+            visible: Edit.overflow.length > 0
+            text: Edit.overflow.length === 1 ? "1 module has no room and waits behind the dots" : `${Edit.overflow.length} modules have no room and wait behind the dots`
+            color: Theme.warning
+            font.pixelSize: Theme.fontSmall
+            font.weight: Font.DemiBold
+        }
     }
 
     Item {
@@ -111,21 +147,32 @@ ColumnLayout {
         }
 
         MouseArea {
+            property point pressPoint
+
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: root.dragId !== "" ? Qt.ClosedHandCursor : root.hoverId !== "" ? Qt.OpenHandCursor : Qt.ArrowCursor
-            onPressed: mouse => root.dragId = root.chipAt(mouse.x, mouse.y)
+            onPressed: mouse => {
+                root.pressId = root.chipAt(mouse.x, mouse.y);
+                pressPoint = Qt.point(mouse.x, mouse.y);
+            }
             onPositionChanged: mouse => {
+                if (root.dragId === "" && root.pressId !== "" && Math.hypot(mouse.x - pressPoint.x, mouse.y - pressPoint.y) > 6) {
+                    Look.beginGesture();
+                    root.dragId = root.pressId;
+                }
                 if (root.dragId !== "")
                     root.carry(mouse.x, mouse.y);
                 else
                     root.hoverId = root.chipAt(mouse.x, mouse.y);
             }
             onReleased: mouse => {
-                root.dragId = "";
+                if (root.dragId === "")
+                    Edit.selectedModule = root.pressId === Edit.selectedModule ? "" : root.pressId;
+                root.drop();
                 root.hoverId = root.chipAt(mouse.x, mouse.y);
             }
-            onCanceled: root.dragId = ""
+            onCanceled: root.drop()
             onExited: root.hoverId = ""
 
             ModuleChip {
@@ -151,17 +198,20 @@ ColumnLayout {
         required property string moduleId
         property bool lifted: false
         property bool muted: false
+        property bool compact: false
 
         readonly property var module: Modules.find(moduleId) ?? { label: "", icon: "" }
         readonly property bool hovered: root.dragId === "" && root.hoverId === moduleId
-        readonly property color ink: lifted ? Theme.accentText : muted ? Theme.textMuted : Theme.text
+        readonly property bool selected: !lifted && Edit.selectedModule === moduleId
+        readonly property bool crowded: !lifted && Edit.overflow.includes(moduleId)
+        readonly property color ink: lifted ? Theme.accentText : muted && !selected ? Theme.textMuted : Theme.text
 
         implicitWidth: glyph.width + Math.ceil(labelMetrics.advanceWidth) + 24
         implicitHeight: 26
         radius: Theme.radiusFull
-        color: lifted ? Theme.accent : hovered ? Theme.surfaceHigh : Theme.surface
-        border.width: Theme.borderWidth > 1 || hovered ? Theme.borderWidth : 1
-        border.color: hovered ? Theme.accentInk : Theme.borderWidth > 1 ? Theme.frame : Theme.outline
+        color: lifted ? Theme.accent : hovered || selected ? Theme.surfaceHigh : Theme.surface
+        border.width: selected ? 2 : Theme.borderWidth > 1 || hovered ? Theme.borderWidth : 1
+        border.color: hovered || selected ? Theme.accentInk : crowded ? Theme.warning : Theme.borderWidth > 1 ? Theme.frame : Theme.outline
         opacity: !lifted && root.dragId === moduleId ? 0.3 : 1
         rotation: lifted ? -3 : 0
 
@@ -173,7 +223,7 @@ ColumnLayout {
 
         Icon {
             id: glyph
-            x: 8
+            x: chip.compact ? (chip.width - width) / 2 : 8
             anchors.verticalCenter: parent.verticalCenter
             width: 15
             name: chip.module.icon
@@ -183,6 +233,7 @@ ColumnLayout {
 
         Txt {
             id: label
+            visible: !chip.compact
             anchors { left: glyph.right; leftMargin: 5; right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
             text: chip.module.label
             color: chip.ink
@@ -258,6 +309,7 @@ ColumnLayout {
                     required property string modelData
 
                     width: implicitWidth * well.squeeze
+                    compact: well.squeeze < 0.95
                     moduleId: modelData
                     muted: well.zone === ""
                 }

@@ -17,8 +17,8 @@ Card {
     readonly property var tabs: [
         { key: "presets", label: "PRESETS", icon: "bookmarks", content: presetsTab, hint: "A preset is the whole look: style, palette, bar, widgets and wallpaper" },
         { key: "style", label: "STYLE", icon: "palette", content: styleTab, hint: "Shapes and type come from the style, colours from one of its palettes" },
-        { key: "bar", label: "BAR", icon: "toolbar", content: barTab, hint: "Drag modules between zones, the bar follows as you go", reset: () => Look.resetBar() },
-        { key: "widgets", label: "WIDGETS", icon: "widgets", content: widgetsTab, hint: "Drag widgets on the stage, they snap to edges and to each other", reset: () => Look.resetWidgets() }
+        { key: "bar", label: "BAR", icon: "toolbar", content: barTab, hint: "Drag between zones, click for faces and options", reset: () => Look.resetBar() },
+        { key: "widgets", label: "WIDGETS", icon: "widgets", content: widgetsTab, hint: "Drag to place, click for faces and options", reset: () => Look.resetWidgets() }
     ]
     readonly property var tab: tabs.find(candidate => candidate.key === Shell.editTab) ?? tabs[0]
 
@@ -62,6 +62,18 @@ Card {
             }
 
             ShelfButton {
+                icon: "undo"
+                enabled: Look.canUndo
+                onClicked: Look.undo()
+            }
+
+            ShelfButton {
+                icon: "redo"
+                enabled: Look.canRedo
+                onClicked: Look.redo()
+            }
+
+            ShelfButton {
                 visible: root.tab.reset !== undefined
                 icon: "restart_alt"
                 label: root.resetArmed ? "SURE?" : "RESET"
@@ -75,7 +87,7 @@ Card {
                         return;
                     }
                     resetDisarm.stop();
-                    Edit.selectedWidget = "";
+                    Edit.clearSelection();
                     root.tab.reset();
                 }
             }
@@ -140,6 +152,7 @@ Card {
 
         implicitWidth: buttonRow.implicitWidth + 26
         implicitHeight: 36
+        opacity: enabled ? 1 : 0.45
         restColor: Theme.surfaceHigh
         highlighted: active
         highlightColor: tint
@@ -160,6 +173,7 @@ Card {
             }
 
             Txt {
+                visible: button.label !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 text: button.label
                 color: button.ink

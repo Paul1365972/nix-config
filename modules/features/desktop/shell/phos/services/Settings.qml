@@ -13,6 +13,7 @@ Singleton {
     property alias launchCounts: settings.launchCounts
     property alias weatherLocation: settings.weatherLocation
     property alias nightLight: settings.nightLight
+    property alias notificationBurstMuting: settings.notificationBurstMuting
 
     function countLaunch(id: string): void {
         const counts = Object.assign({}, settings.launchCounts);
@@ -20,19 +21,9 @@ Singleton {
         settings.launchCounts = counts;
     }
 
-    FileView {
-        path: isGreeter ? "" : `${Quickshell.env("HOME")}/.local/state/phos/settings.json`
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onAdapterUpdated: {
-            if (!isGreeter)
-                writeAdapter();
-        }
-        onLoadFailed: error => {
-            if (!isGreeter && error === FileViewError.FileNotFound)
-                writeAdapter();
-        }
+    StateFile {
+        name: "settings"
+        stored: !isGreeter
 
         JsonAdapter {
             id: settings
@@ -42,6 +33,7 @@ Singleton {
             property var launchCounts: ({})
             property string weatherLocation: ""
             property string nightLight: "auto"
+            property bool notificationBurstMuting: false
         }
     }
 }

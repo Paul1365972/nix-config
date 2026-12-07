@@ -1,139 +1,95 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
-import Quickshell.Io
-import qs.services
 import qs.components
+import qs.services
+import qs.launcher
+import "../launcher/Providers.js" as Providers
 
 SearchOverlay {
     id: root
 
-    readonly property string projectRoot: `${Quickshell.env("HOME")}/Programming/`
-    property var projects: []
-    property bool projectsLoaded: false
-    property string calculation: ""
-    property string calculated: ""
+    readonly property var chosen: Providers.asked(query)
+    readonly property string term: (chosen ? query.slice(chosen.prefix.length) : query).trim()
+    readonly property int limit: 50
 
-    readonly property string mode: query.startsWith("=") ? "calculate" : query.startsWith(">") ? "run" : query.startsWith("/") ? "projects" : "apps"
-    readonly property string term: mode === "apps" ? query.trim() : query.slice(1).trim()
-
-    results: {
-        switch (mode) {
-        case "calculate":
-            return calculation && calculated === term ? [{ title: calculation, detail: "Enter copies the result", icon: "calculate" }] : [];
-        case "run":
-            return term ? [{ title: term, detail: "Run in a terminal", icon: "terminal" }] : [];
-        case "projects":
-            return projects.filter(path => matches(path.slice(projectRoot.length).toLowerCase(), term.toLowerCase())).slice(0, 40).map(path => {
-                const parts = path.split("/");
-                return { title: parts.pop(), detail: parts.pop(), icon: "folder_code", path };
-            });
-        default:
-            return DesktopEntries.applications.values
-                .filter(entry => !entry.noDisplay)
-                .map(entry => ({ entry, rank: score(entry, term) }))
-                .filter(item => item.rank > 0)
-                .sort((left, right) => right.rank - left.rank || left.entry.name.localeCompare(right.entry.name))
-                .slice(0, 40)
-                .map(({ entry }) => ({ title: entry.name, detail: entry.comment || entry.genericName, image: entry.icon, id: entry.id }));
+    function slotOf(provider: var): Loader {
+        for (let index = 0; index < slots.count; index++) {
+            const slot = slots.itemAt(index);
+            if (slot?.modelData.key === provider.key)
+                return slot;
         }
+        return null;
     }
 
-    function matches(text: string, pattern: string): bool {
-        let position = 0;
-        for (const character of pattern) {
-            position = text.indexOf(character, position);
-            if (position < 0)
-                return false;
-            position++;
-        }
-        return true;
-    }
-
-    function score(entry: DesktopEntry, pattern: string): real {
-        const usage = Math.min(30, (Settings.launchCounts[entry.id] ?? 0) * 3);
-        if (!pattern)
-            return 1 + usage;
-        const name = entry.name.toLowerCase();
-        const lowered = pattern.toLowerCase();
-        const extra = `${entry.genericName} ${entry.keywords} ${entry.comment}`.toLowerCase();
-        let base = 0;
-        if (name.startsWith(lowered))
-            base = 100;
-        else if (name.split(/[\s\-_.]/).some(word => word.startsWith(lowered)))
-            base = 80;
-        else if (name.includes(lowered))
-            base = 60;
-        else if (extra.includes(lowered))
-            base = 35;
-        else if (matches(name, lowered))
-            base = 20;
-        return base > 0 ? base + usage : 0;
+    function adopt(): void {
+        if (LauncherQuery.pending === "")
+            return;
+        fill(LauncherQuery.pending);
+        LauncherQuery.pending = "";
     }
 
     name: "launcher"
-    icon: mode === "calculate" ? "calculate" : mode === "run" ? "terminal" : mode === "projects" ? "folder_code" : "search"
-    placeholder: "Search apps   ·   = calculate   ·   > run   ·   / projects"
-    onSelected: (result, alternate) => {
-        switch (mode) {
-        case "calculate":
-            Quickshell.execDetached(["wl-copy", "--", result.title]);
-            break;
-        case "run":
-            Quickshell.execDetached(["uwsm", "app", "--", "kitty", "--hold", "sh", "-c", term]);
-            break;
-        case "projects":
-            Quickshell.execDetached(alternate ? ["uwsm", "app", "--", "kitty", "--directory", result.path] : ["uwsm", "app", "--", "code", result.path]);
-            break;
-        default:
-            Settings.countLaunch(result.id);
-            Quickshell.execDetached(["uwsm", "app", "--", `${result.id}.desktop`]);
+    icon: chosen?.icon ?? "search"
+    placeholder: chosen?.placeholder ?? "Search apps, windows and actions   ·   25m starts a timer"
+    columns: chosen?.columns ?? 1
+    allowRemoval: chosen?.removal ?? false
+    legend: Providers.prefixed
+    legendKey: chosen?.key ?? ""
+    emptyText: chosen ? (slotOf(chosen)?.item?.hint ?? "") : term !== "" ? "No match" : ""
+    results: {
+        const found = [];
+        for (let index = 0; index < slots.count; index++) {
+            const slot = slots.itemAt(index);
+            if (!slot?.item || !slot.asked)
+                continue;
+            for (const result of slot.item.results)
+                found.push(Object.assign({}, result, { provider: slot.item, rank: (result.rank ?? 0) + (slot.modelData.boost ?? 0) }));
+        }
+        return chosen ? found : found.sort((left, right) => right.rank - left.rank).slice(0, limit);
+    }
+
+    Component.onCompleted: adopt()
+    onSelected: (result, alternate) => result.provider.activate(result, alternate)
+    onRemoveRequested: result => result.provider.remove(result)
+
+    Connections {
+        target: LauncherQuery
+
+        function onPendingChanged(): void {
+            root.adopt();
         }
     }
 
-    readonly property string expression: mode === "calculate" ? term : ""
+    Repeater {
+        id: slots
+        model: Providers.list
 
-    onExpressionChanged: {
-        if (expression) {
-            if (!calculator.running)
-                calculator.start(expression);
-        } else {
-            calculation = "";
-        }
-    }
+        Loader {
+            id: slot
 
-    Process {
-        id: calculator
+            required property var modelData
+            readonly property bool exclusive: root.chosen?.key === modelData.key
+            readonly property bool asked: exclusive || (root.chosen === null && modelData.boost !== undefined)
 
-        property string expression
+            source: Qt.resolvedUrl(`../launcher/${modelData.component}.qml`)
 
-        function start(text: string): void {
-            expression = text;
-            command = ["qalc", "--terse", "--", text];
-            running = true;
-        }
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.calculation = text.trim();
-                root.calculated = calculator.expression;
+            Binding {
+                target: slot.item
+                property: "asked"
+                value: slot.asked
             }
-        }
-        onExited: {
-            if (root.expression && root.expression !== expression)
-                start(root.expression);
-        }
-    }
 
-    Process {
-        running: root.mode === "projects" && !root.projectsLoaded
+            Binding {
+                target: slot.item
+                property: "exclusive"
+                value: slot.exclusive
+            }
 
-        command: ["find", "-L", root.projectRoot, "-mindepth", "2", "-maxdepth", "2", "-type", "d", "-not", "-name", ".*"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.projects = text.trim().split("\n").filter(line => line !== "").sort();
-                root.projectsLoaded = true;
+            Binding {
+                target: slot.item
+                property: "term"
+                value: slot.asked ? root.term : ""
             }
         }
     }

@@ -97,6 +97,7 @@ WidgetCard {
         }
 
         RowLayout {
+            visible: root.options.week
             Layout.fillWidth: true
             spacing: 4
 

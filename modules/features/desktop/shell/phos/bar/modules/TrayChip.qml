@@ -5,19 +5,20 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import qs.theme
+import qs.services
 import qs.components
 import ".."
 
 BarModule {
     id: root
 
-    property int maxIcons: 6
     property bool expanded: false
 
-    readonly property var items: SystemTray.items.values
+    readonly property SystemTrayItem replaced: Look.hasModule("inputMode") ? InputMode.indicator : null
+    readonly property var items: SystemTray.items.values.filter(item => item !== replaced)
     readonly property int total: items.length
-    readonly property int shownCount: expanded ? total : Math.min(total, maxIcons)
-    readonly property bool hasOverflow: total > maxIcons
+    readonly property int shownCount: expanded ? total : Math.min(total, options.limit)
+    readonly property bool hasOverflow: total > options.limit
 
     shown: total > 0
     clickable: false

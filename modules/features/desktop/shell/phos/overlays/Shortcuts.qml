@@ -2,54 +2,22 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
 import qs.theme
 import qs.services
 import qs.components
+import qs.keybinds
+import "../keybinds/KeyboardLayout.js" as Board
 
 Overlay {
     id: root
 
-    property var sections: []
+    readonly property var sections: group(Keybinds.live)
     readonly property int columnCount: width > 1100 ? 3 : 2
     readonly property var columns: arrange(sections, columnCount)
 
-    readonly property var modifiers: [
-        { mask: 64, label: "Super", accented: true },
-        { mask: 4, label: "Ctrl" },
-        { mask: 8, label: "Alt" },
-        { mask: 1, label: "Shift" }
-    ]
-    readonly property var keys: ({
-        "return": { icons: ["keyboard_return"] },
-        "left": { icons: ["arrow_back"] },
-        "right": { icons: ["arrow_forward"] },
-        "up": { icons: ["arrow_upward"] },
-        "down": { icons: ["arrow_downward"] },
-        "space": { label: "Space" },
-        "tab": { label: "Tab" },
-        "escape": { label: "Esc" },
-        "print": { label: "Print" },
-        "slash": { label: "/" },
-        "backslash": { label: "\\" },
-        "grave": { label: "`" },
-        "mouse:272": { icons: ["left_click"], label: "Drag" },
-        "mouse:273": { icons: ["right_click"], label: "Drag" },
-        "xf86audioraisevolume": { icons: ["volume_up"] },
-        "xf86audiolowervolume": { icons: ["volume_down"] },
-        "xf86audiomute": { icons: ["volume_off"] },
-        "xf86audiomicmute": { icons: ["mic_off"] },
-        "xf86monbrightnessup": { icons: ["brightness_high"] },
-        "xf86monbrightnessdown": { icons: ["brightness_low"] },
-        "xf86audioplay": { icons: ["play_arrow"] },
-        "xf86audiopause": { icons: ["pause"] },
-        "xf86audioprev": { icons: ["skip_previous"] },
-        "xf86audionext": { icons: ["skip_next"] }
-    })
-
     function group(binds: var): var {
         const grouped = [];
-        for (const bind of binds.filter(candidate => candidate.has_description)) {
+        for (const bind of binds.filter(candidate => candidate.has_description && candidate.submap === "")) {
             const separator = bind.description.indexOf(": ");
             const title = separator < 0 ? "Other" : bind.description.slice(0, separator);
             const label = separator < 0 ? bind.description : bind.description.slice(separator + 2);
@@ -65,9 +33,8 @@ Overlay {
     }
 
     function capsOf(chord: var): var {
-        const held = modifiers.filter(modifier => chord.mask & modifier.mask);
         const pressed = collapse(chord.keys);
-        return [...held, ...pressed.map((cap, index) => Object.assign({ alternative: index > 0 }, cap))];
+        return [...Board.held(chord.mask), ...pressed.map((cap, index) => Object.assign({ alternative: index > 0 }, cap))];
     }
 
     function collapse(names: var): var {
@@ -79,7 +46,7 @@ Overlay {
             return [{ icons: ["mouse"], label: "Scroll" }];
         if (names.length > 2 && names.every(name => /^[0-9]$/.test(name)))
             return [{ label: `${names[0]} … ${names[names.length - 1]}` }];
-        return names.map((name, index) => keys[lowered[index]] ?? { label: name.length === 1 ? name.toUpperCase() : name });
+        return names.map(name => Board.cap(name));
     }
 
     function arrange(list: var, count: int): var {
@@ -100,13 +67,7 @@ Overlay {
 
     name: "shortcuts"
 
-    Process {
-        running: true
-        command: ["hyprctl", "binds", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: root.sections = root.group(JSON.parse(text))
-        }
-    }
+    Component.onCompleted: Keybinds.refresh()
 
     Card {
         anchors.centerIn: parent
@@ -128,6 +89,7 @@ Overlay {
 
                 Icon { name: "keyboard"; size: 28; color: Theme.accentInk }
                 Txt { Layout.fillWidth: true; text: "Shortcuts"; font.pixelSize: Theme.fontHeadline; font.weight: Font.DemiBold }
+                Chip { icon: "edit"; label: "Edit"; onClicked: Shell.toggle("keybinds", Shell.screen) }
                 IconButton { icon: "close"; onClicked: Shell.active = "" }
             }
 
@@ -193,7 +155,7 @@ Overlay {
                                             Repeater {
                                                 model: row.modelData.chords
 
-                                                Chord {
+                                                KeyChord {
                                                     required property var modelData
                                                     Layout.alignment: Qt.AlignRight
                                                     caps: modelData
@@ -205,84 +167,6 @@ Overlay {
                             }
                         }
                     }
-                }
-            }
-        }
-    }
-
-    component Chord: Row {
-        id: chord
-        property var caps: []
-
-        spacing: 4
-
-        Repeater {
-            model: chord.caps
-
-            Row {
-                id: entry
-                required property var modelData
-
-                spacing: 4
-
-                Txt {
-                    visible: entry.modelData.alternative ?? false
-                    height: 26
-                    text: "or"
-                    color: Theme.textFaint
-                    font.pixelSize: Theme.fontSmall
-                }
-
-                Keycap {
-                    label: entry.modelData.label ?? ""
-                    icons: entry.modelData.icons ?? []
-                    accented: entry.modelData.accented ?? false
-                }
-            }
-        }
-    }
-
-    component Keycap: Box {
-        id: keycap
-        property string label
-        property var icons: []
-        property bool accented: false
-        readonly property color ink: accented ? Theme.accentText : Theme.text
-
-        implicitWidth: Math.max(implicitHeight, glyphs.implicitWidth + 16)
-        implicitHeight: 28
-        radius: Theme.radiusSmall
-        color: accented ? Theme.frame : Theme.outline
-
-        Box {
-            anchors { fill: parent; bottomMargin: 2 }
-            radius: keycap.radius
-            color: keycap.accented ? Theme.accent : Theme.surfaceHigh
-            border.width: Theme.borderWidth > 1 ? 1.5 : 0
-            border.color: Theme.frame
-
-            Row {
-                id: glyphs
-                anchors.centerIn: parent
-                spacing: 3
-
-                Repeater {
-                    model: keycap.icons
-
-                    Icon {
-                        required property string modelData
-                        name: modelData
-                        size: 16
-                        color: keycap.ink
-                    }
-                }
-
-                Txt {
-                    visible: text !== ""
-                    text: keycap.label
-                    color: keycap.ink
-                    font.pixelSize: Theme.fontSmall
-                    font.weight: Font.Medium
                 }
             }
         }

@@ -7,33 +7,18 @@ import Quickshell.Widgets
 import qs.theme
 import qs.services
 import qs.components
+import qs.desktop
+import "../services/Duration.js" as Duration
 
 Popout {
     id: root
 
     readonly property MprisPlayer player: Media.player
     readonly property bool isVinyl: Theme.look.key === "studio"
-    readonly property bool isPastelSpectrum: Theme.look.key === "bruteon" || Theme.look.key === "sekaipop"
-    readonly property var pastelBands: [Theme.accent, Theme.secondary, Theme.bannerTint, Theme.bannerSecondary]
     readonly property bool playing: player?.isPlaying ?? false
-    property bool spectrumHeld: false
 
     name: "media"
     cardWidth: 400
-
-    function holdSpectrum(wanted: bool): void {
-        if (wanted === spectrumHeld)
-            return;
-        spectrumHeld = wanted;
-        if (wanted)
-            Cava.acquire();
-        else
-            Cava.release();
-    }
-
-    onPlayingChanged: holdSpectrum(playing)
-    Component.onCompleted: holdSpectrum(playing)
-    Component.onDestruction: holdSpectrum(false)
 
     Timer {
         interval: 1000
@@ -50,27 +35,15 @@ Popout {
         border.width: Theme.borderWidth > 1 ? Theme.borderWidth : 0
         border.color: Theme.frame
 
-        Row {
-            id: spectrum
+        Item {
             width: parent.width - 16
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
             height: parent.height * 0.52
-            spacing: 4
-            opacity: root.isPastelSpectrum ? 0.85 : 0.55
+            opacity: Theme.borderWidth > 1 ? 0.85 : 0.55
 
-            Repeater {
-                model: 32
-
-                Rectangle {
-                    required property int index
-                    anchors.bottom: parent.bottom
-                    width: (spectrum.width - 31 * spectrum.spacing) / 32
-                    height: Math.max(3, parent.height * (Cava.bars[index] ?? 0) / 100)
-                    radius: Theme.radiusFull
-                    color: root.isPastelSpectrum ? root.pastelBands[index % root.pastelBands.length] : Theme.accent
-                    border.width: root.isPastelSpectrum ? 1 : 0
-                    border.color: Theme.frame
-                }
+            Visualizer {
+                anchors.fill: parent
+                face: "bars"
             }
         }
 
@@ -176,9 +149,9 @@ Popout {
 
         RowLayout {
             Layout.fillWidth: true
-            Txt { text: Media.format(root.player?.position ?? 0); color: Theme.textFaint; font.pixelSize: Theme.fontSmall }
+            Txt { text: Duration.clock(root.player?.position ?? 0); color: Theme.textFaint; font.pixelSize: Theme.fontSmall }
             Item { Layout.fillWidth: true }
-            Txt { text: Media.format(root.player?.length ?? 0); color: Theme.textFaint; font.pixelSize: Theme.fontSmall }
+            Txt { text: Duration.clock(root.player?.length ?? 0); color: Theme.textFaint; font.pixelSize: Theme.fontSmall }
         }
     }
 

@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
+import "NotificationText.js" as NotificationText
 
 Singleton {
     id: root
@@ -11,6 +12,18 @@ Singleton {
     readonly property list<Notification> history: server.trackedNotifications.values.filter(notification => !notification.transient).reverse()
     property list<Notification> popups: []
     readonly property int count: history.length
+
+    property var arrivals: ({})
+    property var mutes: ({})
+    property string copied: ""
+
+    readonly property bool burstMuting: Settings.notificationBurstMuting
+    readonly property int burstLimit: 5
+    readonly property int burstWindow: 60 * 1000
+    readonly property int muteDuration: 10 * 60 * 1000
+    readonly property var mutedSenders: Object.keys(mutes)
+        .filter(sender => burstMuting && mutes[sender].until > Shell.now.getTime())
+        .map(sender => ({ sender: sender, heldBack: mutes[sender].heldBack, minutesLeft: Math.max(1, Math.floor((mutes[sender].until - Shell.now.getTime()) / 60000)) }))
 
     function dismissPopup(notification: Notification): void {
         popups = popups.filter(candidate => candidate !== notification);
@@ -22,6 +35,53 @@ Singleton {
         for (const notification of server.trackedNotifications.values.slice())
             notification.dismiss();
         popups = [];
+    }
+
+    function sender(notification: Notification): string {
+        return notification.appName || notification.desktopEntry || "Unnamed application";
+    }
+
+    function burstMuted(notification: Notification): bool {
+        if (!burstMuting)
+            return false;
+        const name = sender(notification);
+        const now = Date.now();
+        const mute = mutes[name];
+        if (mute !== undefined && mute.until > now) {
+            mutes = Object.assign({}, mutes, { [name]: { until: mute.until, heldBack: mute.heldBack + 1 } });
+            return true;
+        }
+        arrivals[name] = (arrivals[name] ?? []).filter(time => now - time < burstWindow).concat([now]);
+        if (arrivals[name].length <= burstLimit)
+            return false;
+        delete arrivals[name];
+        mutes = Object.assign({}, mutes, { [name]: { until: now + muteDuration, heldBack: 1 } });
+        for (const popup of popups.filter(candidate => sender(candidate) === name))
+            dismissPopup(popup);
+        return true;
+    }
+
+    function unmute(name: string): void {
+        const remaining = Object.assign({}, mutes);
+        delete remaining[name];
+        mutes = remaining;
+    }
+
+    function copy(text: string): void {
+        Quickshell.execDetached(["wl-copy", "--", text]);
+        copied = text;
+        forgetCopy.restart();
+    }
+
+    function open(link: string): void {
+        if (NotificationText.opens(link))
+            Qt.openUrlExternally(link);
+    }
+
+    Timer {
+        id: forgetCopy
+        interval: 1600
+        onTriggered: root.copied = ""
     }
 
     NotificationServer {
@@ -39,7 +99,8 @@ Singleton {
             notification.closed.connect(() => root.popups = root.popups.filter(candidate => candidate !== notification));
             if (notification.lastGeneration)
                 return;
-            if (Settings.doNotDisturb && notification.urgency !== NotificationUrgency.Critical) {
+            const quiet = root.burstMuted(notification) || Settings.doNotDisturb;
+            if (quiet && notification.urgency !== NotificationUrgency.Critical) {
                 if (notification.transient)
                     notification.expire();
                 return;

@@ -25,6 +25,7 @@ in
           fcitx5 = {
             waylandFrontend = true;
             addons = [ pkgs.fcitx5-mozc ];
+            settings.globalOptions.Behavior.ShareInputState = "All";
             settings.inputMethod = {
               "Groups/0" = {
                 Name = "Default";
@@ -74,6 +75,8 @@ in
           ];
           extraConfig = builtins.readFile ./hyprland.lua;
         };
+
+        xdg.configFile."hypr/keybinds.lua".source = ./keybinds.lua;
 
         programs.kitty = {
           enable = true;
@@ -155,6 +158,37 @@ in
 
               wl-copy --type image/png < "$file"
               notify-send --app-name Screenshot --icon "$file" "Screenshot copied" "Saved to $file"
+            '';
+          })
+          (pkgs.writeShellApplication {
+            name = "recognize-text";
+            runtimeInputs = with pkgs; [
+              grim
+              slurp
+              wl-clipboard
+              libnotify
+              coreutils
+              (tesseract.override {
+                enableLanguages = [
+                  "deu"
+                  "eng"
+                  "jpn"
+                ];
+              })
+            ];
+            text = ''
+              region=$(slurp -d) || exit 0
+              text=$(grim -s 3 -g "$region" - | tesseract - - --psm 6 -l deu+eng+jpn -c preserve_interword_spaces=1 2>/dev/null)
+
+              if [[ -z ''${text//[[:space:]]/} ]]; then
+                notify-send --app-name "Text recognition" --icon edit-find "No text found" "Nothing readable in that region."
+                exit 0
+              fi
+
+              printf '%s' "$text" | wl-copy
+              preview=$(printf '%s' "$text" | head --lines 4 | cut --characters -100)
+              preview=''${preview//&/\&amp;}
+              notify-send --app-name "Text recognition" --icon edit-paste "Text copied" "''${preview//</\&lt;}"
             '';
           })
         ];

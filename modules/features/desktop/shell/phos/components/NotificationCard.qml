@@ -6,6 +6,8 @@ import Quickshell
 import Quickshell.Services.Notifications
 import Quickshell.Widgets
 import qs.theme
+import qs.services
+import "../services/NotificationText.js" as NotificationText
 
 Box {
     id: root
@@ -15,6 +17,8 @@ Box {
     readonly property bool critical: notification?.urgency === NotificationUrgency.Critical
     readonly property var defaultAction: notification?.actions.find(action => action.identifier === "default") ?? null
     readonly property var buttons: notification?.actions.filter(action => action.identifier !== "default") ?? []
+    readonly property string oneTimeCode: NotificationText.oneTimeCode(notification?.summary ?? "", notification?.body ?? "")
+    readonly property bool codeCopied: oneTimeCode !== "" && Notifications.copied === oneTimeCode
 
     signal dismissed
 
@@ -90,14 +94,32 @@ Box {
             }
 
             Txt {
+                id: body
+
                 Layout.fillWidth: true
                 visible: text !== ""
-                text: root.notification?.body ?? ""
+                text: NotificationText.linked(root.notification?.body ?? "")
                 textFormat: Text.StyledText
                 wrapMode: Text.Wrap
                 maximumLineCount: root.compact ? 2 : 4
                 color: Theme.textMuted
-                onLinkActivated: link => Qt.openUrlExternally(link)
+                linkColor: Theme.accentInk
+                onLinkActivated: link => Notifications.open(link)
+
+                HoverHandler {
+                    enabled: body.hoveredLink !== ""
+                    cursorShape: Qt.PointingHandCursor
+                }
+            }
+
+            Chip {
+                visible: root.oneTimeCode !== ""
+                Layout.topMargin: 4
+                implicitHeight: 30
+                restColor: Theme.surface
+                icon: root.codeCopied ? "check" : "content_copy"
+                label: root.codeCopied ? "Copied" : `Copy ${root.oneTimeCode}`
+                onClicked: Notifications.copy(root.oneTimeCode)
             }
 
             RowLayout {

@@ -12,6 +12,10 @@ _: {
           ''
             cp -r ${./phos} $out
             chmod -R u+w $out
+            mkdir $out/data
+            ln -s ${pkgs.cldr-annotations}/share/unicode/cldr/common/annotations/en.xml $out/data/emoji.xml
+            ln -s ${pkgs.cldr-annotations}/share/unicode/cldr/common/annotationsDerived/en.xml $out/data/emoji-derived.xml
+            ln -s ${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga $out/data/timer-finished.oga
             for shader in "$out"/shaders/*.frag; do
               qsb --qt6 -o "$shader.qsb" "$shader"
             done
@@ -57,6 +61,70 @@ _: {
             hyprsunset
             libqalculate
             wl-clipboard
+            libnotify
+            xdg-utils
+            zenity
+            slurp
+            wl-screenrec
+            wtype
+            (writeShellApplication {
+              name = "camera-watch";
+              runtimeInputs = [
+                inotify-tools
+                findutils
+                coreutils
+                procps
+              ];
+              text = ''
+                shopt -s nullglob
+
+                report() {
+                  local holders=() process
+                  while read -r process; do
+                    if [[ -r /proc/$process/comm ]]; then
+                      holders+=("$(< "/proc/$process/comm")")
+                    fi
+                  done < <(find /proc/[0-9]*/fd -lname "/dev/video*" -printf "%h\n" 2> /dev/null | cut --delimiter=/ --fields=3 | sort --unique)
+                  (IFS=$'\t' && echo "''${holders[*]}")
+                }
+
+                watch() {
+                  inotifywait --quiet --monitor --event create --event delete --format changed --include 'video[0-9]+$' /dev &
+                  if (($# > 0)); then
+                    inotifywait --quiet --monitor --event open --event close --format used "$@" &
+                  fi
+                  wait
+                }
+
+                watcher=
+                trap 'if [[ -n $watcher ]]; then pkill --parent "$watcher" || true; fi' EXIT
+                trap 'exit 0' TERM INT HUP
+
+                while true; do
+                  cameras=(/dev/video*)
+                  exec {events}< <(watch "''${cameras[@]}")
+                  watcher=$!
+                  report
+                  event=
+                  while read -r event <&"$events"; do
+                    while read -r -t 0.3 later <&"$events"; do
+                      if [[ $later == changed ]]; then
+                        event=changed
+                      fi
+                    done
+                    if [[ $event == changed ]]; then
+                      break
+                    fi
+                    report
+                  done
+                  pkill --parent "$watcher" || true
+                  exec {events}<&-
+                  if [[ $event != changed ]]; then
+                    exit 1
+                  fi
+                done
+              '';
+            })
             (writeShellApplication {
               name = "brightness-step";
               runtimeInputs = [

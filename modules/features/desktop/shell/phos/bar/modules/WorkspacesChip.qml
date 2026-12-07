@@ -12,5 +12,8 @@ BarModule {
         anchors.centerIn: parent
         screen: root.screen
         interactive: root.interactive
+        face: root.face
+        minimum: root.options.minimum
+        iconLimit: root.options.icons
     }
 }

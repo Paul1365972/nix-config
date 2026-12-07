@@ -12,7 +12,7 @@ import qs.components
 ColumnLayout {
     id: root
 
-    readonly property list<PwNode> sinks: Pipewire.nodes.values.filter(node => node.isSink && !node.isStream && node.audio)
+    readonly property list<PwNode> sinks: Pipewire.nodes.values.filter(node => node.isSink && !node.isStream && node.audio && node.name !== Equalizer.nodeName)
     readonly property list<PwNode> streams: Pipewire.nodes.values.filter(node => node.isSink && node.isStream && node.audio)
 
     PwObjectTracker {

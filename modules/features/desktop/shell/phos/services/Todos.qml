@@ -32,19 +32,8 @@ Singleton {
         store.items = store.items.filter(entry => !entry.done);
     }
 
-    FileView {
-        path: `${Quickshell.env("HOME")}/.local/state/phos/todos.json`
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onAdapterUpdated: {
-            if (!Settings.isGreeter)
-                writeAdapter();
-        }
-        onLoadFailed: error => {
-            if (!Settings.isGreeter && error === FileViewError.FileNotFound)
-                writeAdapter();
-        }
+    StateFile {
+        name: "todos"
 
         JsonAdapter {
             id: store

@@ -7,41 +7,28 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property int barCount: 32
-    readonly property real attack: 0.7
-    readonly property real decay: 0.3
+    readonly property int bandCount: 64
+    readonly property int range: 1000
+    readonly property bool active: readers > 0 && !Shell.powerSaving
 
-    property int refCount: 0
-    property var levels: Array(barCount).fill(0)
+    property int readers: 0
+    property var levels: Array(bandCount).fill(0)
+    property bool silent: true
 
-    readonly property bool active: refCount > 0 && !Shell.powerSaving
-    readonly property var bars: levels.map(level => Math.round(level))
-
-    function acquire(): void {
-        refCount += 1;
-    }
-
-    function release(): void {
-        refCount = Math.max(0, refCount - 1);
-    }
-
-    function ingest(line: string): void {
-        const frame = line.split(";");
-        levels = levels.map((level, index) => {
-            const target = Math.max(0, Math.min(100, Number(frame[index]) || 0));
-            return level + (target - level) * (target > level ? attack : decay);
-        });
+    function ingest(frame: var): void {
+        silent = !frame.some(level => level > 0);
+        levels = frame;
     }
 
     Process {
         running: root.active
-        command: ["cava", "-p", Quickshell.shellPath("panels/cava.conf")]
+        command: ["cava", "-p", Quickshell.shellPath("services/cava.conf")]
         stdout: SplitParser {
-            onRead: line => root.ingest(line)
+            onRead: line => root.ingest(line.split(";", root.bandCount).map(value => Math.min(1, (Number(value) || 0) / root.range)))
         }
         onRunningChanged: {
             if (!running)
-                root.levels = Array(root.barCount).fill(0);
+                root.ingest(Array(root.bandCount).fill(0));
         }
     }
 }

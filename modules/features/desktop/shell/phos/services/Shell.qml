@@ -5,6 +5,8 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.UPower
+import "../panels/Panels.js" as Panels
+import "../overlays/Overlays.js" as Overlays
 
 Singleton {
     id: root
@@ -18,6 +20,7 @@ Singleton {
     property ShellScreen menuScreen
     property string editTab: "presets"
 
+    readonly property var surfaces: Panels.list.concat(Overlays.list).filter(surface => !surface.always).map(surface => surface.name)
     readonly property bool powerSaving: PowerProfiles.profile === PowerProfile.PowerSaver
     readonly property alias now: clock.date
     readonly property ShellScreen focusedScreen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null
@@ -70,7 +73,12 @@ Singleton {
 
     IpcHandler {
         target: "shell"
-        function toggle(name: string): void { root.toggle(name, root.focusedScreen); }
+        function toggle(name: string): string {
+            if (!root.surfaces.includes(name))
+                return `unknown surface, the shell has: ${root.surfaces.join(", ")}`;
+            root.toggle(name, root.focusedScreen);
+            return "";
+        }
         function edit(tab: string): void { root.openEdit(root.focusedScreen, tab); }
         function close(): void {
             root.active = "";

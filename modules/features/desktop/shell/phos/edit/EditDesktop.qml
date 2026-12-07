@@ -25,8 +25,18 @@ Overlay {
 
     Component.onCompleted: revealAnimation.start()
     Component.onDestruction: {
-        Edit.selectedWidget = "";
+        Edit.clearSelection();
         Edit.clearGuides();
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+Z"]
+        onActivated: Look.undo()
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]
+        onActivated: Look.redo()
     }
 
     NumberAnimation {
@@ -45,7 +55,7 @@ Overlay {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: Edit.selectedWidget = ""
+            onClicked: Edit.clearSelection()
         }
 
         Canvas {

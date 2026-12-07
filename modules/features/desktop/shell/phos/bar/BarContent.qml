@@ -3,14 +3,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.theme
+import qs.services
 import qs.components
+import "Fit.js" as Fit
 
 Item {
     id: root
 
     required property ShellScreen screen
     required property var barWindow
-    property var registerAnchor: null
     property bool preview: false
 
     readonly property bool isConsole: Theme.barShell === "console"
@@ -18,22 +19,40 @@ Item {
     readonly property bool isIslands: Theme.barShell === "islands"
     readonly property var zones: Theme.look.bar.zones
 
-    readonly property real consoleWidth: Math.round(Math.max(760, Math.min(980, width * 0.62)))
+    readonly property real consoleWidth: Math.round(Math.max(760, Math.min(1120, width * 0.7)))
     readonly property real stageX: isConsole ? Math.round((width - consoleWidth) / 2) : (Theme.barFloating ? 8 : 0)
     readonly property real stageW: isConsole ? consoleWidth : (width - (Theme.barFloating ? 16 : 0))
     readonly property real edgePad: isIslands || isFlat ? 10 : isConsole ? 12 : 0
     readonly property real zoneGap: isIslands ? 28 : 10
 
     readonly property real elasticCap: isConsole ? 150 : stageW * 0.22
-    readonly property real rigidWidth: startZone.rigidWidth + beforeZone.rigidWidth + centerZone.rigidWidth + afterZone.rigidWidth + endZone.rigidWidth
-    readonly property int elasticCount: startZone.elasticCount + beforeZone.elasticCount + centerZone.elasticCount + afterZone.elasticCount + endZone.elasticCount
-    readonly property real centerElastic: Math.max(0, Math.min(elasticCap, (stageW - edgePad * 2 - zoneGap * 4 - rigidWidth) / Math.max(1, elasticCount)))
+    readonly property real sideInset: edgePad + zoneGap * 2
+    readonly property real chevronWidth: startZone.chevronWidth
+    readonly property real sideBudget: (stageW - centerZone.rigidWidth) / 2 - sideInset
+
+    readonly property var centerDropped: Fit.dropped(centerZone.candidates.slice().reverse(), stageW - (sideInset + chevronWidth) * 2, 0)
+    readonly property var leftDropped: Fit.dropped(beforeZone.candidates.concat(startZone.candidates.slice().reverse()), sideBudget, chevronWidth)
+    readonly property var rightDropped: Fit.dropped(afterZone.candidates.slice().reverse().concat(endZone.candidates), sideBudget, chevronWidth)
+    readonly property string dropped: leftDropped.concat(centerDropped, rightDropped).join(",")
+
+    readonly property real sideSlack: sideBudget - Math.max(startZone.rigidWidth + beforeZone.rigidWidth, afterZone.rigidWidth + endZone.rigidWidth)
+    readonly property real centerElastic: Math.max(0, Math.min(elasticCap, sideSlack * 2 / Math.max(1, centerZone.elasticCount)))
     readonly property real centerReach: centerZone.rigidWidth + centerZone.elasticCount * centerElastic
 
     function sideElastic(edge: BarZone, inner: BarZone): real {
-        const room = (stageW - centerReach) / 2 - edgePad - zoneGap * 2 - edge.rigidWidth - inner.rigidWidth;
+        const room = (stageW - centerReach) / 2 - sideInset - edge.rigidWidth - inner.rigidWidth;
         return Math.max(0, room / Math.max(1, edge.elasticCount + inner.elasticCount));
     }
+
+    function publish(modules: var): void {
+        if (preview)
+            Edit.overflow = modules;
+        else
+            Bars.setOverflow(screen, modules);
+    }
+
+    onDroppedChanged: publish(dropped === "" ? [] : dropped.split(","))
+    Component.onDestruction: publish([])
 
     implicitHeight: Theme.barHeight
 
@@ -89,6 +108,7 @@ Item {
             anchors.centerIn: parent
             moduleIds: root.zones.center
             elasticWidth: root.centerElastic
+            dropped: root.centerDropped
         }
 
         Zone {
@@ -96,6 +116,7 @@ Item {
             anchors { right: centerZone.left; rightMargin: root.zoneGap; verticalCenter: parent.verticalCenter }
             moduleIds: root.zones.before
             elasticWidth: root.sideElastic(startZone, beforeZone)
+            dropped: root.leftDropped
         }
 
         Zone {
@@ -103,6 +124,7 @@ Item {
             anchors { left: centerZone.right; leftMargin: root.zoneGap; verticalCenter: parent.verticalCenter }
             moduleIds: root.zones.after
             elasticWidth: root.sideElastic(endZone, afterZone)
+            dropped: root.rightDropped
         }
 
         Zone {
@@ -110,6 +132,8 @@ Item {
             anchors { left: parent.left; leftMargin: root.edgePad; verticalCenter: parent.verticalCenter }
             moduleIds: root.zones.start
             elasticWidth: Math.min(root.elasticCap, root.sideElastic(startZone, beforeZone))
+            dropped: root.leftDropped
+            chevron: root.leftDropped.length > 0 ? "trailing" : ""
         }
 
         Zone {
@@ -117,13 +141,14 @@ Item {
             anchors { right: parent.right; rightMargin: root.edgePad; verticalCenter: parent.verticalCenter }
             moduleIds: root.zones.end
             elasticWidth: Math.min(root.elasticCap, root.sideElastic(endZone, afterZone))
+            dropped: root.rightDropped
+            chevron: root.rightDropped.length + root.centerDropped.length > 0 ? "leading" : ""
         }
     }
 
     component Zone: BarZone {
         screen: root.screen
         barWindow: root.barWindow
-        registerAnchor: root.registerAnchor
         preview: root.preview
     }
 

@@ -30,6 +30,7 @@ BarModule {
         spacing: 6
 
         IconImage {
+            visible: root.options.icon
             Layout.preferredWidth: 16
             Layout.preferredHeight: 16
             source: root.activeToplevel ? Quickshell.iconPath(root.entry?.icon || root.appId, "application-x-executable") : ""

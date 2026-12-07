@@ -14,9 +14,18 @@ Item {
     readonly property int currentIndex: options.findIndex(option => option.key === currentKey)
     readonly property int inset: Theme.borderWidth + 2
     readonly property real segmentWidth: options.length > 0 ? (width - inset * 2) / options.length : 0
+    readonly property bool iconic: options.some(option => Boolean(option.icon))
 
-    implicitWidth: 240
+    implicitWidth: inset * 2 + options.length * (Math.ceil(widestLabel.advanceWidth) + (iconic ? 45 : 24))
     implicitHeight: 34
+
+    TextMetrics {
+        id: widestLabel
+        text: root.options.reduce((longest, option) => (option.label ?? "").length > longest.length ? option.label : longest, "")
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontSmall + 1
+        font.weight: Font.Bold
+    }
 
     Box {
         anchors.fill: parent

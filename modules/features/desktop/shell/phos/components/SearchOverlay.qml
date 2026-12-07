@@ -2,8 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Widgets
 import qs.services
 import qs.theme
 
@@ -17,16 +15,28 @@ Overlay {
     property string emptyText
     property bool allowRemoval: false
     property int rowHeight: 56
+    property int columns: 1
+    property var legend: []
+    property string legendKey: ""
+
+    readonly property bool tiled: columns > 1
+    readonly property var current: results[view.currentIndex] ?? null
 
     signal selected(var result, bool alternate)
     signal removeRequested(var result)
+
+    function fill(text: string): void {
+        field.text = text;
+        field.input.forceActiveFocus();
+    }
 
     function choose(index: int, alternate: bool): void {
         const result = results[index];
         if (!result)
             return;
         selected(result, alternate);
-        Shell.active = "";
+        if (Shell.active === name)
+            Shell.active = "";
     }
 
     Card {
@@ -65,110 +75,108 @@ Overlay {
                 implicitHeight: 50
                 icon: root.icon
                 placeholder: root.placeholder
-                onTextChanged: list.currentIndex = 0
-                onAccepted: root.choose(list.currentIndex, false)
+                onTextChanged: view.currentIndex = 0
+                onAccepted: root.choose(view.currentIndex, false)
                 input.Keys.onPressed: event => {
-                    if (event.key === Qt.Key_Down || (event.key === Qt.Key_J && event.modifiers & Qt.ControlModifier) || event.key === Qt.Key_Tab) {
-                        list.incrementCurrentIndex();
-                        event.accepted = true;
-                    } else if (event.key === Qt.Key_Up || (event.key === Qt.Key_K && event.modifiers & Qt.ControlModifier) || event.key === Qt.Key_Backtab) {
-                        list.decrementCurrentIndex();
-                        event.accepted = true;
-                    } else if (event.key === Qt.Key_Return && event.modifiers & Qt.ShiftModifier) {
-                        root.choose(list.currentIndex, true);
-                        event.accepted = true;
-                    } else if (root.allowRemoval && event.key === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier) && root.results[list.currentIndex]) {
-                        root.removeRequested(root.results[list.currentIndex]);
-                        event.accepted = true;
-                    }
+                    const control = event.modifiers & Qt.ControlModifier;
+                    const shift = event.modifiers & Qt.ShiftModifier;
+                    if (event.key === Qt.Key_Down || (event.key === Qt.Key_J && control))
+                        view.moveCurrentIndexDown();
+                    else if (event.key === Qt.Key_Up || (event.key === Qt.Key_K && control))
+                        view.moveCurrentIndexUp();
+                    else if (event.key === Qt.Key_Tab || (event.key === Qt.Key_Right && root.tiled))
+                        view.moveCurrentIndexRight();
+                    else if (event.key === Qt.Key_Backtab || (event.key === Qt.Key_Left && root.tiled))
+                        view.moveCurrentIndexLeft();
+                    else if (event.key === Qt.Key_Return && shift)
+                        root.choose(view.currentIndex, true);
+                    else if (root.allowRemoval && event.key === Qt.Key_Delete && shift && root.current)
+                        root.removeRequested(root.current);
+                    else
+                        return;
+                    event.accepted = true;
                 }
             }
 
             Txt {
                 Layout.leftMargin: 12
-                visible: list.count === 0 && root.emptyText !== ""
+                visible: view.count === 0 && root.emptyText !== ""
                 text: root.emptyText
                 color: Theme.textMuted
             }
 
-            ListView {
-                id: list
+            GridView {
+                id: view
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(contentHeight, 7 * root.rowHeight)
+                Layout.preferredHeight: Math.min(contentHeight, root.tiled ? 5 * cellHeight : 7 * root.rowHeight)
                 visible: count > 0
                 clip: true
+                cellWidth: Math.floor(width / root.columns)
+                cellHeight: root.tiled ? cellWidth : root.rowHeight
                 model: root.results
                 highlightMoveDuration: Theme.durationFast
                 boundsBehavior: Flickable.StopAtBounds
-                highlight: Box { radius: Theme.radius; color: Theme.surfaceHigh }
+                highlight: Box {
+                    width: view.cellWidth
+                    height: view.cellHeight
+                    radius: Theme.radius
+                    color: Theme.surfaceHigh
+                }
+                delegate: root.tiled ? tile : row
+            }
 
-                delegate: MouseArea {
-                    id: row
-                    required property var modelData
-                    required property int index
+            RowLayout {
+                visible: root.tiled && root.current !== null
+                Layout.fillWidth: true
+                Layout.leftMargin: 12
+                Layout.rightMargin: 12
+                spacing: 10
 
-                    width: list.width
-                    height: root.rowHeight
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onPositionChanged: list.currentIndex = index
-                    onClicked: root.choose(index, false)
+                Txt {
+                    text: root.current?.title ?? ""
+                    font.weight: Font.Medium
+                }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 14
-
-                        Item {
-                            Layout.preferredWidth: 34
-                            Layout.preferredHeight: 34
-
-                            IconImage {
-                                anchors.fill: parent
-                                visible: row.modelData.image !== undefined
-                                source: row.modelData.image !== undefined ? Quickshell.iconPath(row.modelData.image, "application-x-executable") : ""
-                                asynchronous: true
-                            }
-
-                            Icon {
-                                anchors.centerIn: parent
-                                visible: row.modelData.icon !== undefined
-                                name: row.modelData.icon ?? ""
-                                size: 26
-                                color: Theme.accentInk
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 1
-
-                            Txt {
-                                Layout.fillWidth: true
-                                text: row.modelData.title
-                                font.pixelSize: Theme.fontBody + 1
-                                font.weight: Font.Medium
-                            }
-
-                            Txt {
-                                Layout.fillWidth: true
-                                visible: text !== ""
-                                text: row.modelData.detail ?? ""
-                                color: Theme.textMuted
-                                font.pixelSize: Theme.fontSmall
-                            }
-                        }
-
-                        Icon {
-                            visible: row.ListView.isCurrentItem
-                            name: "keyboard_return"
-                            size: 18
-                            color: Theme.textFaint
-                        }
-                    }
+                Txt {
+                    Layout.fillWidth: true
+                    text: root.current?.detail ?? ""
+                    color: Theme.textFaint
+                    font.pixelSize: Theme.fontSmall
                 }
             }
+
+            SearchLegend {
+                visible: root.legend.length > 0
+                Layout.fillWidth: true
+                Layout.leftMargin: 6
+                entries: root.legend
+                currentKey: root.legendKey
+                onPicked: entry => root.fill(entry.prefix)
+            }
+        }
+    }
+
+    Component {
+        id: row
+
+        SearchRow {
+            width: view.cellWidth
+            height: view.cellHeight
+            current: GridView.isCurrentItem
+            onPositionChanged: view.currentIndex = index
+            onClicked: root.choose(index, false)
+        }
+    }
+
+    Component {
+        id: tile
+
+        SearchTile {
+            width: view.cellWidth
+            height: view.cellHeight
+            current: GridView.isCurrentItem
+            onPositionChanged: view.currentIndex = index
+            onClicked: root.choose(index, false)
         }
     }
 }

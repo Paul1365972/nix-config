@@ -21,6 +21,7 @@ Singleton {
     readonly property bool charging: hasBattery && battery.state === UPowerDeviceState.Charging
     readonly property bool full: hasBattery && (battery.state === UPowerDeviceState.FullyCharged || (plugged && percent >= 99))
     readonly property int timeMinutes: !hasBattery ? 0 : Math.round((charging ? battery.timeToFull : plugged ? 0 : battery.timeToEmpty) / 60)
+    readonly property real drawWatts: hasBattery ? Math.abs(battery.changeRate) : 0
     readonly property string statusText: {
         if (!hasBattery)
             return "On mains power";

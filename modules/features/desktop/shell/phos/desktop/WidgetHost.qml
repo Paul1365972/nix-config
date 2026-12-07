@@ -17,6 +17,11 @@ Item {
     readonly property var placement: Look.widgets[widgetId]
     readonly property bool isSelected: editMode && Edit.selectedWidget === widgetId
     readonly property bool isLocked: placement.locked
+    readonly property bool configurable: modelData.faces !== undefined || modelData.options !== undefined
+    readonly property string settingsJson: JSON.stringify(Look.widgetSettings(widgetId))
+    readonly property var settings: JSON.parse(settingsJson)
+    readonly property string face: settings.face
+    readonly property var options: settings.options
 
     readonly property real barClearance: Theme.barInset + Theme.barHeight + 8
     readonly property real topInset: Theme.barBottom ? 12 : barClearance
@@ -37,7 +42,7 @@ Item {
         id: body
         active: host.placement.visible
         enabled: !host.editMode
-        source: Qt.resolvedUrl(`widgets/${host.modelData.component}.qml`)
+        Component.onCompleted: setSource(Qt.resolvedUrl(`widgets/${host.modelData.component}.qml`), host.configurable ? { host: host } : {})
     }
 
     Rectangle {
@@ -59,7 +64,7 @@ Item {
             property real originY: 0
 
             onPressed: mouse => {
-                Edit.selectedWidget = host.widgetId;
+                Edit.selectWidget(host.widgetId);
                 if (host.isLocked)
                     return;
                 const mapped = mapToItem(host.parent, mouse.x, mouse.y);

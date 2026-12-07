@@ -25,6 +25,15 @@ Popout {
     name: "battery"
     cardWidth: 390
 
+    Component.onCompleted: {
+        Hardware.watchers++;
+        Firmware.watchers++;
+    }
+    Component.onDestruction: {
+        Hardware.watchers--;
+        Firmware.watchers--;
+    }
+
     Plate {
         id: plate
         width: parent.width
@@ -144,6 +153,12 @@ Popout {
             onExited: root.scrubTarget = -1
         }
     }
+
+    BatteryFacts { width: parent.width }
+
+    CoolingFacts { width: parent.width }
+
+    FirmwareUpdates { width: parent.width }
 
     SectionTag {
         width: parent.width

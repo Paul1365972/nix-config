@@ -13,7 +13,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: Theme.scrim
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: `phos-${name}`
+    WlrLayershell.namespace: `phos-overlay-${name}`
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     MouseArea {

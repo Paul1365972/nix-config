@@ -13,26 +13,38 @@ layout(std140, binding = 0) uniform buf {
     vec4 primaryColor;
     vec4 secondaryColor;
     vec4 tintColor;
+    mat4 bandsA;
+    mat4 bandsB;
+    mat4 bandsC;
+    mat4 bandsD;
 };
 
-layout(binding = 1) uniform sampler2D spectrumTexture;
+const float bandCount = 64.0;
 
-const float bandCount = 32.0;
+float band(float index) {
+    int slot = int(clamp(index, 0.0, bandCount - 1.0));
+    int cell = slot & 15;
+    mat4 block = slot < 16 ? bandsA : slot < 32 ? bandsB : slot < 48 ? bandsC : bandsD;
+    return block[cell & 3][cell >> 2];
+}
 
-float spectrumAt(float position, float ribbonIndex) {
+float spectrumAt(float position) {
+    float scaled = clamp(position, 0.0, 1.0) * (bandCount - 1.0);
+    float blend = fract(scaled);
+    return mix(band(floor(scaled)), band(floor(scaled) + 1.0), blend * blend * (3.0 - 2.0 * blend));
+}
+
+float ribbonSpectrum(float position, float ribbonIndex) {
     float mirrored = abs(position * 2.0 - 1.0);
     float eased = mirrored * mirrored * (3.0 - 2.0 * mirrored);
-    float band = clamp(eased * (0.72 + ribbonIndex * 0.09), 0.0, 1.0) * (bandCount - 1.0);
-    float blend = fract(band);
-    float coordinate = (floor(band) + blend * blend * (3.0 - 2.0 * blend) + 0.5) / bandCount;
-    return texture(spectrumTexture, vec2(coordinate, 0.5)).r;
+    return spectrumAt(eased * (0.72 + ribbonIndex * 0.09));
 }
 
 float ribbonCenter(float position, float ribbonIndex) {
     float beat = time * 0.125;
     float drift = sin(position * (4.0 + ribbonIndex * 1.7) + beat * (5.0 + ribbonIndex * 2.0) + ribbonIndex * 1.9) * 0.034
         + sin(position * (9.0 - ribbonIndex * 1.1) - beat * (3.0 + ribbonIndex)) * 0.017;
-    float lift = spectrumAt(position, ribbonIndex) * (0.34 + ribbonIndex * 0.06) * (0.45 + 0.55 * energy);
+    float lift = ribbonSpectrum(position, ribbonIndex) * (0.34 + ribbonIndex * 0.06) * (0.45 + 0.55 * energy);
     return 0.84 - ribbonIndex * 0.07 + drift - lift;
 }
 
@@ -48,7 +60,7 @@ vec4 ribbon(vec2 pixel, float ribbonIndex, vec3 color, float dotted) {
     float texel = 1.0 / viewWidth;
     float center = ribbonCenter(position, ribbonIndex) * viewHeight;
     float slope = ribbonCenter(position + texel, ribbonIndex) * viewHeight - center;
-    float halfThickness = viewHeight * (0.03 + ribbonIndex * 0.004 + spectrumAt(position, ribbonIndex) * 0.04 * energy);
+    float halfThickness = viewHeight * (0.03 + ribbonIndex * 0.004 + ribbonSpectrum(position, ribbonIndex) * 0.04 * energy);
     float edgeDistance = (abs(pixel.y - center) - halfThickness) / sqrt(1.0 + slope * slope);
 
     float body = clamp(0.5 - edgeDistance, 0.0, 1.0);

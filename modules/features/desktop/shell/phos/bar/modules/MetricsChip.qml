@@ -7,6 +7,10 @@ import ".."
 BarModule {
     id: root
 
+    readonly property var readings: [
+        { key: "cpu", label: "CPU", percent: SystemMetrics.cpuPercent },
+        { key: "memory", label: "RAM", percent: SystemMetrics.memoryPercent }
+    ].filter(reading => options.readings === "both" || options.readings === reading.key)
     readonly property real fixedWidth: Math.ceil(metrics.advanceWidth)
 
     clickable: false
@@ -17,7 +21,7 @@ BarModule {
 
     TextMetrics {
         id: metrics
-        text: "CPU 100% · RAM 100%"
+        text: root.readings.map(reading => `${reading.label} 100%`).join(" · ")
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSmall
     }
@@ -26,7 +30,7 @@ BarModule {
         anchors.centerIn: parent
         width: root.fixedWidth
         horizontalAlignment: Text.AlignHCenter
-        text: `CPU ${SystemMetrics.cpuPercent}% · RAM ${SystemMetrics.memoryPercent}%`
+        text: root.readings.map(reading => `${reading.label} ${reading.percent}%`).join(" · ")
         font.pixelSize: Theme.fontSmall
         color: Theme.barMuted
     }

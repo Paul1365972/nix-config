@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.theme
 import qs.services
 import qs.components
@@ -8,17 +9,31 @@ import ".."
 BarModule {
     id: root
 
-    chipFill: Theme.look.comicChips ? Theme.bannerSecondary : "transparent"
-    chipBorder: Theme.look.comicChips
-
-    readonly property string dateStr: Shell.now.toLocaleDateString(Qt.locale(), "ddd d. MMM")
-    readonly property string timeStr: Qt.formatDateTime(Shell.now, "HH:mm")
+    readonly property bool badge: face === "badge"
+    readonly property bool dated: face === "full"
+    readonly property bool comic: Theme.look.comicChips && !badge
+    readonly property date now: options.seconds ? ticker.date : Shell.now
+    readonly property string timeFormat: `${options.twelveHour ? "h" : "HH"}:mm${options.seconds ? ":ss" : ""}${options.twelveHour ? " AP" : ""}`
+    readonly property string dateStr: now.toLocaleDateString(Qt.locale(), "ddd d. MMM")
+    readonly property string timeStr: Qt.formatDateTime(now, timeFormat)
     readonly property real fixedDateW: Math.ceil(dateMetrics.advanceWidth)
     readonly property real fixedTimeW: Math.ceil(timeMetrics.advanceWidth)
-    readonly property color dateColor: highlighted ? Theme.accentText : (Theme.look.comicChips ? Theme.bannerInk : Theme.barMuted)
-    readonly property color timeColor: highlighted ? Theme.accentText : (Theme.look.comicChips ? Theme.bannerInk : Theme.barText)
+    readonly property color dateColor: highlighted ? Theme.accentText : (comic ? Theme.bannerInk : Theme.barMuted)
+    readonly property color timeColor: {
+        if (badge)
+            return highlighted ? Theme.accent : Theme.accentText;
+        return highlighted ? Theme.accentText : (comic ? Theme.bannerInk : Theme.barText);
+    }
 
-    implicitWidth: fixedDateW + fixedTimeW + 28
+    chipFill: comic ? Theme.bannerSecondary : "transparent"
+    chipBorder: comic
+    implicitWidth: badge ? plate.width + (pillFrame ? 12 : 4) : fixedTimeW + (dated ? fixedDateW + 28 : 22)
+
+    SystemClock {
+        id: ticker
+        enabled: root.options.seconds
+        precision: SystemClock.Seconds
+    }
 
     TextMetrics {
         id: dateMetrics
@@ -29,10 +44,22 @@ BarModule {
 
     TextMetrics {
         id: timeMetrics
-        text: "88:88"
+        text: root.timeStr.replace(/\d/g, "8")
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontBody
         font.weight: Font.Bold
+    }
+
+    Rectangle {
+        id: plate
+        anchors.centerIn: parent
+        visible: root.badge
+        width: root.fixedTimeW + 18
+        height: 20
+        radius: Theme.radiusFull
+        color: root.highlighted ? Theme.accentText : Theme.accent
+        border.width: Theme.look.comicChips ? 1.5 : 0
+        border.color: Theme.frame
     }
 
     RowLayout {
@@ -40,6 +67,7 @@ BarModule {
         spacing: 7
 
         Txt {
+            visible: root.dated
             Layout.preferredWidth: root.fixedDateW
             horizontalAlignment: Text.AlignRight
             text: root.dateStr

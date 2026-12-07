@@ -67,6 +67,7 @@ RowLayout {
             implicitHeight: 38
             icon: "bookmark_add"
             placeholder: "Name this look"
+            autoFocus: false
             onAccepted: root.save()
         }
 
@@ -84,7 +85,7 @@ RowLayout {
             }
 
             Chip {
-                icon: "undo"
+                icon: "settings_backup_restore"
                 label: "Revert"
                 enabled: Look.modified && Look.preset !== null
                 onClicked: Look.applyPreset(Look.preset.id)

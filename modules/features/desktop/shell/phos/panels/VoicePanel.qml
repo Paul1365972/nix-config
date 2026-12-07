@@ -154,35 +154,12 @@ Popout {
         font.pixelSize: Theme.fontSmall
     }
 
-    ColumnLayout {
+    EmptyState {
         visible: !Voice.inCall
         width: parent.width
-        spacing: 4
-
-        Icon {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: 14
-            name: "headset_off"
-            size: 40
-            color: Theme.textFaint
-        }
-
-        Txt {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            text: "Not in a voice channel"
-            font.pixelSize: Theme.fontTitle
-            font.weight: Font.DemiBold
-        }
-
-        Txt {
-            Layout.fillWidth: true
-            Layout.bottomMargin: 14
-            horizontalAlignment: Text.AlignHCenter
-            text: "Join a call in Discord and it shows up here."
-            color: Theme.textMuted
-            font.pixelSize: Theme.fontSmall
-        }
+        icon: "headset_off"
+        title: "Not in a voice channel"
+        detail: "Join a call in Discord and it shows up here."
     }
 
     component ActionButton: Clickable {

@@ -6,6 +6,7 @@ import Quickshell.Io
 import "LookModel.js" as LookModel
 import "../theme/Presets.js" as Presets
 import "../theme/Styles.js" as Styles
+import "../bar/Modules.js" as Modules
 import "../desktop/Widgets.js" as Widgets
 
 Singleton {
@@ -19,6 +20,15 @@ Singleton {
     property var stored: read() ?? ({})
     property bool present: false
     property var staged: null
+    property var past: []
+    property var future: []
+    property bool travelling: false
+    property bool gesture: false
+    property bool gestureRemembered: false
+
+    readonly property int historyLimit: 60
+    readonly property bool canUndo: past.length > 0 && staged === null
+    readonly property bool canRedo: future.length > 0 && staged === null
 
     readonly property string currentJson: JSON.stringify(LookModel.look(stored.current))
     readonly property var current: JSON.parse(currentJson)
@@ -57,8 +67,57 @@ Singleton {
     }
 
     function write(look: var, userPresets: var): void {
+        const before = currentJson;
         stored = { current: look, presets: userPresets };
         file.setText(JSON.stringify(stored, null, 4));
+        remember(before);
+    }
+
+    function remember(before: string): void {
+        if (before === currentJson || travelling || (gesture && gestureRemembered))
+            return;
+        past = past.concat([before]).slice(-historyLimit);
+        future = [];
+        gestureRemembered = gesture;
+    }
+
+    function beginGesture(): void {
+        gesture = true;
+        gestureRemembered = false;
+    }
+
+    function endGesture(): void {
+        if (gestureRemembered && past[past.length - 1] === currentJson)
+            past = past.slice(0, -1);
+        gesture = false;
+    }
+
+    function restore(json: string): void {
+        const look = JSON.parse(json);
+        travelling = true;
+        if (look.style === current.style)
+            write(look, saved);
+        else
+            wear(look);
+        travelling = staged !== null;
+    }
+
+    function undo(): void {
+        if (!canUndo)
+            return;
+        const json = past[past.length - 1];
+        past = past.slice(0, -1);
+        future = future.concat([currentJson]);
+        restore(json);
+    }
+
+    function redo(): void {
+        if (!canRedo)
+            return;
+        const json = future[future.length - 1];
+        future = future.slice(0, -1);
+        past = past.concat([currentJson]);
+        restore(json);
     }
 
     function commit(): void {
@@ -66,6 +125,7 @@ Singleton {
             return;
         write(staged, saved);
         staged = null;
+        travelling = false;
     }
 
     function replace(look: var, userPresets: var): void {
@@ -147,8 +207,24 @@ Singleton {
         change({ bar: LookModel.withModule(target.bar, id, zone, index) });
     }
 
+    function showModule(id: string, zone: string): void {
+        moveModule(id, zone, target.bar.zones[zone].length);
+    }
+
     function hideModule(id: string): void {
         change({ bar: LookModel.withModule(target.bar, id, "", 0) });
+    }
+
+    function moduleSettings(id: string): var {
+        return LookModel.settings(Modules.find(id), bar.modules[id], Styles.find(styleKey).moduleFaces[id]);
+    }
+
+    function setModuleFace(id: string, face: string): void {
+        change({ bar: LookModel.withModuleSettings(target.bar, id, { face: face }) });
+    }
+
+    function setModuleOption(id: string, key: string, value: var): void {
+        change({ bar: LookModel.withModuleSettings(target.bar, id, { options: { [key]: value } }) });
     }
 
     function resetBar(): void {
@@ -173,6 +249,18 @@ Singleton {
 
     function setWidgetLocked(id: string, locked: bool): void {
         changeWidget(id, { locked: locked });
+    }
+
+    function widgetSettings(id: string): var {
+        return LookModel.settings(Widgets.find(id), widgets[id], Styles.find(styleKey).widgetFaces[id]);
+    }
+
+    function setWidgetFace(id: string, face: string): void {
+        changeWidget(id, { face: face });
+    }
+
+    function setWidgetOption(id: string, key: string, value: var): void {
+        changeWidget(id, { options: Object.assign({}, target.widgets[id].options, { [key]: value }) });
     }
 
     function setAllWidgetsLocked(locked: bool): void {
@@ -200,6 +288,8 @@ Singleton {
         function next(): void { root.cycle(1); }
         function style(key: string): void { root.setStyle(key); }
         function palette(key: string): void { root.setPalette(key); }
+        function undo(): void { root.undo(); }
+        function redo(): void { root.redo(); }
     }
 
     FileView {
@@ -223,8 +313,10 @@ Singleton {
             root.stored = root.read() ?? root.stored;
         }
         onLoadFailed: error => {
-            if (!Settings.isGreeter && error === FileViewError.FileNotFound)
-                root.write(LookModel.wearing(root.builtIn.find(preset => preset.style === root.legacyStyle()) ?? root.builtIn[0]), []);
+            if (Settings.isGreeter || error !== FileViewError.FileNotFound)
+                return;
+            root.write(LookModel.wearing(root.builtIn.find(preset => preset.style === root.legacyStyle()) ?? root.builtIn[0]), []);
+            root.past = [];
         }
     }
 }

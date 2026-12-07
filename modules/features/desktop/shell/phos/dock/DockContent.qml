@@ -13,16 +13,19 @@ Item {
 
     required property ShellScreen screen
     property bool preview: false
-    property var registerAnchor: null
+    property bool receiving: false
+    property real popoutLift: 0
 
+    readonly property var heldOpenBy: ["media", "timer"]
+    readonly property bool engaged: heldOpenBy.some(panel => Shell.isOpen(panel, screen))
     readonly property var shortcuts: [
-        { icon: "search", tip: "Launcher", panel: "launcher" },
-        { icon: "folder", tip: "Files", command: ["uwsm", "app", "--", "org.gnome.Nautilus.desktop"] },
-        { icon: "content_paste", tip: "Clipboard", panel: "clipboard" },
-        { icon: "palette", tip: "Wallpapers", panel: "wallpapers" },
-        { icon: "tune", tip: "Edit Desktop", edit: "presets" },
-        { icon: "terminal", tip: "Terminal", command: ["uwsm", "app", "--", "kitty"] },
-        { icon: "public", tip: "Browser", command: ["uwsm", "app", "--", "google-chrome-stable"] }
+        { icon: "search", panel: "launcher" },
+        { icon: "folder", command: ["uwsm", "app", "--", "org.gnome.Nautilus.desktop"] },
+        { icon: "content_paste", panel: "clipboard" },
+        { icon: "palette", panel: "wallpapers" },
+        { icon: "tune", edit: "presets" },
+        { icon: "terminal", command: ["uwsm", "app", "--", "kitty"] },
+        { icon: "public", command: ["uwsm", "app", "--", "google-chrome-stable"] }
     ]
 
     implicitWidth: pill.implicitWidth
@@ -45,7 +48,7 @@ Item {
         radius: Theme.radiusFull
         color: Theme.barSurface
         border.width: Theme.borderWidth
-        border.color: Theme.barFrame
+        border.color: root.receiving ? Theme.accent : Theme.barFrame
 
         RowLayout {
             id: row
@@ -55,98 +58,91 @@ Item {
             Repeater {
                 model: root.shortcuts
 
-                Clickable {
-                    id: button
+                DockTool {
                     required property var modelData
-                    readonly property bool isOpen: modelData.panel !== undefined && Shell.isOpen(modelData.panel, root.screen)
 
-                    implicitWidth: 36
-                    implicitHeight: 36
-                    radius: Theme.radiusFull
-                    highlighted: isOpen
-                    restColor: Qt.alpha("#ffffff", 0.08)
-                    enabled: !root.preview
-                    hoverEnabled: !root.preview
+                    dock: root
+                    icon: modelData.icon
+                    panel: modelData.panel ?? ""
                     onClicked: {
                         if (modelData.panel)
                             Shell.toggle(modelData.panel, root.screen);
                         else if (modelData.edit)
                             Shell.openEdit(root.screen, modelData.edit);
-                        else if (modelData.command)
+                        else
                             Quickshell.execDetached(modelData.command);
                     }
-
-                    Icon {
-                        anchors.centerIn: parent
-                        name: button.modelData.icon
-                        size: 19
-                        filled: button.isOpen
-                        color: button.isOpen ? Theme.accentText : Theme.barText
-                    }
                 }
             }
 
-            Rectangle {
-                visible: Media.active
-                implicitWidth: 1.5
-                implicitHeight: 22
-                color: Qt.alpha(Theme.barText, 0.2)
+            Divider {}
+
+            TimerTool {
+                dock: root
+                onClicked: Shell.toggle(panel, root.screen)
             }
 
-            Clickable {
-                id: mediaMini
+            DockTool {
+                dock: root
+                icon: "shelves"
+                lit: Shelf.open || root.receiving
+                badge: Shelf.count
+                onClicked: Shelf.open = !Shelf.open
+            }
+
+            Divider {
                 visible: Media.active
-                implicitWidth: mediaRow.implicitWidth + 14
-                implicitHeight: 36
-                radius: Theme.radiusFull
-                restColor: Qt.alpha("#ffffff", 0.1)
-                highlighted: Shell.isOpen("media", root.screen)
-                enabled: !root.preview
-                hoverEnabled: !root.preview
-                onClicked: {
-                    if (root.registerAnchor)
-                        root.registerAnchor("media", mediaMini);
-                    Shell.toggle("media", root.screen);
+            }
+
+            DockTool {
+                id: media
+                visible: Media.active
+                dock: root
+                panel: "media"
+                onClicked: Shell.toggle(panel, root.screen)
+
+                ClippingRectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 24
+                    height: 24
+                    radius: 12
+                    color: Theme.surfaceHigh
+
+                    Image {
+                        anchors.fill: parent
+                        source: Media.player?.trackArtUrl ?? ""
+                        sourceSize: Qt.size(48, 48)
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
                 }
 
-                RowLayout {
-                    id: mediaRow
-                    anchors.centerIn: parent
-                    spacing: 7
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, 120)
+                    text: Media.player?.trackTitle ?? ""
+                    font.pixelSize: Theme.fontSmall
+                    font.weight: Font.Bold
+                    color: media.ink
+                }
 
-                    ClippingRectangle {
-                        Layout.preferredWidth: 24
-                        Layout.preferredHeight: 24
-                        radius: 12
-                        color: Theme.surfaceHigh
-
-                        Image {
-                            anchors.fill: parent
-                            source: Media.player?.trackArtUrl ?? ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                        }
-                    }
-
-                    Txt {
-                        Layout.maximumWidth: 120
-                        text: Media.player?.trackTitle ?? ""
-                        font.pixelSize: Theme.fontSmall
-                        font.weight: Font.Bold
-                        color: mediaMini.highlighted ? Theme.accentText : Theme.barText
-                    }
-
-                    IconButton {
-                        implicitWidth: 24
-                        implicitHeight: 24
-                        icon: Media.player?.isPlaying ? "pause" : "play_arrow"
-                        iconSize: 16
-                        iconColor: mediaMini.highlighted ? Theme.accentText : Theme.accent
-                        enabled: !root.preview
-                        onClicked: Media.player?.togglePlaying()
-                    }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 24
+                    implicitHeight: 24
+                    icon: Media.player?.isPlaying ? "pause" : "play_arrow"
+                    iconSize: 16
+                    iconColor: media.lit ? Theme.accentText : Theme.accent
+                    enabled: !root.preview
+                    onClicked: Media.player?.togglePlaying()
                 }
             }
         }
+    }
+
+    component Divider: Rectangle {
+        implicitWidth: 1.5
+        implicitHeight: 22
+        color: Qt.alpha(Theme.barText, 0.2)
     }
 }

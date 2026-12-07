@@ -10,13 +10,25 @@ PanelWindow {
     id: root
 
     property string icon: "volume_up"
+    property string glyph: ""
+    property string note: ""
     property real level: 0
     property bool muted: false
 
+    readonly property bool announcing: note !== ""
+
     function show(icon: string, level: real, muted: bool): void {
+        root.note = "";
         root.icon = icon;
         root.level = level;
         root.muted = muted;
+        hideTimer.restart();
+    }
+
+    function announce(glyph: string, note: string): void {
+        root.glyph = glyph;
+        root.note = note;
+        root.muted = false;
         hideTimer.restart();
     }
 
@@ -59,6 +71,11 @@ PanelWindow {
         function onChangedByUser(level: real): void { root.show("brightness_6", level, false); }
     }
 
+    Connections {
+        target: InputMode
+        function onSwitched(): void { root.announce(InputMode.glyph, InputMode.label); }
+    }
+
     Card {
         anchors.fill: parent
         radius: Theme.look.pills ? Theme.radiusFull : Theme.radiusLarge
@@ -68,13 +85,32 @@ PanelWindow {
             spacing: 14
 
             Icon {
+                visible: !root.announcing
                 name: root.icon
                 filled: true
                 size: 22
                 color: root.muted ? Theme.textFaint : Theme.accentInk
             }
 
+            Txt {
+                visible: root.announcing
+                Layout.preferredWidth: 24
+                horizontalAlignment: Text.AlignHCenter
+                text: root.glyph
+                color: Theme.accentInk
+                font.pixelSize: Theme.fontTitle + 2
+                font.weight: Font.Bold
+            }
+
+            Txt {
+                visible: root.announcing
+                Layout.fillWidth: true
+                text: root.note
+                font.weight: Font.Medium
+            }
+
             Box {
+                visible: !root.announcing
                 Layout.fillWidth: true
                 implicitHeight: 8
                 radius: Theme.radiusFull
@@ -91,6 +127,7 @@ PanelWindow {
             }
 
             Txt {
+                visible: !root.announcing
                 Layout.preferredWidth: 38
                 horizontalAlignment: Text.AlignRight
                 text: root.muted ? "Off" : `${Math.round(root.level * 100)}`

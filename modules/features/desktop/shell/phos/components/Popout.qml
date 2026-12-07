@@ -8,9 +8,9 @@ import qs.services
 PanelWindow {
     id: root
 
-    required property Item anchorItem
-    required property QsWindow barWindow
     required property string name
+    property Item anchorItem: Bars.anchor(name, screen)
+    property QsWindow barWindow: Bars.window(screen)
     property int cardWidth: 380
     property var extraGrabWindows: []
     property bool fromBottom: Theme.barBottom
@@ -18,10 +18,10 @@ PanelWindow {
 
     readonly property int shadowMargin: Theme.hardShadow + 4
     readonly property real anchorCenterX: anchorItem ? anchorItem.mapToItem(null, anchorItem.width / 2, 0).x : (screenWidth / 2)
-    readonly property int screenWidth: barWindow.screen?.width ?? 1600
+    readonly property int screenWidth: screen?.width ?? 1600
     readonly property int clampedLeft: Math.round(Math.max(8, Math.min(screenWidth - cardWidth - shadowMargin - 8, anchorCenterX - cardWidth / 2)))
 
-    screen: barWindow.screen
+    screen: Shell.screen
     anchors {
         top: !fromBottom
         bottom: fromBottom
@@ -35,12 +35,12 @@ PanelWindow {
     color: "transparent"
     mask: Region { item: card }
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.namespace: `phos-${name}`
+    WlrLayershell.namespace: `phos-panel-${name}`
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     HyprlandFocusGrab {
         active: true
-        windows: [root, root.barWindow, ...root.extraGrabWindows]
+        windows: [root, root.barWindow, ...root.extraGrabWindows].filter(Boolean)
         onCleared: {
             if (Shell.active === root.name && Shell.screen === root.screen)
                 Shell.active = "";

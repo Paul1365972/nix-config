@@ -40,13 +40,6 @@ Item {
         animated: root.animated && !root.editMode
     }
 
-    Visualizer {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: (Look.dock ? 58 : 14) + Theme.dockLift }
-        height: Math.round(root.height * 0.22)
-        animated: root.animated && !root.editMode
-        visible: Theme.look.key === "sekaipop"
-    }
-
     Item {
         id: widgetLayer
         anchors.fill: parent

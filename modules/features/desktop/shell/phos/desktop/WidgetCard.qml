@@ -5,9 +5,12 @@ import qs.components
 Item {
     id: root
 
+    property WidgetHost host
     property real cardRadius: Math.max(Theme.radius, 12)
     default property alias body: surface.data
 
+    readonly property string face: host?.face ?? ""
+    readonly property var options: host?.options ?? ({})
     readonly property color bannerInk: Theme.bannerInk
     readonly property color pillFill: Theme.barSurface
     readonly property color pillInk: Theme.barText

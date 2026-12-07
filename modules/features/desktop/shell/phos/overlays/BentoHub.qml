@@ -322,21 +322,10 @@ Overlay {
             Txt { text: `${metric.value}${metric.suffix}`; font.pixelSize: Theme.fontSmall; font.weight: Font.Bold }
         }
 
-        Box {
+        Meter {
             Layout.fillWidth: true
-            implicitHeight: 7
-            radius: Theme.radiusFull
-            color: Theme.surfaceHigh
-            border.width: Theme.borderWidth > 1 ? 1 : 0
-            border.color: Theme.frame
-
-            Box {
-                width: Math.max(height, parent.width * Math.min(1, metric.value / 100))
-                height: parent.height
-                radius: Theme.radiusFull
-                color: metric.fill
-                Behavior on width { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
-            }
+            fraction: metric.value / 100
+            fill: metric.fill
         }
     }
 

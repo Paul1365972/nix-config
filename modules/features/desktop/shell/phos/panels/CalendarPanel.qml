@@ -124,6 +124,12 @@ Popout {
         }
 
         IconButton {
+            icon: "speed"
+            highlighted: Settings.notificationBurstMuting
+            onClicked: Settings.notificationBurstMuting = !Settings.notificationBurstMuting
+        }
+
+        IconButton {
             icon: Settings.doNotDisturb ? "notifications_off" : "notifications_active"
             highlighted: Settings.doNotDisturb
             onClicked: Settings.doNotDisturb = !Settings.doNotDisturb
@@ -135,6 +141,8 @@ Popout {
             onClicked: Notifications.clearAll()
         }
     }
+
+    MutedSenders { width: parent.width }
 
     ListView {
         id: list

@@ -4,9 +4,16 @@ import Quickshell.Widgets
 import qs.theme
 import qs.services
 import qs.components
+import ".."
 
 Card {
     id: root
+
+    required property WidgetHost host
+
+    readonly property bool tactical: host.face === "tactical"
+    readonly property bool showsWeather: host.options.weather && Weather.ready
+    readonly property bool showsMedia: host.options.media && Media.active
 
     implicitWidth: Math.max(320, column.implicitWidth + 44)
     implicitHeight: column.implicitHeight + 36
@@ -25,20 +32,20 @@ Card {
         }
 
         Txt {
-            text: Theme.look.clockStyle === "tactical"
+            text: root.tactical
                 ? `[ PHOS · ${Qt.formatDateTime(Shell.now, "yyyy.MM.dd")} ]`
                 : Shell.now.toLocaleDateString(Qt.locale(), "dddd, d. MMMM")
-            font.pixelSize: Theme.look.clockStyle === "tactical" ? Theme.fontBody : Theme.fontTitle + 2
+            font.pixelSize: root.tactical ? Theme.fontBody : Theme.fontTitle + 2
             color: Theme.textMuted
         }
 
         RowLayout {
             Layout.topMargin: 8
             spacing: 10
-            visible: Weather.ready || Media.active
+            visible: root.showsWeather || root.showsMedia
 
             Box {
-                visible: Weather.ready
+                visible: root.showsWeather
                 implicitWidth: weatherRow.implicitWidth + 22
                 implicitHeight: 34
                 radius: Theme.radiusFull
@@ -57,7 +64,7 @@ Card {
             }
 
             Box {
-                visible: Media.active
+                visible: root.showsMedia
                 implicitWidth: mediaRow.implicitWidth + 20
                 implicitHeight: 34
                 radius: Theme.radiusFull

@@ -7,8 +7,9 @@ import qs.services
 PanelWindow {
     id: dock
 
-    readonly property int dockWidth: 660
+    readonly property int dockWidth: 860
     readonly property int dockHeight: 68
+    readonly property int contentTop: 6
     readonly property var screenRect: ({
         x: Math.round(((screen?.width ?? 1600) - content.implicitWidth) / 2),
         y: (screen?.height ?? 1000) - dockHeight - 6 - Theme.dockLift,
@@ -18,7 +19,7 @@ PanelWindow {
     readonly property bool covered: Occlusion.covered(screen, screenRect)
 
     property bool peeking: false
-    readonly property bool shown: Look.dock && !Theme.switching && (!covered || peeking || Shell.isOpen("media", screen))
+    readonly property bool shown: Look.dock && !Theme.switching && (!covered || peeking || content.engaged || catcher.containsDrag)
 
     visible: Look.dock
     anchors { bottom: true }
@@ -75,7 +76,7 @@ PanelWindow {
     Item {
         id: carrier
         anchors.horizontalCenter: parent.horizontalCenter
-        y: dock.shown ? 6 : dock.dockHeight + 8
+        y: dock.shown ? dock.contentTop : dock.dockHeight + 8
         width: content.implicitWidth
         height: content.implicitHeight
         opacity: Theme.switching ? 0 : (dock.shown ? 1 : 0)
@@ -96,6 +97,20 @@ PanelWindow {
         DockContent {
             id: content
             screen: dock.screen
+            receiving: catcher.containsDrag
+            popoutLift: dock.dockHeight - dock.contentTop + Theme.dockLift - (Theme.barBottom ? Theme.barExclusiveZone : 0)
+        }
+    }
+
+    DropArea {
+        id: catcher
+        anchors.fill: parent
+        keys: ["text/uri-list"]
+        onDropped: drop => {
+            if (!drop.hasUrls)
+                return;
+            Shelf.park(drop.urls);
+            drop.accept(Qt.CopyAction);
         }
     }
 }

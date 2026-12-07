@@ -9,9 +9,13 @@ import qs.services
 import qs.bar
 import qs.dock
 import qs.desktop
-import qs.edit
-import qs.overlays
 import qs.lock
+// Quickshell resolves sibling types only in folders that a module import names.
+import qs.panels
+import qs.overlays
+import qs.edit
+import "panels/Panels.js" as Panels
+import "overlays/Overlays.js" as Overlays
 
 ShellRoot {
     Variants {
@@ -26,19 +30,31 @@ ShellRoot {
         }
     }
 
-    LazyLoader { active: Shell.active === "launcher"; Launcher {} }
-    LazyLoader { active: Shell.active === "bento"; BentoHub {} }
-    LazyLoader { active: Shell.active === "clipboard"; Clipboard {} }
-    LazyLoader { active: Shell.active === "wallpapers"; WallpaperPicker {} }
-    LazyLoader { active: Shell.active === "edit"; EditDesktop {} }
-    LazyLoader { active: Shell.active === "session"; SessionMenu {} }
-    LazyLoader { active: Shell.active === "shortcuts"; Shortcuts {} }
+    Variants {
+        model: Panels.list
 
-    DesktopMenu {}
-    NotificationPopups {}
-    Osd {}
-    PolkitDialog {}
+        LazyLoader {
+            required property var modelData
+            active: Shell.active === modelData.name
+            source: Qt.resolvedUrl(`panels/${modelData.component}.qml`)
+        }
+    }
+
+    Variants {
+        model: Overlays.list
+
+        LazyLoader {
+            required property var modelData
+            active: modelData.always === true || Shell.active === modelData.name
+            source: Qt.resolvedUrl(`${modelData.folder ?? "overlays"}/${modelData.component}.qml`)
+        }
+    }
+
     BatteryWarnings {}
+    LookCommands {}
+    LauncherCommands {}
+    LaptopCommands {}
+    EqualizerEngine {}
     ThemeSync {}
     Lock {}
 }

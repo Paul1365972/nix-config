@@ -19,7 +19,7 @@ ClippingRectangle {
     readonly property real barInset: shell === "flat" ? 0 : 4
     readonly property real barHeight: Math.max(10, Math.round(look.barHeight * unit * 2.4))
     readonly property real barReach: barInset + barHeight
-    readonly property real stageWidth: shell === "console" ? Math.round(width * 0.66) : width - barInset * 2
+    readonly property real stageWidth: shell === "console" ? Math.round(width * 0.7) : width - barInset * 2
     readonly property real cellHeight: shell === "pills" ? barHeight : Math.max(3, Math.round(barHeight * 0.34))
     readonly property real corner: look.pills ? 999 : Math.round(look.radius * 0.3)
     readonly property var shownWidgets: Object.values(parts.widgets).filter(placement => placement.visible)
