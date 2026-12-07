@@ -30,11 +30,13 @@ Fold a fix to an unpushed commit into that commit.
 - Run JavaScript and TypeScript with `bun` (`bun x` for packages).
 - Run Python with `uv run` (`uvx` for packages).
 - `rg` is installed; prefer it over `grep`.
-- For machines, accounts and tools beyond the current folder, load the `this-pc` skill if available.
+- Keep the T3 preview browser visible.
+- For machines, accounts and tools beyond the current folder, load the `fleet` skill if available.
 
 ## Delegation
 
 - Prefer `delegate_task` over a native subagent when available.
+- Every harness loads this file, the same skills, and the same T3 MCP servers.
 - Claude Opus/Fable: Great for taste, design, and architectual decisions; Opus is good for general work.
 - Codex ChatGPT Sol/Astra: Cheap and thus great for bulk labour or mechanical work; overly critical yet very thorough in code review; relentless in solving a task.
 - Gemini Neon: Great taste, different from Claude, especially for writing; unique ideas, be it writing texts or ideas for niche optimizations.

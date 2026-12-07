@@ -15,7 +15,7 @@ function Link($path, $target) {
     Write-Host "Linked $path"
 }
 
-foreach ($agent in "$HOME\.claude", "$HOME\.codex") {
+foreach ($agent in "$HOME\.claude", "$HOME\.codex", "$HOME\.codex-t3") {
     Get-ChildItem "$agent\skills" -Force -ErrorAction SilentlyContinue |
         Where-Object { "$($_.Target)".StartsWith("$paul\skills\", 'OrdinalIgnoreCase') -and -not (Test-Path -LiteralPath $_.Target) } |
         ForEach-Object { $_.Delete(); Write-Host "Unlinked $($_.FullName)" }
@@ -24,6 +24,6 @@ foreach ($agent in "$HOME\.claude", "$HOME\.codex") {
 
 Link "$HOME\.gemini\config\skills" "$paul\skills"
 
-foreach ($file in "$HOME\.claude\CLAUDE.md", "$HOME\.codex\AGENTS.md", "$HOME\.config\opencode\AGENTS.md", "$HOME\.gemini\AGENTS.md") {
+foreach ($file in "$HOME\.claude\CLAUDE.md", "$HOME\.codex\AGENTS.md", "$HOME\.codex-t3\AGENTS.md", "$HOME\.config\opencode\AGENTS.md", "$HOME\.gemini\AGENTS.md") {
     Link $file "$paul\AGENTS.md"
 }
