@@ -2,9 +2,12 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Networking
 
 Singleton {
     id: root
+
+    readonly property bool online: Networking.connectivity === NetworkConnectivity.Full
 
     property var payload: null
     property date fetchedAt: new Date()
@@ -99,8 +102,8 @@ Singleton {
     }
 
     Timer {
-        interval: (root.ready ? 30 : 1) * 60 * 1000
-        running: true
+        interval: 30 * 60 * 1000
+        running: root.online
         repeat: true
         triggeredOnStart: true
         onTriggered: root.refresh()

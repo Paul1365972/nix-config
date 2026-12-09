@@ -17,15 +17,12 @@ Singleton {
     })
     readonly property var targets: ["region", "screen"]
     readonly property int interrupt: 2
-    readonly property int startupSeconds: 3
 
     property string file: ""
     property string audio: "none"
     property var area: []
     property ShellScreen screen: null
     property date startedAt: new Date()
-    property bool hardwareEncoding: true
-    property bool stopRequested: false
 
     readonly property bool selecting: selector.running
     readonly property bool recording: recorder.running
@@ -60,7 +57,6 @@ Singleton {
     }
 
     function stop(): void {
-        stopRequested = true;
         selector.running = false;
         recorder.signal(interrupt);
     }
@@ -78,11 +74,6 @@ Singleton {
 
     function finish(exitCode: int, complaint: string): void {
         const notice = ["notify-send", "--app-name", "Screen recording"];
-        if (exitCode !== 0 && hardwareEncoding && !stopRequested && secondsSince(new Date()) < startupSeconds) {
-            hardwareEncoding = false;
-            Qt.callLater(() => recorder.running = true);
-            return;
-        }
         if (exitCode !== 0) {
             Quickshell.execDetached([...notice, "--icon", "dialog-error", "Recording failed", complaint.split("\n").pop() || `wl-screenrec exited with ${exitCode}`]);
             return;
@@ -119,12 +110,9 @@ Singleton {
 
     Process {
         id: recorder
-        command: ["wl-screenrec", ...(root.hardwareEncoding ? [] : ["--no-hw"]), "--filename", root.file, ...root.area, ...root.audioSources[root.audio].arguments]
+        command: ["wl-screenrec", "--filename", root.file, ...root.area, ...root.audioSources[root.audio].arguments]
         stderr: StdioCollector { id: complaint }
-        onStarted: {
-            root.startedAt = new Date();
-            root.stopRequested = false;
-        }
+        onStarted: root.startedAt = new Date()
         onExited: exitCode => root.finish(exitCode, complaint.text.trim())
     }
 

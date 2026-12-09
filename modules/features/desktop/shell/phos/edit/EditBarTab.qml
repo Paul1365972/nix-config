@@ -288,17 +288,13 @@ ColumnLayout {
         required property string zone
         required property string title
         required property var ids
-        property var chips: []
 
         readonly property string arrangement: ids.join(",")
+        readonly property var chips: row.children.filter(child => child instanceof ModuleChip)
         readonly property bool targeted: root.dragId !== "" && ids.includes(root.dragId)
         readonly property real gaps: 16 + Math.max(0, chips.length - 1) * row.spacing
         readonly property real naturalWidth: chips.reduce((total, chip) => total + chip.implicitWidth, gaps)
         readonly property real squeeze: Math.min(1, (width - gaps) / Math.max(1, naturalWidth - gaps))
-
-        function collect(): void {
-            chips = Array.from({ length: slots.count }, (unused, index) => slots.itemAt(index)).filter(Boolean);
-        }
 
         function chipAt(x: real, y: real): string {
             const hit = chips.find(chip => x >= row.x + chip.x && x <= row.x + chip.x + chip.width && y >= row.y && y <= row.y + chip.height);
@@ -332,9 +328,6 @@ ColumnLayout {
 
             Repeater {
                 model: well.arrangement === "" ? [] : well.arrangement.split(",")
-                id: slots
-                onItemAdded: well.collect()
-                onItemRemoved: well.collect()
 
                 ModuleChip {
                     required property string modelData

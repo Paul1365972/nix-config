@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
-import Quickshell.Io
 
 Singleton {
     id: root
@@ -24,7 +23,6 @@ Singleton {
     readonly property url shownSource: shownPath !== "" ? `file://${shownPath}` : ""
 
     signal committed
-    signal thumbnailsMade
 
     readonly property var accent: {
         let best = null;
@@ -64,10 +62,6 @@ Singleton {
         committed();
     }
 
-    function refreshThumbnails(): void {
-        thumbnailer.running = true;
-    }
-
     FolderListModel {
         id: folder
         folder: `file://${root.directory}`
@@ -81,11 +75,5 @@ Singleton {
         source: Look.accentFromWallpaper ? root.source : ""
         depth: 3
         rescaleSize: 96
-    }
-
-    Process {
-        id: thumbnailer
-        command: ["phos-wallpaper-thumbs"]
-        onExited: root.thumbnailsMade()
     }
 }

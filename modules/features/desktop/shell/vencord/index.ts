@@ -23,11 +23,10 @@ interface DiscordVoice {
 
 const Native = VencordNative.pluginHelpers.phosVoice as PluginNative<typeof import("./native")>;
 const logger = new Logger("phosVoice");
-const publishDelayMilliseconds = 40;
 const speakingUserIds = new Set<string>();
 
 let discord: DiscordVoice | null = null;
-let publishTimer: ReturnType<typeof setTimeout> | null = null;
+let publishQueued = false;
 
 function hasMethods(candidate: unknown, methods: string[]): boolean {
     return candidate != null && methods.every(method => typeof (candidate as Record<string, unknown>)[method] === "function");
@@ -86,7 +85,7 @@ function snapshot(voice: DiscordVoice): object {
 }
 
 function publishNow(): void {
-    publishTimer = null;
+    publishQueued = false;
     if (!discord) return;
     try {
         Native.publish(`${JSON.stringify(snapshot(discord))}\n`);
@@ -96,8 +95,9 @@ function publishNow(): void {
 }
 
 function schedulePublish(): void {
-    if (!discord || publishTimer) return;
-    publishTimer = setTimeout(publishNow, publishDelayMilliseconds);
+    if (!discord || publishQueued) return;
+    publishQueued = true;
+    queueMicrotask(publishNow);
 }
 
 function applyCommand(command: VoiceCommand): void {
@@ -152,8 +152,7 @@ export default definePlugin({
 
     stop() {
         discord = null;
-        if (publishTimer) clearTimeout(publishTimer);
-        publishTimer = null;
+        publishQueued = false;
         speakingUserIds.clear();
         Native.disconnect();
     }

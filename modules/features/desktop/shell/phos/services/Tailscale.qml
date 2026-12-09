@@ -42,8 +42,14 @@ Singleton {
     readonly property int onlineCount: devices.filter(candidate => candidate.online).length
     readonly property var exitNode: devices.find(candidate => candidate.exitNode) ?? null
     readonly property var exitNodeOptions: devices.filter(candidate => candidate.exitNodeOption)
+    readonly property bool wanted: readers + watchers > 0
 
-    onWatchersChanged: refresh()
+    onWantedChanged: {
+        if (wanted)
+            eventStream.request();
+        else
+            eventStream.stop();
+    }
 
     function device(peer: var, isSelf: bool): var {
         const dnsName = String(peer.DNSName ?? "").replace(/\.$/, "");
@@ -83,7 +89,7 @@ Singleton {
     }
 
     function refresh(): void {
-        reader.running = true;
+        reader.request();
     }
 
     function run(command: var, done: var): void {
@@ -150,24 +156,39 @@ Singleton {
     }
 
     Timer {
-        interval: root.watchers > 0 ? 5000 : 30000
-        running: root.readers + root.watchers > 0
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.refresh()
-    }
-
-    Timer {
         id: forgetCopy
         interval: 1600
         onTriggered: root.copied = ""
     }
 
-    Process {
+    CoalescingProcess {
         id: reader
         command: ["tailscale", "status", "--json"]
         stdout: StdioCollector {
             onStreamFinished: root.receive(text)
+        }
+    }
+
+    CoalescingProcess {
+        id: eventStream
+        command: ["tailscale", "debug", "watch-ipn", "--initial"]
+        stdout: SplitParser {
+            onRead: root.refresh()
+        }
+        onRunningChanged: {
+            if (!running && root.wanted)
+                root.refresh();
+        }
+    }
+
+    FileView {
+        path: "/run/tailscale/tailscaled.sock"
+        preload: false
+        printErrors: false
+        watchChanges: root.wanted
+        onFileChanged: {
+            if (root.wanted)
+                eventStream.request();
         }
     }
 

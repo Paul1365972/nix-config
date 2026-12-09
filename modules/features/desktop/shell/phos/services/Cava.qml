@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 
 Singleton {
     id: root
@@ -13,7 +14,6 @@ Singleton {
     readonly property bool active: readers > 0
 
     property int readers: 0
-    property bool alive: true
     property var levels: Array(bandCount).fill(0)
     property int frame: 0
     property bool silent: true
@@ -25,12 +25,6 @@ Singleton {
             silent = false;
             quiet.restart();
         }
-        stalled.restart();
-    }
-
-    function rest(): void {
-        ingest(Array(bandCount).fill(0));
-        stalled.stop();
     }
 
     Timer {
@@ -39,34 +33,21 @@ Singleton {
         onTriggered: root.silent = true
     }
 
-    Timer {
-        id: stalled
-        interval: 180
-        onTriggered: root.rest()
-    }
-
-    Timer {
-        id: revive
-        interval: 3000
-        onTriggered: root.alive = true
-    }
-
     Process {
-        running: root.active && root.alive
+        running: root.active && Pipewire.ready
         command: ["cava", "-p", Quickshell.shellPath("services/cava.conf")]
         stdout: SplitParser {
             onRead: line => root.ingest(line.split(";", root.bandCount).map(value => Math.min(1, (Number(value) || 0) / root.range)))
         }
-        onRunningChanged: {
-            if (running)
-                return;
-            root.rest();
+        stderr: StdioCollector {
+            id: complaint
+        }
+        onExited: exitCode => {
+            root.ingest(Array(root.bandCount).fill(0));
             quiet.stop();
             root.silent = true;
-            if (root.active) {
-                root.alive = false;
-                revive.restart();
-            }
+            if (exitCode !== 0 && root.active)
+                console.warn(`cava exited with ${exitCode}: ${complaint.text.trim()}`);
         }
     }
 }

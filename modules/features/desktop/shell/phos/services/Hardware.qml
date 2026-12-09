@@ -18,7 +18,6 @@ Singleton {
     readonly property var chipLabels: ({ k10temp: "CPU", coretemp: "CPU", amdgpu: "GPU", nvme: "SSD", [embeddedController]: "Board" })
     readonly property var chargeLimitChoices: [60, 70, 80, 90, 100]
     readonly property string snapshotScript: `
-        exec 2> /dev/null
         for cell in "$1"/BAT*; do
             [ -d "$cell" ] || continue
             echo "cell path $cell"

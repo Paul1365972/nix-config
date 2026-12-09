@@ -32,11 +32,6 @@ PanelWindow {
         hideTimer.restart();
     }
 
-    function showVolume(): void {
-        if (!startup.running)
-            show(Audio.icon, Audio.volume, Audio.muted);
-    }
-
     screen: Shell.focusedScreen
     visible: hideTimer.running
     anchors.bottom: true
@@ -49,20 +44,18 @@ PanelWindow {
     WlrLayershell.namespace: "phos-osd"
     mask: Region {}
 
-    Timer { id: startup; interval: 2500; running: true }
     Timer { id: hideTimer; interval: 1400 }
 
     Connections {
-        target: Audio.sink?.audio ?? null
-        function onVolumeChanged(): void { root.showVolume(); }
-        function onMutedChanged(): void { root.showVolume(); }
+        target: Audio.sink?.ready ? Audio.sink.audio : null
+        function onVolumeChanged(): void { root.show(Audio.icon, Audio.volume, Audio.muted); }
+        function onMutedChanged(): void { root.show(Audio.icon, Audio.volume, Audio.muted); }
     }
 
     Connections {
-        target: Audio.source?.audio ?? null
+        target: Audio.source?.ready ? Audio.source.audio : null
         function onMutedChanged(): void {
-            if (!startup.running)
-                root.show(Audio.microphoneMuted ? "mic_off" : "mic", Audio.microphoneVolume, Audio.microphoneMuted);
+            root.show(Audio.microphoneMuted ? "mic_off" : "mic", Audio.microphoneVolume, Audio.microphoneMuted);
         }
     }
 

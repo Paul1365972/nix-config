@@ -12,9 +12,8 @@ Singleton {
     readonly property var styles: Styles.list
     readonly property var look: resolve(Look.styleKey, Look.paletteKey, Look.bar)
 
-    property bool switching: false
-
-    signal commitRequested
+    property real veil: 0
+    readonly property bool switching: veil > 0
 
     readonly property bool light: look.light
     readonly property string barShell: look.bar.shell
@@ -117,33 +116,25 @@ Singleton {
     Connections {
         target: Look
 
-        function onStagedChanged(): void {
-            if (Look.staged === null)
-                return;
+        function onAboutToWear(): void {
             if (Shell.active !== "edit")
                 Shell.active = "";
             Shell.closeMenu();
-            root.switching = true;
-            if (!commitTimer.running) {
-                revealTimer.stop();
-                commitTimer.restart();
-            }
+            reveal.stop();
+            root.veil = 1;
+        }
+
+        function onWorn(): void {
+            reveal.restart();
         }
     }
 
-    Timer {
-        id: commitTimer
-        interval: 90
-        onTriggered: {
-            root.commitRequested();
-            Look.commit();
-            revealTimer.restart();
-        }
-    }
-
-    Timer {
-        id: revealTimer
-        interval: 60
-        onTriggered: root.switching = false
+    NumberAnimation {
+        id: reveal
+        target: root
+        property: "veil"
+        to: 0
+        duration: 160
+        easing.type: Easing.OutCubic
     }
 }

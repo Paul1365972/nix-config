@@ -31,16 +31,29 @@ ShellRoot {
     Variants {
         model: Panels.list
 
-        LazyLoader {
+        Scope {
             id: panel
 
             required property var modelData
+            readonly property bool shown: Shell.active === modelData.name
 
-            source: Qt.resolvedUrl(`panels/${modelData.component}.qml`)
+            onShownChanged: {
+                if (shown)
+                    loader.active = true;
+            }
 
-            Binding on active {
-                value: Shell.active === panel.modelData.name || (panel.item?.present ?? false)
-                delayed: true
+            LazyLoader {
+                id: loader
+                source: Qt.resolvedUrl(`panels/${panel.modelData.component}.qml`)
+            }
+
+            Connections {
+                target: loader.item
+
+                function onPresentChanged(): void {
+                    if (!loader.item.present)
+                        loader.active = false;
+                }
             }
         }
     }

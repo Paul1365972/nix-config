@@ -17,10 +17,8 @@ Overlay {
 
     property string filter: ""
     property bool slashed: false
-    property bool positioned: false
     property int repeatRun: 0
     property real wheelRest: 0
-    property string focusedPath: Wallpapers.path
     property var dimensions: null
 
     readonly property bool searching: slashed || filter !== ""
@@ -47,18 +45,6 @@ Overlay {
     readonly property var entry: strip.currentEntry
     readonly property string extension: entry && entry.name.includes(".") ? entry.name.split(".").pop().toUpperCase() : ""
     readonly property var size: dimensions && dimensions.path === entry?.path ? dimensions : null
-
-    function place(): void {
-        const index = entries.findIndex(candidate => candidate.path === focusedPath);
-        if (!positioned && entries.length > 0) {
-            positioned = true;
-            const landing = Math.max(0, index);
-            strip.jump(landing - Math.min(2, landing));
-            strip.select(landing);
-            return;
-        }
-        strip.jump(Math.max(0, index));
-    }
 
     function browse(amount: int, repeated: bool): void {
         repeatRun = repeated ? repeatRun + 1 : 0;
@@ -153,37 +139,7 @@ Overlay {
     name: "wallpapers"
     color: "transparent"
 
-    onEntriesChanged: Qt.callLater(root.place)
-    Component.onCompleted: Qt.callLater(root.place)
     Component.onDestruction: Wallpapers.clearPreview()
-
-    Connections {
-        target: strip
-        function onCurrentChanged(): void {
-            if (strip.currentEntry)
-                root.focusedPath = strip.currentEntry.path;
-            preview.restart();
-        }
-    }
-
-    Timer {
-        id: preview
-        interval: 160
-        onTriggered: {
-            const path = root.entry?.path ?? "";
-            Wallpapers.setPreview(path);
-            measure.path = path;
-        }
-    }
-
-    Timer {
-        interval: 400
-        running: true
-        onTriggered: {
-            if (root.library.some(candidate => !root.thumbnails[candidate.name]))
-                Wallpapers.refreshThumbnails();
-        }
-    }
 
     FolderListModel {
         id: thumbnailFolder
@@ -192,17 +148,8 @@ Overlay {
         showDirs: false
     }
 
-    Connections {
-        target: Wallpapers
-        function onThumbnailsMade(): void {
-            thumbnailFolder.folder = "";
-            thumbnailFolder.folder = `file://${Wallpapers.thumbnailDirectory}`;
-        }
-    }
-
     FileView {
-        id: measure
-        printErrors: false
+        path: strip.selectedPath
         onLoaded: {
             const size = ImageHeader.size(data());
             root.dimensions = size ? { path: path, width: size.width, height: size.height } : null;
@@ -247,6 +194,11 @@ Overlay {
 
         WheelHandler {
             target: null
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onActiveChanged: {
+                if (!active)
+                    strip.snap();
+            }
             onWheel: event => {
                 if (event.pixelDelta.x !== 0 || event.pixelDelta.y !== 0) {
                     const delta = Math.abs(event.pixelDelta.x) > Math.abs(event.pixelDelta.y) ? event.pixelDelta.x : event.pixelDelta.y;
@@ -272,6 +224,8 @@ Overlay {
         height: Math.round(parent.height * 0.5)
         entries: root.entries
         thumbnails: root.thumbnails
+        selectedPath: Wallpapers.path
+        onSelectedPathChanged: Wallpapers.setPreview(selectedPath)
         desktopPath: Wallpapers.path
         lockPath: Wallpapers.lockPath
         onActivated: root.applyDesktop()

@@ -21,7 +21,6 @@ Singleton {
     property int secondsLeft: 0
     property bool keeping: false
     property bool restored: false
-    property bool stale: false
     property string failure: ""
 
     readonly property string setKey: DisplayMath.setKey(monitors)
@@ -57,8 +56,7 @@ Singleton {
     }
 
     function refresh(): void {
-        stale = query.running;
-        query.running = true;
+        query.request();
     }
 
     function receive(json: string): void {
@@ -130,15 +128,11 @@ Singleton {
         printErrors: false
     }
 
-    Process {
+    CoalescingProcess {
         id: query
         command: ["hyprctl", "monitors", "all", "-j"]
         stdout: StdioCollector {
             onStreamFinished: root.receive(text)
-        }
-        onExited: {
-            if (root.stale)
-                Qt.callLater(root.refresh);
         }
     }
 

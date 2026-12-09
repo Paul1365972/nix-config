@@ -45,6 +45,7 @@ Item {
     }
 
     WallpaperLayer {
+        id: wallpaper
         anchors.fill: parent
         screen: root.screen
         animated: root.animated && !root.editMode
@@ -52,7 +53,7 @@ Item {
 
     Backdrop {
         anchors.fill: parent
-        pictured: Wallpapers.usingImage
+        pictured: wallpaper.imageShown
         allowOverlayEffects: root.isHiganArt
         animated: root.animated && !root.editMode
     }
@@ -60,14 +61,7 @@ Item {
     Item {
         id: widgetLayer
         anchors.fill: parent
-        opacity: Theme.switching ? 0 : 1
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.switching ? 90 : 160
-                easing.type: Easing.OutCubic
-            }
-        }
+        opacity: 1 - Theme.veil
 
         Repeater {
             id: hosts

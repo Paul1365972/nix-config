@@ -103,7 +103,7 @@ RowLayout {
         boundsBehavior: Flickable.StopAtBounds
         model: Look.presets
 
-        readonly property int wornIndex: Look.presets.findIndex(candidate => candidate.id === Look.target.presetId)
+        readonly property int wornIndex: Look.presets.findIndex(candidate => candidate.id === Look.current.presetId)
 
         function revealWorn(): void {
             if (wornIndex >= 0 && wornIndex < count)
@@ -124,7 +124,7 @@ RowLayout {
             id: card
 
             required property var modelData
-            readonly property bool worn: modelData.id === Look.target.presetId
+            readonly property bool worn: modelData.id === Look.current.presetId
             readonly property bool edited: worn && Look.modified
             readonly property bool armed: root.armedPreset === modelData.id
             readonly property real previewHeight: height - 42

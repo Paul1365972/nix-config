@@ -137,14 +137,6 @@ Singleton {
         job.createObject(root, { command: ["hyprctl", "eval", code], done: done });
     }
 
-    function suspend(): void {
-        evaluate("require(\"keybinds\").suspend()", null);
-    }
-
-    function resume(): void {
-        evaluate("require(\"keybinds\").resume()", null);
-    }
-
     FileView {
         id: file
         path: Settings.isGreeter ? "" : `${Quickshell.env("HOME")}/.local/state/phos/keybinds.json`

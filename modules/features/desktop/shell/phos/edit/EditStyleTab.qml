@@ -26,7 +26,7 @@ ColumnLayout {
 
                 implicitHeight: 36
                 label: modelData.name
-                highlighted: modelData.key === Look.target.style
+                highlighted: modelData.key === Look.current.style
                 onClicked: Look.setStyle(modelData.key)
             }
         }

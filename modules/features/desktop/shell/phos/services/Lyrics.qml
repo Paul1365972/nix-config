@@ -13,7 +13,6 @@ Singleton {
     property int permits: 0
     property var held: ({ key: "", record: null })
     property string absentKey: ""
-    property string pendingKey: ""
     property string failedKey: ""
     property real position: 0
 
@@ -34,7 +33,7 @@ Singleton {
     readonly property bool approximate: lines.length > 0 && record.synced === ""
     readonly property int index: LyricsModel.indexAt(lines, position + lead)
     readonly property real wait: index + 1 < lines.length ? (lines[index + 1].time - lead - position) / Math.max(0.1, player?.rate ?? 1) : 1
-    readonly property bool lookupDue: trackKey !== "" && record === null && absentKey === trackKey && permits > 0 && pendingKey !== trackKey && failedKey !== trackKey
+    readonly property string dueKey: trackKey !== "" && record === null && absentKey === trackKey && permits > 0 && failedKey !== trackKey ? trackKey : ""
     readonly property string phase: {
         if (trackKey === "" && title !== "")
             return "none";
@@ -48,6 +47,10 @@ Singleton {
     }
 
     onLinesChanged: position = player?.position ?? 0
+    onDueKeyChanged: {
+        if (dueKey !== "")
+            lookUp(dueKey);
+    }
 
     function file(key: string): string {
         return `${directory}/${key}.json`;
@@ -62,12 +65,11 @@ Singleton {
         writer.path = file(key);
         writer.setText(JSON.stringify(record));
         hold(key, record);
-        pendingKey = "";
     }
 
     function fail(key: string): void {
-        failedKey = key;
-        pendingKey = "";
+        if (key === trackKey)
+            failedKey = key;
     }
 
     function ask(path: string, answered: var, failed: var): void {
@@ -86,10 +88,8 @@ Singleton {
         request.send();
     }
 
-    function lookUp(): void {
-        const key = trackKey;
+    function lookUp(key: string): void {
         const track = { title: title, artist: artist, album: album, duration: length };
-        pendingKey = key;
         ask(`get?${LyricsModel.query(track)}`, (status, body) => {
             if (status === 200)
                 store(key, LyricsModel.record(body));
@@ -103,12 +103,6 @@ Singleton {
             else
                 fail(key);
         }, () => fail(key));
-    }
-
-    Timer {
-        interval: 800
-        running: root.lookupDue
-        onTriggered: root.lookUp()
     }
 
     Timer {

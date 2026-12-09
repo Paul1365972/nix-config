@@ -8,8 +8,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string socketPath: `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/phos-voice.sock`
-    property bool staleSocketRemoved: false
+    readonly property string runtimeDirectory: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     property Socket peer: null
     property var snapshot: null
 
@@ -75,15 +74,23 @@ Singleton {
         send({ deaf: !deafened });
     }
 
-    Process {
-        command: ["rm", "-f", root.socketPath]
-        running: !Settings.isGreeter
-        onExited: root.staleSocketRemoved = true
+    Socket {
+        id: discord
+
+        path: `${root.runtimeDirectory}/phos-voice-discord.sock`
+        connected: !Settings.isGreeter
+        parser: SplitParser {
+            onRead: line => root.receive(discord, line)
+        }
+        onConnectionStateChanged: {
+            if (!connected)
+                root.drop(discord);
+        }
     }
 
     SocketServer {
-        active: root.staleSocketRemoved
-        path: root.socketPath
+        active: !Settings.isGreeter
+        path: `${root.runtimeDirectory}/phos-voice.sock`
         handler: Component {
             Socket {
                 id: connection

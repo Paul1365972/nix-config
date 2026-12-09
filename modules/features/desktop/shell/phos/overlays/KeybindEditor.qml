@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Wayland
 import qs.theme
 import qs.services
 import qs.components
@@ -52,21 +53,19 @@ Overlay {
         if (capturing === active)
             return;
         capturing = active;
-        if (active) {
-            Keybinds.suspend();
+        if (active)
             catcher.forceActiveFocus();
-        } else {
-            Keybinds.resume();
+        else
             search.input.forceActiveFocus();
-        }
     }
 
     name: "keybinds"
 
     Component.onCompleted: Keybinds.refresh()
-    Component.onDestruction: {
-        if (capturing)
-            Keybinds.resume();
+
+    ShortcutInhibitor {
+        window: root
+        enabled: root.capturing
     }
 
     Card {

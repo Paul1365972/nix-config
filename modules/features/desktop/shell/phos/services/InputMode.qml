@@ -20,12 +20,7 @@ Singleton {
 
     signal switched
 
-    onAnnouncementChanged: {
-        if (reader.running)
-            reader.outdated = true;
-        else
-            reader.running = true;
-    }
+    onAnnouncementChanged: reader.request()
 
     function receive(name: string): void {
         const changed = method !== "" && name !== "" && method !== name;
@@ -38,20 +33,11 @@ Singleton {
         Quickshell.execDetached(["fcitx5-remote", "-t"]);
     }
 
-    Process {
+    CoalescingProcess {
         id: reader
-
-        property bool outdated: false
-
         command: ["fcitx5-remote", "-n"]
         stdout: StdioCollector {
             onStreamFinished: root.receive(text.trim())
-        }
-        onExited: {
-            if (!outdated)
-                return;
-            outdated = false;
-            running = true;
         }
     }
 }

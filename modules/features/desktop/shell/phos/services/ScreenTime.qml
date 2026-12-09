@@ -47,11 +47,7 @@ Singleton {
         request.onreadystatechange = () => {
             if (request.readyState !== XMLHttpRequest.DONE)
                 return;
-            let parsed = null;
-            try {
-                parsed = JSON.parse(request.responseText);
-            } catch (error) {}
-            answer(request.status, parsed);
+            answer(request.status, request.status === 200 ? JSON.parse(request.responseText) : null);
         };
         request.open(method, `${endpoint}/api/0/${path}`);
         request.setRequestHeader("Content-Type", "application/json");

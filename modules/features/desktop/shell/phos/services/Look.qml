@@ -19,7 +19,6 @@ Singleton {
 
     property var stored: read() ?? ({})
     property bool present: false
-    property var staged: null
     property var past: []
     property var future: []
     property bool travelling: false
@@ -27,12 +26,11 @@ Singleton {
     property bool gestureRemembered: false
 
     readonly property int historyLimit: 60
-    readonly property bool canUndo: past.length > 0 && staged === null
-    readonly property bool canRedo: future.length > 0 && staged === null
+    readonly property bool canUndo: past.length > 0
+    readonly property bool canRedo: future.length > 0
 
     readonly property string currentJson: JSON.stringify(LookModel.look(stored.current))
     readonly property var current: JSON.parse(currentJson)
-    readonly property var target: staged ?? current
     readonly property var preset: presets.find(candidate => candidate.id === current.presetId) ?? null
     readonly property bool modified: preset === null || LookModel.signature(preset) !== LookModel.signature(current)
 
@@ -50,10 +48,16 @@ Singleton {
         return shown.length > 0 && shown.every(placement => placement.locked);
     }
 
+    signal aboutToWear
+    signal worn
+
     function wear(given: var): void {
         const next = LookModel.look(given);
-        if (JSON.stringify(next) !== JSON.stringify(target))
-            staged = next;
+        if (JSON.stringify(next) === currentJson)
+            return;
+        aboutToWear();
+        write(next, saved);
+        worn();
     }
 
     function read(): var {
@@ -98,7 +102,7 @@ Singleton {
             write(look, saved);
         else
             wear(look);
-        travelling = staged !== null;
+        travelling = false;
     }
 
     function undo(): void {
@@ -119,29 +123,12 @@ Singleton {
         restore(json);
     }
 
-    function commit(): void {
-        if (staged === null)
-            return;
-        write(staged, saved);
-        staged = null;
-        travelling = false;
-    }
-
-    function replace(look: var, userPresets: var): void {
-        if (staged === null) {
-            write(look, userPresets);
-            return;
-        }
-        staged = look;
-        write(current, userPresets);
-    }
-
     function change(patch: var): void {
-        replace(LookModel.look(Object.assign({}, target, patch)), saved);
+        write(LookModel.look(Object.assign({}, current, patch)), saved);
     }
 
     function wornAs(id: string): var {
-        return LookModel.look(Object.assign({}, target, { presetId: id }));
+        return LookModel.look(Object.assign({}, current, { presetId: id }));
     }
 
     function applyPreset(id: string): void {
@@ -151,30 +138,30 @@ Singleton {
     }
 
     function cycle(delta: int): void {
-        const index = presets.findIndex(candidate => candidate.id === target.presetId);
+        const index = presets.findIndex(candidate => candidate.id === current.presetId);
         applyPreset(presets[index < 0 ? 0 : (index + delta + presets.length) % presets.length].id);
     }
 
     function saveAs(name: string): void {
         const id = `p-${Date.now()}`;
-        replace(wornAs(id), saved.concat([LookModel.preset(target, id, name.trim() || `${Styles.find(target.style).name} look`)]));
+        write(wornAs(id), saved.concat([LookModel.preset(current, id, name.trim() || `${Styles.find(current.style).name} look`)]));
     }
 
     function overwrite(id: string): void {
-        replace(wornAs(id), saved.map(candidate => candidate.id === id ? LookModel.preset(target, id, candidate.name) : candidate));
+        write(wornAs(id), saved.map(candidate => candidate.id === id ? LookModel.preset(current, id, candidate.name) : candidate));
     }
 
     function remove(id: string): void {
-        replace(target, saved.filter(candidate => candidate.id !== id));
+        write(current, saved.filter(candidate => candidate.id !== id));
     }
 
     function setStyle(key: string): void {
-        if (key !== target.style && Styles.list.some(style => style.key === key))
-            wear(Object.assign({}, target, { style: key }));
+        if (key !== current.style && Styles.list.some(style => style.key === key))
+            wear(Object.assign({}, current, { style: key }));
     }
 
     function setPalette(key: string): void {
-        if (Styles.find(target.style).palettes.includes(key))
+        if (Styles.find(current.style).palettes.includes(key))
             change({ palette: key });
     }
 
@@ -191,23 +178,23 @@ Singleton {
     }
 
     function setBarEdge(edge: string): void {
-        change({ bar: Object.assign({}, target.bar, { edge: edge }) });
+        change({ bar: Object.assign({}, current.bar, { edge: edge }) });
     }
 
     function setBarShell(shell: string): void {
-        change({ bar: Object.assign({}, target.bar, { shell: shell }) });
+        change({ bar: Object.assign({}, current.bar, { shell: shell }) });
     }
 
     function moveModule(id: string, zone: string, index: int): void {
-        change({ bar: LookModel.withModule(target.bar, id, zone, index) });
+        change({ bar: LookModel.withModule(current.bar, id, zone, index) });
     }
 
     function showModule(id: string, zone: string): void {
-        moveModule(id, zone, target.bar.zones[zone].length);
+        moveModule(id, zone, current.bar.zones[zone].length);
     }
 
     function hideModule(id: string): void {
-        change({ bar: LookModel.withModule(target.bar, id, "", 0) });
+        change({ bar: LookModel.withModule(current.bar, id, "", 0) });
     }
 
     function moduleSettings(id: string): var {
@@ -215,15 +202,15 @@ Singleton {
     }
 
     function setModuleFace(id: string, face: string): void {
-        change({ bar: LookModel.withModuleSettings(target.bar, id, { face: face }) });
+        change({ bar: LookModel.withModuleSettings(current.bar, id, { face: face }) });
     }
 
     function setModuleOption(id: string, key: string, value: var): void {
-        change({ bar: LookModel.withModuleSettings(target.bar, id, { options: { [key]: value } }) });
+        change({ bar: LookModel.withModuleSettings(current.bar, id, { options: { [key]: value } }) });
     }
 
     function resetBar(): void {
-        change({ bar: Styles.find(target.style).defaults.bar });
+        change({ bar: Styles.find(current.style).defaults.bar });
     }
 
     function hasModule(id: string): bool {
@@ -231,7 +218,7 @@ Singleton {
     }
 
     function changeWidget(id: string, patch: var): void {
-        change({ widgets: Object.assign({}, target.widgets, { [id]: Object.assign({}, target.widgets[id], patch) }) });
+        change({ widgets: Object.assign({}, current.widgets, { [id]: Object.assign({}, current.widgets[id], patch) }) });
     }
 
     function setWidgetPlacement(id: string, placement: var): void {
@@ -255,18 +242,18 @@ Singleton {
     }
 
     function setWidgetOption(id: string, key: string, value: var): void {
-        changeWidget(id, { options: Object.assign({}, target.widgets[id].options, { [key]: value }) });
+        changeWidget(id, { options: Object.assign({}, current.widgets[id].options, { [key]: value }) });
     }
 
     function setAllWidgetsLocked(locked: bool): void {
         const next = {};
         for (const widget of Widgets.list)
-            next[widget.id] = Object.assign({}, target.widgets[widget.id], { locked: locked });
+            next[widget.id] = Object.assign({}, current.widgets[widget.id], { locked: locked });
         change({ widgets: next });
     }
 
     function resetWidgets(): void {
-        change({ widgets: Styles.find(target.style).defaults.widgets });
+        change({ widgets: Styles.find(current.style).defaults.widgets });
     }
 
     function legacyStyle(): string {
@@ -308,6 +295,8 @@ Singleton {
             root.stored = root.read() ?? root.stored;
         }
         onLoadFailed: error => {
+            if (error !== FileViewError.FileNotFound)
+                console.warn(`Reading ${path} failed: ${FileViewError.toString(error)}`);
             if (Settings.isGreeter || error !== FileViewError.FileNotFound)
                 return;
             root.write(LookModel.wearing(root.builtIn.find(preset => preset.style === root.legacyStyle()) ?? root.builtIn[0]), []);

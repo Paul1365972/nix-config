@@ -30,14 +30,7 @@ PanelWindow {
         height: Theme.barHeight
         screen: bar.screen
         barWindow: bar
-        opacity: Theme.switching ? 0 : 1
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.switching ? 90 : 160
-                easing.type: Easing.OutCubic
-            }
-        }
+        opacity: 1 - Theme.veil
     }
 
     IdleInhibitor {

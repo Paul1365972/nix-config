@@ -15,8 +15,8 @@ Item {
     property var thumbnails: ({})
     property string desktopPath
     property string lockPath
+    property string selectedPath
     property real target: 0
-    property bool thumbnailsReadable: true
 
     readonly property int count: entries.length
     readonly property int current: count > 0 ? StripMath.clamp(Math.round(target), 0, count - 1) : -1
@@ -52,14 +52,27 @@ Item {
 
     signal activated(int index)
 
-    function jump(index: int): void {
+    function indexOf(path: string): int {
+        return entries.findIndex(entry => entry.path === path);
+    }
+
+    function resolveSelection(): int {
+        const index = indexOf(selectedPath);
+        if (index >= 0)
+            return index;
+        selectedPath = entries[0]?.path ?? selectedPath;
+        return 0;
+    }
+
+    function place(index: real): void {
         instant = true;
-        target = StripMath.clamp(index, 0, Math.max(0, count - 1));
+        target = index;
         instant = false;
     }
 
     function select(index: int): void {
-        target = StripMath.clamp(index, 0, Math.max(0, count - 1));
+        target = StripMath.clamp(index, 0, Math.max(0, entries.length - 1));
+        selectedPath = entries[target]?.path ?? selectedPath;
     }
 
     function step(amount: int): void {
@@ -68,7 +81,10 @@ Item {
 
     function glideBy(amount: real): void {
         target = StripMath.clamp(target + amount, -0.35, Math.max(0, count - 1) + 0.35);
-        glideEnd.restart();
+    }
+
+    function snap(): void {
+        select(Math.round(target));
     }
 
     function hover(index: int, inside: bool): void {
@@ -78,6 +94,13 @@ Item {
         } else if (Math.round(hoverPoint) === index) {
             hoverStrength = 0;
         }
+    }
+
+    onEntriesChanged: place(resolveSelection())
+    Component.onCompleted: {
+        const landing = resolveSelection();
+        place(landing - Math.min(2, landing));
+        target = landing;
     }
 
     Behavior on position {
@@ -97,12 +120,6 @@ Item {
         NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic }
     }
 
-    Timer {
-        id: glideEnd
-        interval: 140
-        onTriggered: root.select(Math.round(root.target))
-    }
-
     Repeater {
         model: root.slots
 
@@ -118,7 +135,7 @@ Item {
             readonly property real offset: frame?.offset ?? 99
             readonly property bool hero: entryIndex === root.current
             readonly property bool drawn: entry?.path === ""
-            readonly property bool thumbnailed: !drawn && root.thumbnailsReadable && (root.thumbnails[entry?.name] ?? false)
+            readonly property bool thumbnailed: !drawn && (root.thumbnails[entry?.name] ?? false)
             readonly property string image: {
                 if (!entry || drawn)
                     return "";
@@ -192,10 +209,6 @@ Item {
                         smooth: true
                         mipmap: true
                         opacity: status === Image.Ready ? 1 : 0
-                        onStatusChanged: {
-                            if (status === Image.Error && slot.thumbnailed)
-                                root.thumbnailsReadable = false;
-                        }
 
                         Behavior on opacity { NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutCubic } }
                     }

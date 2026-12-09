@@ -5,12 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 
 Singleton {
-    id: root
-
-    property int revision: 0
-
     function covered(screen: ShellScreen, rect: var): bool {
-        void revision;
         if (!screen)
             return false;
         const monitor = Hyprland.monitorFor(screen);
@@ -42,24 +37,13 @@ Singleton {
         return false;
     }
 
-    Timer {
-        id: debounce
-        interval: 60
-        onTriggered: {
-            Hyprland.refreshToplevels();
-            root.revision++;
-        }
-    }
-
     Connections {
         target: Hyprland
         function onRawEvent(event: HyprlandEvent): void {
             const name = event.name;
             if (name === "openlayer" || name === "closelayer" || name === "screencast")
                 return;
-            debounce.restart();
+            Hyprland.refreshToplevels();
         }
     }
-
-    Component.onCompleted: debounce.restart()
 }

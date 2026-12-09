@@ -17,6 +17,8 @@ Item {
     readonly property bool hasImage: displayedSource.toString() !== ""
     readonly property bool moving: Wallpapers.animated(displayedSource.toString())
     readonly property bool imagesReady: previousImage.status === Image.Ready && currentImage.status === Image.Ready
+    readonly property url visibleSource: (transitioning || blending) && currentImage.status !== Image.Ready ? outgoingSource : displayedSource
+    readonly property bool imageShown: hasImage && (moving ? movingImage.status === AnimatedImage.Ready : currentImage.status === Image.Ready || previousImage.visible && previousImage.status === Image.Ready)
 
     property url displayedSource
     property url outgoingSource
@@ -39,21 +41,20 @@ Item {
     }
 
     function play(from: url, to: url, blend: bool): void {
-        settle();
-        displayedSource = to;
+        transitionAnimation.stop();
+        blendAnimation.stop();
         const ends = [from.toString(), to.toString()];
-        if (ends.includes("") || ends.some(end => Wallpapers.animated(end)) || Shell.powerSaving)
-            return;
-        outgoingSource = from;
-        if (blend) {
-            blendProgress = 0;
-            blending = true;
-        } else {
+        const animates = !ends.includes("") && !ends.some(end => Wallpapers.animated(end)) && !Shell.powerSaving;
+        outgoingSource = animates ? from : "";
+        displayedSource = to;
+        blending = animates && blend;
+        blendProgress = blending ? 0 : 1;
+        transitioning = animates && !blend;
+        if (transitioning) {
             transitionAccent = Theme.accent;
             transitionMode = activeMode === "scan" ? 1 : 0;
             transitionSeed = Math.random() * 97 + 1;
             transitionProgress = 0;
-            transitioning = true;
         }
         start();
     }
@@ -71,7 +72,7 @@ Item {
         const soft = Wallpapers.previewing || browsing;
         browsing = Wallpapers.previewing;
         if (next.toString() !== displayedSource.toString())
-            play(displayedSource, next, soft);
+            play(visibleSource, next, soft);
     }
 
     function flourish(): void {
@@ -138,6 +139,7 @@ Item {
     }
 
     AnimatedImage {
+        id: movingImage
         anchors.fill: parent
         visible: root.hasImage && root.moving
         source: root.moving ? root.displayedSource : ""

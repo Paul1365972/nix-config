@@ -1,7 +1,5 @@
 local state = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/phos/keybinds.json"
 local modifiers = { "SUPER", "CTRL", "ALT", "SHIFT" }
-local suspended = "keybinds-suspended"
-local suspension = 20000
 
 local registry = {}
 local keybinds = {}
@@ -62,23 +60,5 @@ function keybinds.apply()
     place(entry, chosen)
   end
 end
-
-local guard
-
-function keybinds.resume()
-  if guard then guard:set_enabled(false) end
-  guard = nil
-  if hl.get_current_submap() == suspended then hl.dispatch(hl.dsp.submap("reset")) end
-end
-
-function keybinds.suspend()
-  keybinds.resume()
-  hl.dispatch(hl.dsp.submap(suspended))
-  guard = hl.timer(keybinds.resume, { timeout = suspension, type = "oneshot" })
-end
-
-hl.define_submap(suspended, function()
-  hl.bind("SUPER + CTRL + ALT + SHIFT + Escape", hl.dsp.submap("reset"))
-end)
 
 return keybinds

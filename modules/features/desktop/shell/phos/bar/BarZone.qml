@@ -16,13 +16,9 @@ RowLayout {
     property real elasticWidth: 200
     property var dropped: []
     property string chevron: ""
-    property int revision: 0
 
     readonly property string arrangement: moduleIds.join(",")
-    readonly property var loadedSlots: {
-        void revision;
-        return Array.from({ length: slots.count }, (unused, index) => slots.itemAt(index)).filter(slot => slot?.item);
-    }
+    readonly property var loadedSlots: children.filter(child => child instanceof BarSlot && child.item !== null)
     readonly property var wantedSlots: loadedSlots.filter(slot => slot.wanted)
     readonly property var presentSlots: loadedSlots.filter(slot => slot.present)
     readonly property var absences: loadedSlots.filter(slot => slot.item.absenceReason !== "")
@@ -39,10 +35,7 @@ RowLayout {
     Chevron { wanted: root.chevron === "leading" }
 
     Repeater {
-        id: slots
         model: root.arrangement === "" ? [] : root.arrangement.split(",")
-        onItemAdded: root.revision++
-        onItemRemoved: root.revision++
 
         BarSlot {
             screen: root.screen

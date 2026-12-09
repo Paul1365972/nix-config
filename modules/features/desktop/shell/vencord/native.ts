@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { IpcMainInvokeEvent } from "electron";
-import { createConnection, Socket } from "net";
+import { rmSync } from "fs";
+import { createConnection, createServer, Server, Socket } from "net";
 import { join } from "path";
 
 export interface VoiceCommand {
@@ -9,12 +10,12 @@ export interface VoiceCommand {
     deaf?: boolean;
 }
 
-const socketPath = join(process.env.XDG_RUNTIME_DIR ?? "/tmp", "phos-voice.sock");
-const retryDelayMilliseconds = 3000;
+const runtimeDirectory = process.env.XDG_RUNTIME_DIR ?? "/tmp";
+const shellSocketPath = join(runtimeDirectory, "phos-voice.sock");
+const discordSocketPath = join(runtimeDirectory, "phos-voice-discord.sock");
 
-let wanted = false;
-let socket: Socket | null = null;
-let retryTimer: NodeJS.Timeout | null = null;
+let server: Server | null = null;
+const shells = new Set<Socket>();
 let latestState: string | null = null;
 let queuedCommands: VoiceCommand[] = [];
 let deliverCommand: ((command: VoiceCommand | null) => void) | null = null;
@@ -42,24 +43,12 @@ function dispatch(command: VoiceCommand): void {
     deliver(command);
 }
 
-function scheduleRetry(): void {
-    if (!wanted || retryTimer) return;
-    retryTimer = setTimeout(() => {
-        retryTimer = null;
-        open();
-    }, retryDelayMilliseconds);
-}
-
-function open(): void {
-    if (!wanted || socket) return;
-    const connection = createConnection(socketPath);
+function adopt(shell: Socket): void {
     let unfinishedLine = "";
-    socket = connection;
-    connection.setEncoding("utf8");
-    connection.on("connect", () => {
-        if (latestState) connection.write(latestState);
-    });
-    connection.on("data", (chunk: string) => {
+    shells.add(shell);
+    shell.setEncoding("utf8");
+    if (latestState) shell.write(latestState);
+    shell.on("data", (chunk: string) => {
         const lines = (unfinishedLine + chunk).split("\n");
         unfinishedLine = lines.pop() ?? "";
         for (const line of lines) {
@@ -67,34 +56,33 @@ function open(): void {
             if (command) dispatch(command);
         }
     });
-    connection.on("error", () => connection.destroy());
-    connection.on("close", () => {
-        if (socket === connection) socket = null;
-        scheduleRetry();
-    });
+    shell.on("error", () => shell.destroy());
+    shell.on("close", () => shells.delete(shell));
 }
 
 export function connect(_event: IpcMainInvokeEvent): void {
-    if (process.platform !== "linux") return;
-    wanted = true;
-    open();
+    if (process.platform !== "linux" || server) return;
+    rmSync(discordSocketPath, { force: true });
+    server = createServer(adopt).listen(discordSocketPath);
+    const shell = createConnection(shellSocketPath);
+    shell.on("connect", () => adopt(shell));
+    shell.on("error", () => shell.destroy());
 }
 
 export function disconnect(_event: IpcMainInvokeEvent): void {
-    wanted = false;
+    server?.close();
+    server = null;
+    for (const shell of shells) shell.destroy();
+    shells.clear();
     latestState = null;
     queuedCommands = [];
-    if (retryTimer) clearTimeout(retryTimer);
-    retryTimer = null;
-    socket?.destroy();
-    socket = null;
     deliverCommand?.(null);
     deliverCommand = null;
 }
 
 export function publish(_event: IpcMainInvokeEvent, state: string): void {
     latestState = state;
-    if (socket && !socket.connecting) socket.write(state);
+    for (const shell of shells) shell.write(state);
 }
 
 export function nextCommand(_event: IpcMainInvokeEvent): Promise<VoiceCommand | null> {
