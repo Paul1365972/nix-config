@@ -51,7 +51,11 @@ Overlay {
     name: "session"
 
     onBranchingChanged: target = -1
-    Component.onCompleted: Session.refresh()
+    Component.onCompleted: {
+        current = Math.max(0, actions.findIndex(action => action.key === Shell.sessionChoice));
+        Shell.sessionChoice = "";
+        Session.refresh();
+    }
 
     Item {
         anchors.fill: parent
@@ -102,6 +106,7 @@ Overlay {
                     spacing: 10
 
                     Clickable {
+                        id: button
                         Layout.preferredWidth: 92
                         Layout.preferredHeight: 92
                         radius: Theme.radiusLarge
@@ -122,7 +127,7 @@ Overlay {
                             name: action.modelData.icon
                             size: 36
                             filled: action.selected
-                            color: parent.highlighted ? Theme.accentText : Theme.text
+                            color: button.highlighted ? Theme.accentText : Theme.text
                         }
                     }
 

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.theme
 import qs.services
 import qs.components
@@ -16,8 +17,6 @@ Popout {
         id: plate
         visible: Privacy.active
         width: parent.width
-        title: "In use"
-        subtitle: Privacy.streams.length === 1 ? "1 stream" : `${Privacy.streams.length} streams`
 
         Txt {
             Layout.fillWidth: true
@@ -34,7 +33,10 @@ Popout {
         spacing: 4
 
         Repeater {
-            model: Privacy.streams
+            model: ScriptModel {
+                values: Privacy.streams
+                objectProp: "key"
+            }
 
             EntryRow {
                 required property var modelData
@@ -56,6 +58,5 @@ Popout {
         width: parent.width
         icon: "shield"
         title: "Nothing is listening"
-        detail: "The microphone, camera and screen are not in use."
     }
 }

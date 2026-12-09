@@ -19,6 +19,7 @@ Singleton {
     property real menuY: 0
     property ShellScreen menuScreen
     property string editTab: "presets"
+    property string sessionChoice: ""
 
     readonly property var surfaces: Panels.list.concat(Overlays.list).filter(surface => !surface.always).map(surface => surface.name)
     readonly property bool powerSaving: PowerProfiles.profile === PowerProfile.PowerSaver
@@ -31,18 +32,32 @@ Singleton {
         return active === name && screen === targetScreen;
     }
 
-    function toggle(name: string, targetScreen: ShellScreen): void {
+    function open(name: string, targetScreen: ShellScreen): void {
         closeMenu();
-        const closing = active === name && screen === targetScreen;
+        if (isOpen(name, targetScreen))
+            return;
+        active = "";
         screen = targetScreen;
-        active = closing ? "" : name;
+        active = name;
+    }
+
+    function toggle(name: string, targetScreen: ShellScreen): void {
+        if (isOpen(name, targetScreen)) {
+            closeMenu();
+            active = "";
+        } else {
+            open(name, targetScreen);
+        }
+    }
+
+    function openSession(targetScreen: ShellScreen, choice: string): void {
+        sessionChoice = choice;
+        open("session", targetScreen);
     }
 
     function openEdit(targetScreen: ShellScreen, tab: string): void {
-        closeMenu();
         editTab = tab;
-        screen = targetScreen ?? focusedScreen;
-        active = "edit";
+        open("edit", targetScreen ?? focusedScreen);
     }
 
     function openMenu(targetScreen: ShellScreen, x: real, y: real): void {

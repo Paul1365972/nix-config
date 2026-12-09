@@ -6,13 +6,14 @@ import qs.theme
 import qs.services
 import qs.components
 import ".."
+import "../../services/Weekdays.js" as Weekdays
 
 WidgetCard {
     id: root
 
     readonly property string timeText: Qt.formatDateTime(Shell.now, "HHmm")
-    readonly property int todayIndex: (Shell.now.getDay() + 6) % 7
-    readonly property var dayLabels: ["MO", "DI", "MI", "DO", "FR", "SA", "SO"]
+    readonly property var locale: Qt.locale()
+    readonly property var week: Weekdays.order(locale)
 
     implicitWidth: 320
     implicitHeight: column.implicitHeight + 28
@@ -102,13 +103,12 @@ WidgetCard {
             spacing: 4
 
             Repeater {
-                model: root.dayLabels
+                model: root.week
 
                 Rectangle {
                     id: dayPill
-                    required property string modelData
-                    required property int index
-                    readonly property bool isToday: index === root.todayIndex
+                    required property int modelData
+                    readonly property bool isToday: modelData === Shell.now.getDay()
 
                     Layout.fillWidth: true
                     implicitHeight: 24
@@ -119,7 +119,7 @@ WidgetCard {
 
                     Txt {
                         anchors.centerIn: parent
-                        text: dayPill.modelData
+                        text: Weekdays.shortName(root.locale, dayPill.modelData).toUpperCase()
                         font.pixelSize: 10
                         font.weight: Font.ExtraBold
                         color: dayPill.isToday ? root.pillInk : Theme.textMuted

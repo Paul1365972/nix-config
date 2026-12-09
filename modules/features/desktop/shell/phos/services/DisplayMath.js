@@ -1,6 +1,7 @@
 .pragma library
 
 var niceScales = [1, 1.2, 1.25, 4 / 3, 1.5, 1.6, 5 / 3, 1.75, 1.875, 2, 2.25, 2.4, 2.5, 3];
+var comfortablePixelsPerDegree = 40.7;
 var rotations = [
     { key: "0", label: "0°" },
     { key: "1", label: "90°" },
@@ -49,6 +50,8 @@ function parse(json) {
             title: entry.model || entry.description || entry.name,
             builtIn: /^(eDP|LVDS|DSI)/.test(entry.name),
             modes: modes,
+            physicalWidth: entry.physicalWidth > 0 ? entry.physicalWidth : 0,
+            physicalHeight: entry.physicalHeight > 0 ? entry.physicalHeight : 0,
             spec: {
                 name: entry.name,
                 width: width,
@@ -140,6 +143,25 @@ function nearestScale(width, height, wanted) {
             best = option.scale;
     });
     return best;
+}
+
+function viewingDistanceMillimetres(monitor) {
+    return monitor.builtIn ? 500 : 680;
+}
+
+function comfortableScale(monitor) {
+    if (monitor.physicalWidth <= 0 || monitor.physicalHeight <= 0)
+        return 1;
+    var spec = monitor.spec;
+    var pixelsPerMillimetre = Math.hypot(spec.width, spec.height) / Math.hypot(monitor.physicalWidth, monitor.physicalHeight);
+    var pixelsPerDegree = pixelsPerMillimetre * viewingDistanceMillimetres(monitor) * Math.tan(Math.PI / 180);
+    return nearestScale(spec.width, spec.height, pixelsPerDegree / comfortablePixelsPerDegree);
+}
+
+function comfortableSpecs(monitors) {
+    return repack(monitors.map(function (monitor) {
+        return Object.assign({}, monitor.spec, { scale: comfortableScale(monitor) });
+    }));
 }
 
 function logicalSize(spec) {

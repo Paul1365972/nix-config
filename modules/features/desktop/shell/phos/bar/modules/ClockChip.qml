@@ -14,10 +14,6 @@ BarModule {
     readonly property bool comic: Theme.look.comicChips && !badge
     readonly property date now: options.seconds ? ticker.date : Shell.now
     readonly property string timeFormat: `${options.twelveHour ? "h" : "HH"}:mm${options.seconds ? ":ss" : ""}${options.twelveHour ? " AP" : ""}`
-    readonly property string dateStr: now.toLocaleDateString(Qt.locale(), "ddd d. MMM")
-    readonly property string timeStr: Qt.formatDateTime(now, timeFormat)
-    readonly property real fixedDateW: Math.ceil(dateMetrics.advanceWidth)
-    readonly property real fixedTimeW: Math.ceil(timeMetrics.advanceWidth)
     readonly property color dateColor: highlighted ? Theme.accentText : (comic ? Theme.bannerInk : Theme.barMuted)
     readonly property color timeColor: {
         if (badge)
@@ -27,7 +23,7 @@ BarModule {
 
     chipFill: comic ? Theme.bannerSecondary : "transparent"
     chipBorder: comic
-    implicitWidth: badge ? plate.width + (pillFrame ? 12 : 4) : fixedTimeW + (dated ? fixedDateW + 28 : 22)
+    implicitWidth: row.implicitWidth + (badge ? paddingTight : padding) * 2
 
     SystemClock {
         id: ticker
@@ -35,62 +31,46 @@ BarModule {
         precision: SystemClock.Seconds
     }
 
-    TextMetrics {
-        id: dateMetrics
-        text: root.dateStr
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSmall + 1
-    }
-
-    TextMetrics {
-        id: timeMetrics
-        text: root.timeStr.replace(/\d/g, "8")
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontBody
-        font.weight: Font.Bold
-    }
-
-    Rectangle {
-        id: plate
-        anchors.centerIn: parent
-        visible: root.badge
-        width: root.fixedTimeW + 18
-        height: 20
-        radius: Theme.radiusFull
-        color: root.highlighted ? Theme.accentText : Theme.accent
-        border.width: Theme.look.comicChips ? 1.5 : 0
-        border.color: Theme.frame
-    }
-
     RowLayout {
+        id: row
         anchors.centerIn: parent
-        spacing: 7
+        spacing: 6
 
-        Txt {
+        Readout {
             visible: root.dated
-            Layout.preferredWidth: root.fixedDateW
-            horizontalAlignment: Text.AlignRight
-            text: root.dateStr
-            font.pixelSize: Theme.fontSmall + 1
+            text: root.now.toLocaleDateString(Qt.locale(), "ddd d. MMM")
             color: root.dateColor
+            font.weight: Font.Normal
         }
 
-        Txt {
-            Layout.preferredWidth: root.fixedTimeW
-            horizontalAlignment: Text.AlignCenter
-            text: root.timeStr
-            font.pixelSize: Theme.fontBody
-            font.weight: Font.Bold
-            color: root.timeColor
-        }
-    }
+        Rectangle {
+            implicitWidth: time.implicitWidth + (root.badge ? 18 : 0)
+            implicitHeight: root.badge ? 20 : time.implicitHeight
+            radius: Theme.radiusFull
+            color: root.badge ? (root.highlighted ? Theme.accentText : Theme.accent) : "transparent"
+            border.width: root.badge && Theme.look.comicChips ? 1.5 : 0
+            border.color: Theme.frame
 
-    Rectangle {
-        anchors { right: parent.right; top: parent.top; rightMargin: 5; topMargin: 4 }
-        width: 6
-        height: 6
-        radius: 3
-        color: Settings.doNotDisturb ? Theme.warning : Theme.accent
-        opacity: (Notifications.count > 0 || Settings.doNotDisturb) ? 1 : 0
+            Readout {
+                id: time
+                anchors.centerIn: parent
+                text: Qt.formatDateTime(root.now, root.timeFormat)
+                color: root.timeColor
+                font.pixelSize: Theme.fontBody
+            }
+
+            Rectangle {
+                anchors { right: parent.right; top: parent.top; rightMargin: root.badge ? -2 : -5; topMargin: root.badge ? -3 : 0 }
+                width: 8
+                height: 8
+                radius: 4
+                color: Settings.doNotDisturb ? Theme.warning : root.highlighted ? Theme.accentText : root.badge ? Theme.barText : Theme.accent
+                border.width: 1.5
+                border.color: root.highlighted ? root.highlightColor : root.restColor.a > 0 ? root.restColor : Theme.barSurface
+                scale: Notifications.count > 0 || Settings.doNotDisturb ? 1 : 0
+
+                Behavior on scale { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutBack } }
+            }
+        }
     }
 }

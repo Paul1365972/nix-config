@@ -12,16 +12,24 @@ PanelWindow {
     property Item anchorItem: Bars.anchor(name, screen)
     property QsWindow barWindow: Bars.window(screen)
     property int cardWidth: 380
-    property var extraGrabWindows: []
     property bool fromBottom: Theme.barBottom
     default property alias content: column.data
 
+    readonly property bool shown: Shell.active === name
+    readonly property bool present: shown || card.reveal > 0
     readonly property int shadowMargin: Theme.hardShadow + 4
-    readonly property real anchorCenterX: anchorItem ? anchorItem.mapToItem(null, anchorItem.width / 2, 0).x : (screenWidth / 2)
     readonly property int screenWidth: screen?.width ?? 1600
+    readonly property int heightLimit: (screen?.height ?? 1000) - Theme.barExclusiveZone - 16
+    readonly property real anchorCenterX: {
+        let center = anchorItem ? anchorItem.width / 2 : screenWidth / 2;
+        for (let item = anchorItem; item; item = item.parent)
+            center += item.x;
+        return center;
+    }
     readonly property int clampedLeft: Math.round(Math.max(8, Math.min(screenWidth - cardWidth - shadowMargin - 8, anchorCenterX - cardWidth / 2)))
 
     screen: Shell.screen
+    onShownChanged: screen = shown ? Qt.binding(() => Shell.screen) : screen
     anchors {
         top: !fromBottom
         bottom: fromBottom
@@ -29,58 +37,74 @@ PanelWindow {
     }
     margins.left: clampedLeft
     implicitWidth: cardWidth + shadowMargin
-    implicitHeight: card.height + shadowMargin + 12
+    implicitHeight: heightLimit
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
     color: "transparent"
-    mask: Region { item: card }
+    mask: Region { item: hitbox }
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: `phos-panel-${name}`
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     HyprlandFocusGrab {
-        active: true
-        windows: [root, root.barWindow, ...root.extraGrabWindows].filter(Boolean)
+        active: root.shown
+        windows: [root, root.barWindow, root.anchorItem?.QsWindow?.window].filter(Boolean)
         onCleared: {
-            if (Shell.active === root.name && Shell.screen === root.screen)
+            if (Shell.isOpen(root.name, root.screen))
                 Shell.active = "";
         }
+    }
+
+    Item {
+        id: hitbox
+        x: card.x
+        y: card.y
+        width: root.shown ? card.width : 0
+        height: root.shown ? card.height : 0
     }
 
     Card {
         id: card
 
-        property real reveal: 0
+        property bool mounted: false
+        property real reveal: root.shown && mounted ? 1 : 0
 
         x: 0
         y: (root.fromBottom ? root.height - height - root.shadowMargin - 4 : 6) + (1 - reveal) * (root.fromBottom ? 12 : -10)
         width: root.cardWidth
-        height: column.implicitHeight + Theme.padding * 2
+        height: Math.min(column.implicitHeight + Theme.padding * 2, root.heightLimit - root.shadowMargin - 10)
         opacity: reveal
         scale: 0.94 + 0.06 * reveal
         transformOrigin: root.fromBottom ? Item.Bottom : Item.Top
 
-        Component.onCompleted: revealAnim.start()
+        Component.onCompleted: mounted = true
 
-        NumberAnimation {
-            id: revealAnim
-            target: card
-            property: "reveal"
-            from: 0
-            to: 1
-            duration: Theme.look.motion === "snap" ? 120 : 210
-            easing.type: Theme.look.motion === "spring" ? Easing.OutBack : Easing.OutCubic
-            easing.overshoot: 0.85
+        Behavior on reveal {
+            NumberAnimation {
+                duration: root.shown ? (Theme.look.motion === "snap" ? 120 : 210) : (Theme.look.motion === "snap" ? 90 : 150)
+                easing.type: !root.shown ? Easing.InCubic : Theme.look.motion === "spring" ? Easing.OutBack : Easing.OutCubic
+                easing.overshoot: 0.85
+            }
         }
 
-        Column {
-            id: column
-            x: Theme.padding
-            y: Theme.padding
-            width: parent.width - Theme.padding * 2
-            spacing: Theme.spacing + 4
-            focus: true
-            Keys.onEscapePressed: Shell.active = ""
+        Behavior on height {
+            enabled: card.reveal > 0
+            NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic }
+        }
+
+        Item {
+            anchors.fill: parent
+            clip: true
+
+            Column {
+                id: column
+                x: Theme.padding
+                y: Theme.padding
+                width: parent.width - Theme.padding * 2
+                spacing: Theme.spacing + 4
+                focus: true
+                Keys.onEscapePressed: Shell.active = ""
+            }
         }
     }
 }

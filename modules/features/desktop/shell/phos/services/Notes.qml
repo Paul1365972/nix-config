@@ -64,9 +64,7 @@ Singleton {
 
         JsonAdapter {
             id: store
-            property var items: [
-                { id: "welcome", text: "Click to write.\nDrag the strip to move.", tone: "accent", x: 4, y: 4, z: 1 }
-            ]
+            property var items: []
         }
     }
 

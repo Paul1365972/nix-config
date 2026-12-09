@@ -17,7 +17,7 @@ BarModule {
     readonly property color fgColor: highlighted ? Theme.accentText : Theme.barText
     readonly property color stateTint: Voice.deafened ? Theme.error : Voice.muted ? Theme.warning : Theme.accent
 
-    implicitWidth: Math.min(220, row.implicitWidth + 18)
+    implicitWidth: Math.min(220, row.implicitWidth + padding * 2)
 
     onClicked: mouse => {
         if (mouse.button === Qt.MiddleButton)

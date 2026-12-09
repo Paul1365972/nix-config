@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.theme
 import qs.services
 import qs.components
@@ -13,6 +14,7 @@ Popout {
     readonly property var stepIcons: ({ done: "check_circle", running: "sync", failed: "cancel", waiting: "radio_button_unchecked" })
     readonly property var stepTints: ({ done: Theme.accentInk, running: Theme.accentInk, failed: Theme.error, waiting: Theme.textFaint })
     readonly property var checkTones: ({ passed: "good", running: "warning", failed: "error" })
+    readonly property bool deploying: Deploy.available && Deploy.phase !== "current"
 
     name: "deploy"
     cardWidth: 400
@@ -40,8 +42,8 @@ Popout {
 
             Stamp {
                 Layout.rightMargin: 6
-                text: Deploy.face.label
-                fill: Deploy.tint
+                text: Deploy.faces[Deploy.phase].label
+                fill: Deploy.tintOf(Deploy.faces[Deploy.phase])
             }
         }
 
@@ -92,26 +94,26 @@ Popout {
     Notice {
         visible: Deploy.rebootPending
         tint: Theme.warning
-        icon: "restart_alt"
-        title: "Reboot pending"
-        detail: "The running kernel is older than the deployed one."
+        icon: "update"
+        title: "Restart pending"
+        detail: "Restart to use the new kernel."
 
         Chip {
-            icon: "power_settings_new"
-            label: "Session"
-            onClicked: Shell.toggle("session", root.screen)
+            icon: "restart_alt"
+            label: "Restart…"
+            onClicked: Shell.openSession(root.screen, "restart")
         }
     }
 
     SectionTag {
-        visible: Deploy.available
+        visible: root.deploying
         width: parent.width
         text: "Latest on " + Deploy.branch
-        detail: Deploy.upToDate ? "Deployed" : Deploy.targetCommit.slice(0, 7)
+        detail: Deploy.targetCommit.slice(0, 7)
     }
 
     Box {
-        visible: Deploy.available
+        visible: root.deploying
         width: parent.width
         height: 42
         color: "transparent"
@@ -123,7 +125,10 @@ Popout {
             spacing: 0
 
             Repeater {
-                model: Deploy.steps
+                model: ScriptModel {
+                    values: Deploy.steps
+                    objectProp: "label"
+                }
 
                 RowLayout {
                     id: step
@@ -204,7 +209,10 @@ Popout {
         width: parent.width
 
         Repeater {
-            model: Deploy.history.slice(0, 5)
+            model: ScriptModel {
+                values: Deploy.history.slice(0, 5)
+                objectProp: "key"
+            }
 
             RowLayout {
                 id: past

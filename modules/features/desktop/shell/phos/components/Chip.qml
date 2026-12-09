@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import qs.theme
 
 Clickable {
@@ -14,14 +15,14 @@ Clickable {
     restColor: Theme.surfaceHigh
     showBorder: Theme.borderWidth > 1
 
-    Row {
+    RowLayout {
         id: row
         anchors.centerIn: parent
+        width: Math.min(implicitWidth, root.width - 24)
         spacing: 6
 
         Icon {
             visible: root.icon !== ""
-            anchors.verticalCenter: parent.verticalCenter
             name: root.icon
             size: 16
             color: root.ink
@@ -29,7 +30,9 @@ Clickable {
 
         Txt {
             visible: root.label !== ""
-            anchors.verticalCenter: parent.verticalCenter
+            Layout.fillWidth: true
+            Layout.preferredWidth: Math.ceil(implicitWidth)
+            Layout.maximumWidth: Math.ceil(implicitWidth)
             text: root.label
             color: root.ink
             font.pixelSize: Theme.fontSmall

@@ -44,7 +44,6 @@ Singleton {
     readonly property var widgets: JSON.parse(widgetsJson)
     readonly property string wallpaper: current.wallpaper
     readonly property string lockWallpaper: current.lockWallpaper
-    readonly property bool dock: current.dock
     readonly property bool accentFromWallpaper: current.accentFromWallpaper
     readonly property bool allWidgetsLocked: {
         const shown = Object.values(widgets).filter(placement => placement.visible);
@@ -179,10 +178,6 @@ Singleton {
             change({ palette: key });
     }
 
-    function setDock(shown: bool): void {
-        change({ dock: shown });
-    }
-
     function setAccentFromWallpaper(enabled: bool): void {
         change({ accentFromWallpaper: enabled });
     }
@@ -239,8 +234,8 @@ Singleton {
         change({ widgets: Object.assign({}, target.widgets, { [id]: Object.assign({}, target.widgets[id], patch) }) });
     }
 
-    function setWidgetPosition(id: string, x: real, y: real): void {
-        changeWidget(id, { x: x, y: y });
+    function setWidgetPlacement(id: string, placement: var): void {
+        changeWidget(id, { anchor: placement.anchor, offset: placement.offset });
     }
 
     function setWidgetVisible(id: string, visible: bool): void {

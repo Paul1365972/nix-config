@@ -145,21 +145,11 @@ Popout {
         }
     }
 
-    Txt {
-        visible: Voice.inCall
-        width: parent.width
-        horizontalAlignment: Text.AlignHCenter
-        text: "Middle-click the bar chip to mute, right-click to deafen"
-        color: Theme.textFaint
-        font.pixelSize: Theme.fontSmall
-    }
-
     EmptyState {
         visible: !Voice.inCall
         width: parent.width
         icon: "headset_off"
         title: "Not in a voice channel"
-        detail: "Join a call in Discord and it shows up here."
     }
 
     component ActionButton: Clickable {

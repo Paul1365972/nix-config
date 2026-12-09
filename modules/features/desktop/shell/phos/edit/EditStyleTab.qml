@@ -31,13 +31,7 @@ ColumnLayout {
             }
         }
 
-        Txt {
-            Layout.fillWidth: true
-            Layout.leftMargin: 6
-            text: Theme.look.mood
-            color: Theme.textFaint
-            font.pixelSize: Theme.fontSmall
-        }
+        Item { Layout.fillWidth: true }
 
         Chip {
             implicitHeight: 36
@@ -46,14 +40,6 @@ ColumnLayout {
             enabled: Wallpapers.usingImage
             highlighted: enabled && Look.accentFromWallpaper
             onClicked: Look.setAccentFromWallpaper(!Look.accentFromWallpaper)
-        }
-
-        Chip {
-            implicitHeight: 36
-            icon: "dock_to_bottom"
-            label: "Dock"
-            highlighted: Look.dock
-            onClicked: Look.setDock(!Look.dock)
         }
 
         Chip {
@@ -96,7 +82,7 @@ ColumnLayout {
                 id: card
 
                 required property var modelData
-                readonly property var colors: Theme.resolve(Look.styleKey, modelData.key, Look.bar, Look.dock)
+                readonly property var colors: Theme.resolve(Look.styleKey, modelData.key, Look.bar)
                 readonly property bool current: modelData.key === Look.paletteKey
 
                 width: 124

@@ -5,6 +5,8 @@ import Quickshell.Widgets
 import qs.theme
 import qs.components
 import "../bar/Modules.js" as Modules
+import "../desktop/SnapMath.js" as SnapMath
+import "../desktop/Widgets.js" as Widgets
 
 ClippingRectangle {
     id: root
@@ -22,7 +24,10 @@ ClippingRectangle {
     readonly property real stageWidth: shell === "console" ? Math.round(width * 0.7) : width - barInset * 2
     readonly property real cellHeight: shell === "pills" ? barHeight : Math.max(3, Math.round(barHeight * 0.34))
     readonly property real corner: look.pills ? 999 : Math.round(look.radius * 0.3)
-    readonly property var shownWidgets: Object.values(parts.widgets).filter(placement => placement.visible)
+    readonly property var desk: SnapMath.desk(sceneWidth, height / unit, barReach / unit, barBottom)
+    readonly property var shownWidgets: Widgets.list
+        .filter(widget => parts.widgets[widget.id].visible)
+        .map(widget => Object.assign({ width: widget.width, height: widget.height }, SnapMath.resolved(parts.widgets[widget.id], desk, widget)))
 
     color: look.background
 
@@ -67,8 +72,8 @@ ClippingRectangle {
 
         Rectangle {
             visible: root.look.hardShadow > 0
-            x: 2
-            y: 2
+            x: Math.sign(root.look.shadowDx) * 2
+            y: Math.sign(root.look.shadowDy) * 2
             width: parent.width
             height: parent.height
             radius: window.radius
@@ -111,18 +116,6 @@ ClippingRectangle {
                 }
             }
         }
-    }
-
-    Rectangle {
-        visible: root.look.dock
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height - height - 3 - (root.barBottom ? root.barReach + 2 : 0)
-        width: Math.round(parent.width * 0.26)
-        height: Math.max(7, Math.round(50 * root.unit * 1.5))
-        radius: height / 2
-        color: root.look.barSurface
-        border.width: 1
-        border.color: root.look.barFrame
     }
 
     Item {

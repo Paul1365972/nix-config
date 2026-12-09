@@ -12,19 +12,11 @@ BarModule {
     readonly property bool showInlineBattery: Power.hasBattery && !Look.hasModule("battery")
     readonly property bool bluetoothOn: Bluetooth.defaultAdapter?.enabled ?? false
     readonly property bool bluetoothConnected: bluetoothOn && Bluetooth.devices.values.some(device => device.connected)
-    readonly property real fixedPctWidth: Math.ceil(pctMetrics.advanceWidth)
-    readonly property color fgColor: highlighted ? Theme.accentText : Theme.barText
+    readonly property color ink: highlighted ? Theme.accentText : Theme.barText
 
-    implicitWidth: row.implicitWidth + 18
+    implicitWidth: row.implicitWidth + padding * 2
 
     onWheel: wheel => Audio.step(wheel.angleDelta.y > 0 ? 0.05 : -0.05)
-
-    TextMetrics {
-        id: pctMetrics
-        text: "100%"
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSmall + 1
-    }
 
     RowLayout {
         id: row
@@ -32,22 +24,30 @@ BarModule {
         spacing: 8
 
         Icon {
+            visible: Shell.keepAwake
+            name: "coffee"
+            size: 16
+            filled: true
+            color: root.highlighted ? Theme.accentText : Theme.warning
+        }
+
+        Icon {
             name: Connectivity.icon
             size: 16
-            color: root.fgColor
+            color: root.ink
         }
 
         Icon {
             name: root.bluetoothConnected ? "bluetooth_connected" : "bluetooth"
             size: 16
             opacity: root.bluetoothOn ? 1 : 0.25
-            color: root.fgColor
+            color: root.ink
         }
 
         Icon {
             name: Audio.icon
             size: 17
-            color: root.fgColor
+            color: root.ink
         }
 
         RowLayout {
@@ -57,25 +57,14 @@ BarModule {
             Icon {
                 name: Power.icon
                 size: 17
-                color: Power.percent < 15 && !Power.charging ? Theme.error : root.fgColor
+                color: Power.percent < 15 && !Power.charging ? Theme.error : root.ink
             }
 
-            Txt {
-                Layout.preferredWidth: root.fixedPctWidth
-                horizontalAlignment: Text.AlignRight
+            Readout {
                 text: `${Power.percent}%`
-                font.pixelSize: Theme.fontSmall + 1
-                color: root.fgColor
+                color: root.ink
+                font.weight: Font.Normal
             }
         }
-    }
-
-    Rectangle {
-        anchors { right: parent.right; top: parent.top; rightMargin: 5; topMargin: 4 }
-        width: 6
-        height: 6
-        radius: 3
-        color: Theme.warning
-        opacity: Shell.keepAwake ? 1 : 0
     }
 }

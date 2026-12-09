@@ -18,28 +18,11 @@ WidgetCard {
         anchors { fill: parent; margins: 12 }
         spacing: 8
 
-        RowLayout {
+        WidgetHeading {
             Layout.fillWidth: true
-            spacing: 8
-
-            Rectangle {
-                implicitWidth: 26
-                implicitHeight: 26
-                radius: 8
-                color: Theme.bannerTint
-                border.width: 1.5
-                border.color: Theme.frame
-
-                Icon { anchors.centerIn: parent; name: "checklist"; size: 16; color: root.bannerInk }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: -2
-
-                Txt { text: "To-Do"; font.pixelSize: 14; font.weight: Font.ExtraBold }
-                Txt { text: `${Todos.remainingCount} left`; font.pixelSize: 10; color: Theme.textMuted }
-            }
+            icon: "checklist"
+            title: "To-Do"
+            detail: `${Todos.remainingCount} left`
 
             Clickable {
                 visible: Todos.doneCount > 0
@@ -64,6 +47,15 @@ WidgetCard {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 5
+
+            Txt {
+                visible: Todos.items.length === 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: 20
+                text: "Nothing to do"
+                color: Theme.textFaint
+                font.pixelSize: 12
+            }
 
             Repeater {
                 model: Todos.items.slice(0, 5)

@@ -83,6 +83,7 @@ WidgetCard {
             spacing: 6
 
             Clickable {
+                id: tint
                 Layout.fillWidth: true
                 implicitHeight: 28
                 radius: 999
@@ -96,7 +97,7 @@ WidgetCard {
                     text: Look.accentFromWallpaper ? "Wall Tint: On" : "Wall Tint: Off"
                     font.pixelSize: 10
                     font.weight: Font.ExtraBold
-                    color: parent.highlighted ? Theme.accentText : Theme.text
+                    color: tint.highlighted ? Theme.accentText : Theme.text
                 }
             }
 

@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.components
+import "../desktop/SnapMath.js" as SnapMath
 import "../desktop/Widgets.js" as Widgets
 
 ColumnLayout {
@@ -89,6 +90,7 @@ ColumnLayout {
             }
 
             Clickable {
+                id: visibility
                 anchors { right: parent.right; top: parent.top; margins: 10 }
                 width: 24
                 height: 24
@@ -103,7 +105,7 @@ ColumnLayout {
                 Rectangle {
                     anchors.fill: parent
                     visible: !tile.shown
-                    radius: parent.radius
+                    radius: visibility.effectiveRadius
                     color: "transparent"
                     border.width: 1.5
                     border.color: Theme.textFaint
@@ -132,7 +134,7 @@ ColumnLayout {
 
                 Txt {
                     width: parent.width
-                    text: tile.shown ? `${tile.modelData.width} × ${tile.modelData.height}` : "Hidden"
+                    text: tile.shown ? SnapMath.anchorName(tile.placement.anchor) : "Hidden"
                     color: Theme.textFaint
                     font.pixelSize: Theme.fontSmall - 1
                 }

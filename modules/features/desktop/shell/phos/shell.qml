@@ -7,7 +7,6 @@ import Quickshell
 import qs.theme
 import qs.services
 import qs.bar
-import qs.dock
 import qs.desktop
 import qs.lock
 // Quickshell resolves sibling types only in folders that a module import names.
@@ -26,7 +25,6 @@ ShellRoot {
             required property ShellScreen modelData
             Desktop { screen: monitor.modelData }
             Bar { screen: monitor.modelData }
-            Dock { screen: monitor.modelData }
         }
     }
 
@@ -34,9 +32,16 @@ ShellRoot {
         model: Panels.list
 
         LazyLoader {
+            id: panel
+
             required property var modelData
-            active: Shell.active === modelData.name
+
             source: Qt.resolvedUrl(`panels/${modelData.component}.qml`)
+
+            Binding on active {
+                value: Shell.active === panel.modelData.name || (panel.item?.present ?? false)
+                delayed: true
+            }
         }
     }
 

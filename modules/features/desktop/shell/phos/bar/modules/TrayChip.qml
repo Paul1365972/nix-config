@@ -22,7 +22,7 @@ BarModule {
 
     shown: total > 0
     clickable: false
-    implicitWidth: row.implicitWidth + (pillFrame ? 12 : 0)
+    implicitWidth: row.implicitWidth + paddingTight * 2
 
     Row {
         id: row

@@ -49,7 +49,7 @@ Loader {
         anchors { fill: parent; margins: -3 }
         z: 1
         visible: slot.preview && Edit.selectedModule === slot.modelData
-        radius: (slot.item?.radius ?? 0) + 3
+        radius: (slot.item?.effectiveRadius ?? 0) + 3
         color: "transparent"
         border.width: 2
         border.color: Theme.accent

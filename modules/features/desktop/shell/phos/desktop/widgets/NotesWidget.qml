@@ -41,7 +41,7 @@ WidgetCard {
         Txt {
             visible: Notes.count === 0
             anchors.centerIn: parent
-            text: "No notes. Add one with the plus."
+            text: "Press + to add a note"
             color: Theme.textFaint
             font.pixelSize: Theme.fontSmall
         }

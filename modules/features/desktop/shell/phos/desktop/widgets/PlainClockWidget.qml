@@ -23,8 +23,9 @@ Card {
         anchors { left: parent.left; top: parent.top; leftMargin: 22; topMargin: 18 }
         spacing: 4
 
-        Txt {
+        Readout {
             text: Qt.formatDateTime(Shell.now, "HH:mm")
+            horizontalAlignment: Text.AlignLeft
             font.family: Theme.displayFamily
             font.pixelSize: Math.round(Theme.fontDisplay * 0.84)
             font.weight: Theme.look.displayWeight

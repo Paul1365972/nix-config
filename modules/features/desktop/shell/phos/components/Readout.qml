@@ -5,14 +5,17 @@ Item {
     id: root
 
     property string text
+    property string template: text.replace(/\d/g, "0")
     property color color: Theme.text
+    property alias font: label.font
+    property alias horizontalAlignment: label.horizontalAlignment
 
-    implicitWidth: Math.ceil(widest.advanceWidth)
+    implicitWidth: Math.max(Math.ceil(metrics.advanceWidth), label.implicitWidth)
     implicitHeight: label.implicitHeight
 
     TextMetrics {
-        id: widest
-        text: root.text.replace(/\d/g, "0")
+        id: metrics
+        text: root.template
         font: label.font
     }
 

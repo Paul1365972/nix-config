@@ -7,7 +7,7 @@ ReadoutChip {
     shown: Tailscale.available
     icon: Tailscale.exitNode ? "vpn_key" : "hub"
     text: Tailscale.connected ? `${Tailscale.onlineCount}/${Tailscale.totalCount}` : "off"
-    widestText: "88/88"
+    template: "00/00"
     tint: Tailscale.connected ? Theme.barText : Theme.barMuted
 
     Component.onCompleted: Tailscale.readers++

@@ -42,8 +42,8 @@ Item {
 
     Rectangle {
         visible: Theme.hardShadow > 0
-        x: Theme.look.key === "sekaipop" ? 0 : Theme.hardShadow
-        y: Theme.hardShadow
+        x: Theme.shadowDx
+        y: Theme.shadowDy
         width: parent.width
         height: parent.height
         radius: paper.radius

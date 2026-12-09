@@ -3,6 +3,20 @@ _: {
     { host, ... }:
     let
       inherit ((builtins.head (builtins.attrValues host.users))) userName;
+      wrapQuickshell =
+        pkgs:
+        pkgs.symlinkJoin {
+          name = "quickshell-with-imageformats";
+          paths = [ pkgs.quickshell ];
+          nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
+          postBuild = ''
+            for binary in "$out"/bin/*; do
+              wrapProgram "$binary" \
+                --prefix QT_PLUGIN_PATH : "${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}"
+            done
+          '';
+          meta.mainProgram = "quickshell";
+        };
       buildShell =
         pkgs:
         pkgs.runCommand "phos-shell"
@@ -26,6 +40,7 @@ _: {
         { lib, pkgs, ... }:
         let
           phosShell = buildShell pkgs;
+          quickshell = wrapQuickshell pkgs;
         in
         {
           services.greetd = {
@@ -33,7 +48,7 @@ _: {
             settings.default_session.command = lib.concatStringsSep " " [
               "env GREETER_USER=${userName} QT_SCALE_FACTOR=1.6 QT_WAYLAND_DISABLE_WINDOWDECORATION=1"
               "${lib.getExe pkgs.cage} -s --"
-              "${lib.getExe pkgs.quickshell} --path ${phosShell}/greeter.qml"
+              "${lib.getExe quickshell} --path ${phosShell}/greeter.qml"
             ];
           };
 
@@ -49,12 +64,56 @@ _: {
       user.extraGroups = [ "i2c" ];
 
       homeManager =
-        { pkgs, ... }:
+        { lib, pkgs, ... }:
         let
           phosShell = buildShell pkgs;
+          wallpaperThumbnails = pkgs.writeShellApplication {
+            name = "phos-wallpaper-thumbs";
+            runtimeInputs = with pkgs; [
+              vips
+              coreutils
+            ];
+            text = ''
+              shopt -s nullglob nocaseglob
+              wallpapers="$HOME/Pictures/Wallpapers"
+              thumbnails="''${XDG_CACHE_HOME:-$HOME/.cache}/phos/wallpapers"
+              mkdir --parents "$thumbnails"
+
+              changed() {
+                local link target
+                link=$(stat --format %Y -- "$1")
+                target=$(stat --dereference --format %Y -- "$1")
+                echo $((link > target ? link : target))
+              }
+
+              partial=
+              trap 'rm --force -- "$partial"' EXIT
+
+              for wallpaper in "$wallpapers"/*.{jpg,jpeg,png,webp,gif}; do
+                thumbnail="$thumbnails/$(basename -- "$wallpaper").webp"
+                if [[ -e $thumbnail ]] && (($(stat --format %Y -- "$thumbnail") >= $(changed "$wallpaper"))); then
+                  continue
+                fi
+                partial=$(mktemp "$thumbnails/.partial.XXXXXX.webp")
+                if vips thumbnail "$wallpaper" "''${partial}[Q=82,keep=none]" 100000 --height 720 --size down; then
+                  mv --force "$partial" "$thumbnail"
+                else
+                  rm --force -- "$partial"
+                fi
+                partial=
+              done
+
+              for thumbnail in "$thumbnails"/*.webp; do
+                if [[ ! -e $wallpapers/$(basename -- "$thumbnail" .webp) ]]; then
+                  rm --force -- "$thumbnail"
+                fi
+              done
+            '';
+          };
         in
         {
           home.packages = with pkgs; [
+            wallpaperThumbnails
             brightnessctl
             ddcutil
             cava
@@ -158,12 +217,33 @@ _: {
 
           programs.quickshell = {
             enable = true;
+            package = wrapQuickshell pkgs;
             configs.phos = phosShell;
             activeConfig = "phos";
             systemd.enable = true;
           };
 
           systemd.user.services.quickshell.Unit.PartOf = [ "graphical-session.target" ];
+
+          systemd.user.paths.phos-wallpaper-thumbs = {
+            Unit.Description = "Watch the wallpaper folder for thumbnails to refresh";
+            Path = {
+              PathChanged = "%h/Pictures/Wallpapers";
+              MakeDirectory = true;
+            };
+            Install.WantedBy = [ "default.target" ];
+          };
+
+          systemd.user.services.phos-wallpaper-thumbs = {
+            Unit.Description = "Refresh the wallpaper thumbnails";
+            Service = {
+              Type = "oneshot";
+              ExecStart = lib.getExe wallpaperThumbnails;
+              Nice = 15;
+              IOSchedulingClass = "idle";
+            };
+            Install.WantedBy = [ "default.target" ];
+          };
         };
     };
 }

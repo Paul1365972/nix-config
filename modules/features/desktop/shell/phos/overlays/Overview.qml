@@ -121,7 +121,6 @@ Overlay {
             anchors.horizontalCenter: parent.horizontalCenter
             width: root.columns * root.cellWidth + (root.columns - 1) * root.gap
             text: "Set aside"
-            detail: "Enter jumps · Tab picks a window · drag a window to move it"
         }
 
         Row {

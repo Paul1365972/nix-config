@@ -8,8 +8,6 @@ Singleton {
 
     function open(query: string): void {
         pending = query;
-        Shell.closeMenu();
-        Shell.screen = Shell.focusedScreen;
-        Shell.active = "launcher";
+        Shell.open("launcher", Shell.focusedScreen);
     }
 }

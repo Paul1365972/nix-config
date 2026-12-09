@@ -17,7 +17,10 @@ RowLayout {
     signal dismissed
 
     readonly property var faces: entry?.faces ?? []
-    readonly property var options: (entry?.options ?? []).filter(option => option.faces === undefined || option.faces.includes(settings.face))
+    readonly property string effectiveFace: settings.face === "auto" && entry?.id === "visualizer"
+        ? ({ sekaipop: "highway", tsuki: "phosphor", higan: "ribbons", studio: "bars", bruteon: "bars" }[Theme.look.key] ?? "bars")
+        : settings.face
+    readonly property var options: (entry?.options ?? []).filter(option => option.faces === undefined || option.faces.includes(effectiveFace))
     readonly property bool configurable: faces.length > 1 || options.length > 0
     readonly property var controls: ({ bool: toggle, number: stepper, choice: choice })
 

@@ -15,16 +15,12 @@ WidgetCard {
     readonly property bool single: face === "line"
     readonly property bool reading: visible && !staged && !Occlusion.covered(QsWindow.window?.screen ?? null, Qt.rect(host.x, host.y, host.width, host.height))
     readonly property bool permitted: reading && options.lookup
-    readonly property string phase: staged ? "lyrics" : Lyrics.phase
-    readonly property var lines: staged ? sampleLines : Lyrics.lines
-    readonly property int index: staged ? 1 : Lyrics.index
+    readonly property string phase: staged ? "staged" : Lyrics.phase
+    readonly property var lines: Lyrics.lines
+    readonly property int index: Lyrics.index
     readonly property string currentLine: lines[index]?.text || "♪"
-    readonly property var sampleLines: [
-        { text: "The words of the song appear here" },
-        { text: "each line in time with the music" },
-        { text: "and the one being sung stands out" }
-    ]
     readonly property var notices: ({
+        staged: { icon: "lyrics", text: "Lyrics of the playing track" },
         idle: { icon: "music_off", text: "Nothing playing" },
         loading: { icon: "search", text: "Looking for lyrics…" },
         instrumental: { icon: "piano", text: "Instrumental" },

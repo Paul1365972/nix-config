@@ -82,17 +82,10 @@ Overlay {
                 }
 
                 Txt {
+                    Layout.fillWidth: true
                     text: "Displays"
                     font.pixelSize: Theme.fontTitle + 2
                     font.weight: Font.Bold
-                }
-
-                Txt {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignRight
-                    text: "Drag a display to place it · Tab picks the next one"
-                    color: Theme.textFaint
-                    font.pixelSize: Theme.fontSmall
                 }
             }
 

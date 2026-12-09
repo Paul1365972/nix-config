@@ -12,6 +12,8 @@ Singleton {
     readonly property list<Notification> history: server.trackedNotifications.values.filter(notification => !notification.transient).reverse()
     property list<Notification> popups: []
     readonly property int count: history.length
+    readonly property alias historyModel: historyModel
+    readonly property alias popupModel: popupModel
 
     property var arrivals: ({})
     property var mutes: ({})
@@ -76,6 +78,16 @@ Singleton {
     function open(link: string): void {
         if (NotificationText.opens(link))
             Qt.openUrlExternally(link);
+    }
+
+    ScriptModel {
+        id: historyModel
+        values: Array.from(root.history)
+    }
+
+    ScriptModel {
+        id: popupModel
+        values: Array.from(root.popups)
     }
 
     Timer {

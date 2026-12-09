@@ -3,19 +3,28 @@ pragma Singleton
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
+import Quickshell.Io
 
 Singleton {
     id: root
 
     readonly property string directory: `${Quickshell.env("HOME")}/Pictures/Wallpapers`
+    readonly property string thumbnailDirectory: `${Quickshell.env("XDG_CACHE_HOME") || `${Quickshell.env("HOME")}/.cache`}/phos/wallpapers`
     readonly property string path: Look.wallpaper
     readonly property string lockPath: Look.lockWallpaper
-    readonly property bool usingImage: path !== ""
+    readonly property bool usingImage: shownPath !== ""
     readonly property bool usingLockImage: (lockPath || path) !== ""
-    readonly property bool animatedImage: /\.(gif|webp)$/i.test(path)
-    readonly property url source: usingImage ? `file://${path}` : ""
+    readonly property url source: path !== "" ? `file://${path}` : ""
     readonly property url lockSource: usingLockImage ? `file://${lockPath || path}` : ""
     readonly property alias files: folder
+
+    property bool previewing: false
+    property string previewPath: ""
+    readonly property string shownPath: previewing ? previewPath : path
+    readonly property url shownSource: shownPath !== "" ? `file://${shownPath}` : ""
+
+    signal committed
+    signal thumbnailsMade
 
     readonly property var accent: {
         let best = null;
@@ -29,7 +38,35 @@ Singleton {
         }
         return best;
     }
-    readonly property bool hasAccent: usingImage && accent !== null
+    readonly property bool hasAccent: path !== "" && accent !== null
+
+    function animated(file: string): bool {
+        return /\.(gif|webp)$/i.test(file);
+    }
+
+    function thumbnailOf(file: string): string {
+        return `${thumbnailDirectory}/${file.split("/").pop()}.webp`;
+    }
+
+    function setPreview(file: string): void {
+        previewPath = file;
+        previewing = true;
+    }
+
+    function clearPreview(): void {
+        previewing = false;
+        previewPath = "";
+    }
+
+    function commit(file: string): void {
+        Look.setWallpaper(file);
+        clearPreview();
+        committed();
+    }
+
+    function refreshThumbnails(): void {
+        thumbnailer.running = true;
+    }
 
     FolderListModel {
         id: folder
@@ -44,5 +81,11 @@ Singleton {
         source: Look.accentFromWallpaper ? root.source : ""
         depth: 3
         rescaleSize: 96
+    }
+
+    Process {
+        id: thumbnailer
+        command: ["phos-wallpaper-thumbs"]
+        onExited: root.thumbnailsMade()
     }
 }

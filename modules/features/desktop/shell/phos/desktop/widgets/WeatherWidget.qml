@@ -35,6 +35,7 @@ WidgetCard {
                     spacing: 0
 
                     Txt {
+                        Layout.fillWidth: true
                         text: (Weather.ready ? Weather.condition : "WEATHER").toUpperCase()
                         font.pixelSize: 10
                         font.weight: Font.ExtraBold
@@ -44,8 +45,9 @@ WidgetCard {
                     RowLayout {
                         spacing: 6
 
-                        Txt {
+                        Readout {
                             text: Weather.ready ? `${Math.round(Weather.temperature)}°C` : "--°C"
+                            horizontalAlignment: Text.AlignLeft
                             font.family: Theme.displayFamily
                             font.pixelSize: 30
                             font.weight: Font.ExtraBold
@@ -54,8 +56,8 @@ WidgetCard {
 
                         Column {
                             visible: Weather.ready
-                            Txt { text: `↑ ${Math.round(Weather.high)}°`; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.alpha(root.bannerInk, 0.78) }
-                            Txt { text: `↓ ${Math.round(Weather.low)}°`; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.alpha(root.bannerInk, 0.78) }
+                            Readout { text: `↑ ${Math.round(Weather.high)}°`; horizontalAlignment: Text.AlignLeft; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.alpha(root.bannerInk, 0.78) }
+                            Readout { text: `↓ ${Math.round(Weather.low)}°`; horizontalAlignment: Text.AlignLeft; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.alpha(root.bannerInk, 0.78) }
                         }
                     }
                 }
@@ -134,7 +136,7 @@ WidgetCard {
                             size: 13
                             color: Theme.accentInk
                         }
-                        Txt {
+                        Readout {
                             Layout.alignment: Qt.AlignHCenter
                             text: `${slotBox.modelData.temp}°`
                             font.pixelSize: 10
@@ -176,7 +178,7 @@ WidgetCard {
                 font.weight: Font.ExtraBold
                 color: Theme.textMuted
             }
-            Txt {
+            Readout {
                 Layout.alignment: Qt.AlignHCenter
                 text: stat.value
                 font.pixelSize: 12

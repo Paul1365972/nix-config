@@ -9,94 +9,138 @@ Item {
     required property ShellScreen screen
     property bool animated: true
 
-    readonly property bool hasImage: Wallpapers.usingImage
     readonly property string activeMode: {
         if (Settings.wallpaperTransition === "contagion" || Settings.wallpaperTransition === "scan")
             return Settings.wallpaperTransition;
         return Theme.look.transitionDefault ?? "scan";
     }
+    readonly property bool hasImage: displayedSource.toString() !== ""
+    readonly property bool moving: Wallpapers.animated(displayedSource.toString())
+    readonly property bool imagesReady: previousImage.status === Image.Ready && currentImage.status === Image.Ready
 
-    property url displayedSource: Wallpapers.source
-    property url outgoingSource: ""
+    property url displayedSource
+    property url outgoingSource
+    property bool browsing: false
     property bool transitioning: false
+    property bool blending: false
     property real transitionProgress: 1
+    property real blendProgress: 1
     property real transitionSeed: 1
     property color transitionAccent: Theme.accent
     property real transitionMode: 0
 
-    function maybeStartTransition(): void {
-        if (transitioning && !transitionAnim.running && previousImage.status === Image.Ready && currentImage.status === Image.Ready)
-            transitionAnim.restart();
+    function settle(): void {
+        transitionAnimation.stop();
+        blendAnimation.stop();
+        transitioning = false;
+        blending = false;
+        blendProgress = 1;
+        outgoingSource = "";
     }
 
-    function beginTransition(nextSource: url): void {
-        if (nextSource === displayedSource)
+    function play(from: url, to: url, blend: bool): void {
+        settle();
+        displayedSource = to;
+        const ends = [from.toString(), to.toString()];
+        if (ends.includes("") || ends.some(end => Wallpapers.animated(end)) || Shell.powerSaving)
             return;
-        if (displayedSource.toString() === "" || nextSource.toString() === "" || Shell.powerSaving) {
-            transitionAnim.stop();
-            transitioning = false;
-            outgoingSource = "";
-            displayedSource = nextSource;
-            return;
+        outgoingSource = from;
+        if (blend) {
+            blendProgress = 0;
+            blending = true;
+        } else {
+            transitionAccent = Theme.accent;
+            transitionMode = activeMode === "scan" ? 1 : 0;
+            transitionSeed = Math.random() * 97 + 1;
+            transitionProgress = 0;
+            transitioning = true;
         }
-        outgoingSource = displayedSource;
-        displayedSource = nextSource;
-        transitionAccent = Theme.accent;
-        transitionMode = activeMode === "scan" ? 1.0 : 0.0;
-        transitionSeed = Math.random() * 97 + 1;
-        transitionProgress = 0;
-        transitioning = true;
-        maybeStartTransition();
+        start();
+    }
+
+    function start(): void {
+        if (previousImage.status !== Image.Ready || currentImage.status !== Image.Ready)
+            return;
+        if (transitioning && !transitionAnimation.running)
+            transitionAnimation.restart();
+        if (blending && !blendAnimation.running)
+            blendAnimation.restart();
+    }
+
+    function show(next: url): void {
+        const soft = Wallpapers.previewing || browsing;
+        browsing = Wallpapers.previewing;
+        if (next.toString() !== displayedSource.toString())
+            play(displayedSource, next, soft);
+    }
+
+    function flourish(): void {
+        if (!transitioning)
+            play(blending ? outgoingSource : displayedSource, displayedSource, false);
+    }
+
+    Component.onCompleted: {
+        displayedSource = Wallpapers.shownSource;
+        browsing = Wallpapers.previewing;
     }
 
     Connections {
         target: Wallpapers
-        function onSourceChanged(): void { root.beginTransition(Wallpapers.source); }
+        function onShownSourceChanged(): void { root.show(Wallpapers.shownSource); }
+        function onCommitted(): void { root.flourish(); }
     }
 
     NumberAnimation {
-        id: transitionAnim
+        id: transitionAnimation
         target: root
         property: "transitionProgress"
         from: 0
         to: 1
         duration: root.transitionMode > 0.5 ? 650 : 1200
         easing.type: root.transitionMode > 0.5 ? Easing.InOutCubic : Easing.Linear
-        onFinished: {
-            root.transitioning = false;
-            root.outgoingSource = "";
-        }
+        onFinished: root.settle()
+    }
+
+    NumberAnimation {
+        id: blendAnimation
+        target: root
+        property: "blendProgress"
+        from: 0
+        to: 1
+        duration: 180
+        easing.type: Easing.OutCubic
+        onFinished: root.settle()
     }
 
     Image {
         id: previousImage
         anchors.fill: parent
-        visible: root.transitioning
+        visible: root.transitioning || root.blending
         source: root.outgoingSource
         sourceSize.width: root.screen.width * root.screen.devicePixelRatio
         sourceSize.height: root.screen.height * root.screen.devicePixelRatio
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        onStatusChanged: root.maybeStartTransition()
+        onStatusChanged: root.start()
     }
 
     Image {
         id: currentImage
         anchors.fill: parent
-        visible: root.hasImage && !Wallpapers.animatedImage
-        source: Wallpapers.animatedImage ? "" : root.displayedSource
+        visible: root.hasImage && !root.moving
+        opacity: root.blending ? root.blendProgress : 1
+        source: root.moving ? "" : root.displayedSource
         sourceSize.width: root.screen.width * root.screen.devicePixelRatio
         sourceSize.height: root.screen.height * root.screen.devicePixelRatio
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        onStatusChanged: root.maybeStartTransition()
+        onStatusChanged: root.start()
     }
 
     AnimatedImage {
-        id: animatedPicture
         anchors.fill: parent
-        visible: root.hasImage && Wallpapers.animatedImage
-        source: Wallpapers.animatedImage ? root.displayedSource : ""
+        visible: root.hasImage && root.moving
+        source: root.moving ? root.displayedSource : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         playing: visible && root.animated && !Shell.powerSaving
@@ -106,19 +150,19 @@ Item {
         id: previousSnapshot
         sourceItem: previousImage
         live: root.transitioning
-        hideSource: root.transitioning && previousImage.status === Image.Ready && currentImage.status === Image.Ready
+        hideSource: root.transitioning && root.imagesReady
     }
 
     ShaderEffectSource {
         id: currentSnapshot
         sourceItem: currentImage
         live: root.transitioning
-        hideSource: root.transitioning && previousImage.status === Image.Ready && currentImage.status === Image.Ready
+        hideSource: root.transitioning && root.imagesReady
     }
 
     ShaderEffect {
         anchors.fill: parent
-        visible: root.transitioning && previousImage.status === Image.Ready && currentImage.status === Image.Ready
+        visible: root.transitioning && root.imagesReady
         property var previousTexture: previousSnapshot
         property var nextTexture: currentSnapshot
         property real progress: root.transitionProgress
@@ -126,6 +170,7 @@ Item {
         property real viewWidth: root.width
         property real viewHeight: root.height
         property real seed: root.transitionSeed
+        property real shear: Math.tan((Theme.look.ribbonSkew || -12) * Math.PI / 180)
         property color accentColor: root.transitionAccent
         fragmentShader: Qt.resolvedUrl("../shaders/wallfx.frag.qsb")
     }

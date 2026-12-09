@@ -23,8 +23,6 @@ Popout {
     Plate {
         id: plate
         width: parent.width
-        title: "Services"
-        subtitle: `${Health.services.length} watched`
 
         RowLayout {
             Layout.fillWidth: true

@@ -73,11 +73,12 @@ Singleton {
         } else if (setKey !== previousSet) {
             restored = false;
         }
-        if (confirming || restored || savedSpecs === null)
+        if (confirming || restored)
             return;
         restored = true;
-        if (!DisplayMath.sameSpecs(savedSpecs, liveSpecs))
-            send(savedSpecs);
+        const wanted = savedSpecs ?? DisplayMath.comfortableSpecs(monitors);
+        if (!DisplayMath.sameSpecs(wanted, liveSpecs))
+            send(wanted);
     }
 
     function send(specs: var): void {
@@ -157,10 +158,8 @@ Singleton {
         function onRawEvent(event: HyprlandEvent): void {
             if (event.name !== "configreloaded" || root.confirming)
                 return;
-            if (root.hasSaved)
-                root.send(root.savedSpecs);
-            else
-                root.refresh();
+            root.restored = false;
+            root.refresh();
         }
     }
 

@@ -8,37 +8,22 @@ import ".."
 BarModule {
     id: root
 
-    readonly property real fixedTempWidth: Math.ceil(tempMetrics.advanceWidth)
-    readonly property color glyphColor: highlighted ? Theme.accentText : Theme.accent
-    readonly property color textColor: highlighted ? Theme.accentText : Theme.barText
-
-    implicitWidth: fixedTempWidth + 36
-
-    TextMetrics {
-        id: tempMetrics
-        text: "-88°"
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSmall + 1
-        font.weight: Font.Bold
-    }
+    implicitWidth: row.implicitWidth + padding * 2
 
     RowLayout {
+        id: row
         anchors.centerIn: parent
         spacing: 5
 
         Icon {
             name: Weather.ready ? Weather.icon : "partly_cloudy_day"
             size: 16
-            color: root.glyphColor
+            color: root.highlighted ? Theme.accentText : Theme.accent
         }
 
-        Txt {
-            Layout.preferredWidth: root.fixedTempWidth
-            horizontalAlignment: Text.AlignRight
+        Readout {
             text: Weather.ready ? `${Math.round(Weather.temperature)}°` : "--°"
-            font.pixelSize: Theme.fontSmall + 1
-            font.weight: Font.Bold
-            color: root.textColor
+            color: root.highlighted ? Theme.accentText : Theme.barText
         }
     }
 }

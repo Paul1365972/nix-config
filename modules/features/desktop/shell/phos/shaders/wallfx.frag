@@ -11,6 +11,7 @@ layout(std140, binding = 0) uniform buf {
     float viewWidth;
     float viewHeight;
     float seed;
+    float shear;
     vec4 accentColor;
 };
 
@@ -40,7 +41,7 @@ void main() {
     vec4 nextSample = texture(nextTexture, uv);
 
     if (mode > 0.5) {
-        float diagonal = dot(uv, vec2(0.80, 0.20));
+        float diagonal = uv.x - (0.5 - uv.y) * abs(shear) * viewHeight / max(viewWidth, 1.0);
         float edge = progress * 1.24 - 0.12;
         float reveal = smoothstep(edge + 0.014, edge - 0.014, diagonal);
         float beam = exp(-abs(diagonal - edge) * 58.0) * sin(clamp(progress, 0.0, 1.0) * 3.14159);

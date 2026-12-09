@@ -10,7 +10,7 @@ Singleton {
     id: root
 
     readonly property var styles: Styles.list
-    readonly property var look: resolve(Look.styleKey, Look.paletteKey, Look.bar, Look.dock)
+    readonly property var look: resolve(Look.styleKey, Look.paletteKey, Look.bar)
 
     property bool switching: false
 
@@ -26,7 +26,6 @@ Singleton {
     readonly property int barShadow: barFloating ? hardShadow : 0
     readonly property int barReach: barInset + barHeight + barShadow + barGap
     readonly property int barExclusiveZone: Math.max(0, barReach - look.gapsOut)
-    readonly property int dockLift: barBottom ? barReach : 0
 
     readonly property color background: look.background
     readonly property color surface: look.surface
@@ -63,6 +62,8 @@ Singleton {
 
     readonly property int borderWidth: look.borderWidth
     readonly property int hardShadow: look.hardShadow
+    readonly property int shadowDx: look.shadowDx
+    readonly property int shadowDy: look.shadowDy
     readonly property color shadowColor: look.shadowColor
     readonly property bool surfaceGlow: look.surfaceGlow
     readonly property bool morphPill: look.morphPill
@@ -70,6 +71,7 @@ Singleton {
     readonly property string fontFamily: look.font
     readonly property string displayFamily: look.displayFont
     readonly property string iconFamily: "Material Symbols Rounded"
+    readonly property string monoFamily: "JetBrainsMono Nerd Font"
 
     readonly property int fontSmall: 12
     readonly property int fontBody: 14
@@ -89,23 +91,23 @@ Singleton {
     readonly property int durationSlow: switching ? 0 : (look.motion === "snap" ? 200 : 360)
     readonly property int durationColor: switching ? 0 : 280
 
-    function resolve(styleKey: string, paletteKey: string, bar: var, dock: bool): var {
+    function resolve(styleKey: string, paletteKey: string, bar: var): var {
         const colors = Palettes.find(paletteKey);
         const shape = Styles.find(styleKey);
         return Object.assign({}, colors, shape, {
             paletteTitle: colors.title ?? colors.name,
+            hardShadow: Math.max(Math.abs(shape.shadowDx), Math.abs(shape.shadowDy)),
             barSurface: colors.barSurface || Qt.alpha(colors.background, shape.panelOpacity),
             barText: colors.barText || colors.text,
             barMuted: colors.barMuted || colors.textMuted,
             barFrame: colors.barFrame || colors.frame,
             bannerInk: colors.bannerInk || colors.text,
-            bar: bar,
-            dock: dock
+            bar: bar
         });
     }
 
     function resolved(parts: var): var {
-        return resolve(parts.style, parts.palette, parts.bar, parts.dock);
+        return resolve(parts.style, parts.palette, parts.bar);
     }
 
     function palettesOf(styleKey: string): var {

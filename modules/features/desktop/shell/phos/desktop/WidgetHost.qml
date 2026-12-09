@@ -8,13 +8,15 @@ Item {
     id: host
 
     required property var modelData
-    required property real sceneWidth
-    required property real sceneHeight
-    property bool editMode: false
-    property var peerRects: []
+    required property DesktopScene scene
 
+    readonly property bool editMode: scene.editMode
+    readonly property real sceneWidth: scene.width
+    readonly property real sceneHeight: scene.height
+    readonly property var desk: scene.desk
     readonly property string widgetId: modelData.id
     readonly property var placement: Look.widgets[widgetId]
+    readonly property var home: SnapMath.resolved(placement, desk, { width: width, height: height })
     readonly property bool isSelected: editMode && Edit.selectedWidget === widgetId
     readonly property bool isLocked: placement.locked
     readonly property bool configurable: modelData.faces !== undefined || modelData.options !== undefined
@@ -23,19 +25,16 @@ Item {
     readonly property string face: settings.face
     readonly property var options: settings.options
 
-    readonly property real barClearance: Theme.barInset + Theme.barHeight + 8
-    readonly property real topInset: Theme.barBottom ? 12 : barClearance
-    readonly property real bottomInset: Theme.barBottom ? barClearance : 12
-
     property bool dragging: false
-    property real dragX: placement.x
-    property real dragY: placement.y
+    property real dragX: 0
+    property real dragY: 0
+    property var peerRects: []
 
     visible: placement.visible && (editMode || Settings.showWidgets)
-    x: dragging ? dragX : Math.min(Math.max(12, placement.x), Math.max(12, sceneWidth - width - 12))
-    y: dragging ? dragY : Math.min(Math.max(topInset, placement.y), Math.max(topInset, sceneHeight - height - bottomInset))
-    width: body.item ? body.implicitWidth : placement.width
-    height: body.item ? body.implicitHeight : placement.height
+    x: dragging ? dragX : home.x
+    y: dragging ? dragY : home.y
+    width: body.item ? body.implicitWidth : modelData.width
+    height: body.item ? body.implicitHeight : modelData.height
     z: dragging ? 20 : (isSelected ? 10 : 1)
 
     Loader {
@@ -72,6 +71,7 @@ Item {
                 startLocalY = mapped.y;
                 originX = host.x;
                 originY = host.y;
+                host.peerRects = host.scene.peersFor(host.widgetId);
                 host.dragX = originX;
                 host.dragY = originY;
                 host.dragging = true;
@@ -85,8 +85,7 @@ Item {
                 const snapped = SnapMath.snap(
                     { x: originX + (mapped.x - startLocalX), y: originY + (mapped.y - startLocalY), width: host.width, height: host.height },
                     host.peerRects,
-                    host.sceneWidth,
-                    host.sceneHeight
+                    host.desk
                 );
                 host.dragX = snapped.x;
                 host.dragY = snapped.y;
@@ -96,9 +95,9 @@ Item {
             onReleased: {
                 if (!host.dragging)
                     return;
+                Look.setWidgetPlacement(host.widgetId, SnapMath.anchored(Qt.rect(host.dragX, host.dragY, host.width, host.height), host.desk));
                 host.dragging = false;
                 Edit.clearGuides();
-                Look.setWidgetPosition(host.widgetId, host.dragX, host.dragY);
             }
         }
 

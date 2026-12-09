@@ -9,23 +9,27 @@ import qs.theme
 import qs.services
 import "../services/NotificationText.js" as NotificationText
 
-Box {
+Card {
     id: root
 
     required property Notification notification
     property bool compact: false
     readonly property bool critical: notification?.urgency === NotificationUrgency.Critical
+    readonly property bool hovered: area.containsMouse
     readonly property var defaultAction: notification?.actions.find(action => action.identifier === "default") ?? null
     readonly property var buttons: notification?.actions.filter(action => action.identifier !== "default") ?? []
     readonly property string oneTimeCode: NotificationText.oneTimeCode(notification?.summary ?? "", notification?.body ?? "")
     readonly property bool codeCopied: oneTimeCode !== "" && Notifications.copied === oneTimeCode
+    readonly property string appIcon: Quickshell.iconPath(notification?.appIcon || notification?.desktopEntry || "", true)
+    readonly property bool pictured: (notification?.image ?? "") !== "" || appIcon !== ""
 
     signal dismissed
 
     implicitHeight: content.implicitHeight + 24
+    elevated: !compact
     radius: Theme.radius
     color: compact ? Theme.surfaceHigh : Theme.panel
-    border.width: compact ? 0 : 1
+    border.width: compact ? 0 : Math.max(1, Theme.borderWidth)
     border.color: critical ? Theme.error : Theme.frame
 
     MouseArea {
@@ -41,13 +45,10 @@ Box {
         }
     }
 
-    readonly property bool hovered: area.containsMouse
-
     RowLayout {
         id: content
 
-        anchors.fill: parent
-        anchors.margins: 12
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
         spacing: 12
 
         ClippingRectangle {
@@ -55,13 +56,23 @@ Box {
             Layout.preferredWidth: 40
             Layout.preferredHeight: 40
             radius: Theme.radiusSmall
-            color: Theme.surface
+            color: root.compact ? Theme.surface : Theme.surfaceHigh
 
             IconImage {
+                id: iconImage
                 anchors.fill: parent
                 anchors.margins: root.notification?.image ? 0 : 6
-                source: root.notification?.image || Quickshell.iconPath(root.notification?.appIcon || root.notification?.desktopEntry || "", "dialog-information")
+                source: root.notification?.image || root.appIcon || Quickshell.iconPath("dialog-information", true)
                 asynchronous: true
+                visible: status === Image.Ready
+            }
+
+            Icon {
+                anchors.centerIn: parent
+                visible: iconImage.status !== Image.Ready
+                name: root.critical ? "priority_high" : "notifications"
+                size: 20
+                color: root.critical ? Theme.error : Theme.accentInk
             }
         }
 
@@ -71,6 +82,7 @@ Box {
 
             RowLayout {
                 Layout.fillWidth: true
+                spacing: 6
 
                 Txt {
                     Layout.fillWidth: true
@@ -79,6 +91,8 @@ Box {
                 }
 
                 Txt {
+                    visible: !root.pictured && text !== ""
+                    Layout.maximumWidth: 110
                     text: root.notification?.appName ?? ""
                     color: Theme.textFaint
                     font.pixelSize: Theme.fontSmall
@@ -112,47 +126,43 @@ Box {
                 }
             }
 
-            Chip {
-                visible: root.oneTimeCode !== ""
-                Layout.topMargin: 4
-                implicitHeight: 30
-                restColor: Theme.surface
-                icon: root.codeCopied ? "check" : "content_copy"
-                label: root.codeCopied ? "Copied" : `Copy ${root.oneTimeCode}`
-                onClicked: Notifications.copy(root.oneTimeCode)
-            }
-
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: 4
-                visible: root.buttons.length > 0
+                Layout.topMargin: 6
+                visible: root.oneTimeCode !== "" || root.buttons.length > 0
                 spacing: 6
+
+                Action {
+                    visible: root.oneTimeCode !== ""
+                    Layout.fillWidth: false
+                    icon: root.codeCopied ? "check" : "content_copy"
+                    label: root.codeCopied ? "Copied" : `Copy ${root.oneTimeCode}`
+                    onClicked: Notifications.copy(root.oneTimeCode)
+                }
 
                 Repeater {
                     model: root.buttons
 
-                    Clickable {
-                        id: action
-
+                    Action {
                         required property NotificationAction modelData
 
-                        Layout.fillWidth: true
-                        implicitHeight: 30
-                        restColor: Theme.surface
+                        label: modelData.text
                         onClicked: {
                             modelData.invoke();
                             root.dismissed();
-                        }
-
-                        Txt {
-                            anchors.centerIn: parent
-                            text: action.modelData.text
-                            font.pixelSize: Theme.fontSmall + 1
-                            font.weight: Font.Medium
                         }
                     }
                 }
             }
         }
+    }
+
+    component Action: Chip {
+        Layout.fillWidth: true
+        implicitHeight: 30
+        radius: Theme.radiusSmall
+        restColor: root.compact ? Theme.surface : Theme.surfaceHigh
+        showBorder: true
+        tactileShadow: !root.compact && Theme.hardShadow > 0
     }
 }

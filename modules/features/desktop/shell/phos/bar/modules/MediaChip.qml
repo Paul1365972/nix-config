@@ -9,7 +9,6 @@ BarModule {
     id: root
 
     shown: Media.active
-    clip: true
     opacity: slot.elasticWidth < 48 ? 0 : 1
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
 
@@ -17,7 +16,7 @@ BarModule {
     readonly property color fgColor: highlighted ? Theme.accentText : Theme.barText
     readonly property color accentColor: highlighted ? Theme.accentText : Theme.accent
 
-    implicitWidth: Math.min(slot.elasticWidth, Math.max(96, row.implicitWidth + 18))
+    implicitWidth: Math.min(slot.elasticWidth, Math.max(96, row.implicitWidth + padding * 2))
 
     onClicked: mouse => {
         if (mouse.button === Qt.MiddleButton)
@@ -26,8 +25,9 @@ BarModule {
 
     RowLayout {
         id: row
-        anchors { fill: parent; leftMargin: 9; rightMargin: 9 }
+        anchors { fill: parent; leftMargin: root.padding; rightMargin: root.padding }
         spacing: 6
+        clip: true
 
         Icon {
             name: Media.player?.isPlaying ? "graphic_eq" : "pause"

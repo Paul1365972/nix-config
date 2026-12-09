@@ -5,7 +5,7 @@ BarModule {
     id: root
 
     clickable: false
-    implicitWidth: workspaces.implicitWidth + (pillFrame ? 16 : 6)
+    implicitWidth: workspaces.implicitWidth + paddingTight * 2
 
     Workspaces {
         id: workspaces

@@ -16,18 +16,17 @@ BarModule {
     }
     readonly property string appId: activeToplevel?.wayland?.appId ?? ""
     readonly property DesktopEntry entry: appId ? DesktopEntries.heuristicLookup(appId) : null
-    readonly property int padX: pillFrame ? 12 : 4
 
     shown: activeToplevel !== null
     clickable: false
-    clip: true
     opacity: slot.elasticWidth < 40 ? 0 : 1
-    implicitWidth: Math.min(row.implicitWidth + padX * 2, slot.elasticWidth)
+    implicitWidth: Math.min(row.implicitWidth + padding * 2, slot.elasticWidth)
 
     RowLayout {
         id: row
-        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: root.padX; rightMargin: root.padX }
+        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: root.padding; rightMargin: root.padding }
         spacing: 6
+        clip: true
 
         IconImage {
             visible: root.options.icon

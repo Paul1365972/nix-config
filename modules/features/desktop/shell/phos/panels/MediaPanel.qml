@@ -160,7 +160,8 @@ Popout {
 
         IconButton {
             icon: "shuffle"
-            visible: root.player?.shuffleSupported ?? false
+            enabled: root.player?.shuffleSupported ?? false
+            opacity: enabled ? 1 : 0
             highlighted: root.player?.shuffle ?? false
             onClicked: root.player.shuffle = !root.player.shuffle
         }
@@ -200,7 +201,8 @@ Popout {
 
         IconButton {
             icon: "swap_horiz"
-            visible: Media.players.length > 1
+            enabled: Media.players.length > 1
+            opacity: enabled ? 1 : 0
             onClicked: Media.cycle()
         }
     }

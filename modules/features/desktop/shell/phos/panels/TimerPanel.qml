@@ -14,15 +14,10 @@ Popout {
     readonly property string frontId: front?.id ?? ""
     readonly property var others: Timers.entries.map(entry => `timer:${entry.id}`).filter(id => id !== `timer:${frontId}` && Activity.find(id))
     readonly property var presets: [5, 15, 25, 45]
-    readonly property bool docked: anchorItem?.lift !== undefined
-    readonly property real dockedCenter: docked ? anchorItem.mapToItem(null, anchorItem.width / 2, 0).x + (screenWidth - anchorItem.window.width) / 2 : 0
 
     name: "timer"
+    anchorItem: Bars.anchor("activity", screen)
     cardWidth: 360
-    fromBottom: docked || Theme.barBottom
-    extraGrabWindows: docked ? [anchorItem.window] : []
-    margins.left: docked ? Math.round(Math.max(8, Math.min(screenWidth - cardWidth - shadowMargin - 8, dockedCenter - cardWidth / 2))) : clampedLeft
-    margins.bottom: docked ? anchorItem.lift - shadowMargin + 2 : 0
 
     Component.onCompleted: Activity.readers++
     Component.onDestruction: Activity.readers--
@@ -94,7 +89,6 @@ Popout {
     SectionTag {
         width: parent.width
         text: "Countdown"
-        detail: "A length, then a name"
     }
 
     Flow {

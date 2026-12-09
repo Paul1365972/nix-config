@@ -173,13 +173,7 @@ Overlay {
                             }
                         }
 
-                        Txt {
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignRight
-                            text: "Hold or click modifiers to see what each key does"
-                            color: Theme.textFaint
-                            font.pixelSize: Theme.fontSmall
-                        }
+                        Item { Layout.fillWidth: true }
                     }
 
                     Keyboard {

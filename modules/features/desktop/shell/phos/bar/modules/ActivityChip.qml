@@ -21,7 +21,7 @@ BarModule {
     shown: activity !== null
     highlighted: Shell.isOpen(listName, screen)
     chipBorder: Theme.look.comicChips
-    implicitWidth: row.implicitWidth + 18
+    implicitWidth: row.implicitWidth + padding * 2
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
     onClicked: mouse => {
@@ -60,7 +60,7 @@ BarModule {
             color: root.ink
         }
 
-        Figures {
+        Readout {
             visible: root.figures !== ""
             text: root.figures
             color: root.ink

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Networking
 import qs.theme
 import qs.services
@@ -27,7 +28,9 @@ ColumnLayout {
     }
 
     Repeater {
-        model: Connectivity.networks.slice(0, 9)
+        model: ScriptModel {
+            values: Connectivity.networks.slice(0, 9)
+        }
 
         DeviceRow {
             id: row

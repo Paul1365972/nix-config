@@ -8,7 +8,7 @@ BarModule {
     id: root
 
     shown: InputMode.available || !interactive
-    implicitWidth: pillFrame ? 34 : 28
+    implicitWidth: implicitHeight
     chipBorder: Theme.look.comicChips
     chipFill: InputMode.composing ? Theme.accent : "transparent"
     highlighted: pillFrame && InputMode.composing

@@ -16,11 +16,14 @@ Visualizer {
 
     face: host.face
     sample: host.editMode
-    animated: !covered && !UPower.onBattery
-    sensitivity: sensitivities[host.options.sensitivity]
-    barCount: Number(host.options.bars)
-    hanging: host.options.grows === "down"
+    animated: !covered
+    calm: UPower.onBattery || Shell.powerSaving
+    sensitivity: sensitivities[host.options.sensitivity] ?? 1
+    barCount: Number(host.options.bars) || 32
+    hanging: (shownFace === "ribbons" || shownFace === "bars") && host.options.grows === "down"
 
-    implicitHeight: Math.round(host.sceneHeight * heights[host.options.height])
-    implicitWidth: face === "ring" ? implicitHeight : Math.round((host.sceneWidth - 24) * spans[host.options.span])
+    implicitHeight: Math.round(host.sceneHeight * (heights[host.options.height] ?? heights.regular))
+    implicitWidth: shownFace === "ring"
+        ? implicitHeight
+        : Math.round((host.sceneWidth - 24) * ((shownFace === "ribbons" || shownFace === "bars" || shownFace === "wave") ? (spans[host.options.span] ?? 1) : 1))
 }

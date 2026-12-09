@@ -85,7 +85,7 @@ Popout {
         visible: Power.hasBattery
         width: parent.width
         text: "Charge gauge"
-        detail: root.scrubbing ? `${root.scrubTarget}%` : "Hover to forecast"
+        detail: root.scrubbing ? `${root.scrubTarget}%` : ""
     }
 
     Item {

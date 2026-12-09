@@ -14,7 +14,7 @@ BarModule {
     readonly property color alarm: highlighted ? Theme.accentText : Theme.error
 
     shown: Privacy.active || !interactive
-    implicitWidth: row.implicitWidth + (face === "named" ? 18 : 14)
+    implicitWidth: row.implicitWidth + padding * 2
     chipBorder: Theme.look.comicChips
 
     RowLayout {

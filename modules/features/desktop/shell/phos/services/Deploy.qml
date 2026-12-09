@@ -25,7 +25,7 @@ Singleton {
         failed: { label: "Failed", notice: "Deploy failed", icon: "error", severity: "error" },
         suspended: { label: "Paused", notice: "Deploy paused", icon: "pause_circle", severity: "warning" },
         behind: { label: "Queued", notice: "Deploy queued", icon: "schedule", severity: "calm" },
-        reboot: { label: "Reboot", icon: "restart_alt", severity: "warning" },
+        reboot: { label: "Restart pending", notice: "Restart pending", icon: "update", severity: "warning" },
         unknown: { label: "No agent", icon: "cloud_off", severity: "warning" }
     })
 
@@ -92,7 +92,7 @@ Singleton {
         && systemLinks.slice(0, bootParts.length).join() !== systemLinks.slice(bootParts.length).join()
     readonly property string attention: phase === "unknown" ? "" : phase !== "current" ? phase : rebootPending ? "reboot" : ""
     readonly property var face: faces[attention || phase]
-    readonly property color tint: ({ warning: Theme.warning, error: Theme.error })[face.severity] ?? Theme.accent
+    readonly property color tint: tintOf(face)
 
     readonly property var checks: {
         const relevant = runs.filter(run => run.headSha === mainCommit);
@@ -110,17 +110,23 @@ Singleton {
 
     onWatchersChanged: refresh()
 
+    function tintOf(given: var): color {
+        return ({ warning: Theme.warning, error: Theme.error })[given.severity] ?? Theme.accent;
+    }
+
     function subject(message: var): string {
         return String(message ?? "").split("\n")[0];
     }
 
     function deployment(given: var): var {
         const git = given?.generation?.source?.git ?? {};
+        const endedAt = RelativeTime.parse(given?.ended_at) ?? new Date(0);
         return {
+            key: `${git.selected_commit_id ?? ""}@${endedAt.getTime()}`,
             commit: git.selected_commit_id ?? "",
             shortCommit: String(git.selected_commit_id ?? "").slice(0, 7),
             subject: subject(git.selected_commit_msg),
-            endedAt: RelativeTime.parse(given?.ended_at) ?? new Date(0),
+            endedAt: endedAt,
             operation: given?.operation ?? "",
             succeeded: given?.status === "done",
             failed: given?.status === "failed"

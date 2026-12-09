@@ -2,8 +2,12 @@
 
 var list = [
     {
-        id: "visualizer", label: "Visualizer", icon: "graphic_eq", component: "VisualizerWidget", x: 12, y: 708, width: 1576, height: 220,
+        id: "visualizer", label: "Visualizer", icon: "graphic_eq", component: "VisualizerWidget", width: 1576, height: 220,
+        anchor: { x: "center", y: "end" }, offset: { x: 0, y: 16 },
         faces: [
+            { key: "auto", label: "Auto" },
+            { key: "highway", label: "Highway" },
+            { key: "phosphor", label: "Phosphor" },
             { key: "ribbons", label: "Ribbons" },
             { key: "bars", label: "Bars" },
             { key: "wave", label: "Wave" },
@@ -32,17 +36,34 @@ var list = [
             }
         ]
     },
-    { id: "weather", label: "Weather", icon: "partly_cloudy_day", component: "WeatherWidget", x: 28, y: 68, width: 300, height: 248 },
-    { id: "calendar", label: "Calendar", icon: "calendar_month", component: "CalendarWidget", x: 28, y: 332, width: 300, height: 226 },
-    { id: "palette", label: "Palette", icon: "palette", component: "PaletteWidget", x: 28, y: 574, width: 300, height: 158 },
-    { id: "user", label: "Profile & Stats", icon: "person", component: "UserCardWidget", x: 1252, y: 68, width: 320, height: 164 },
     {
-        id: "clock", label: "Flip Clock", icon: "schedule", component: "ClockWidget", x: 1252, y: 248, width: 320, height: 184,
+        id: "weather", label: "Weather", icon: "partly_cloudy_day", component: "WeatherWidget", width: 300, height: 248,
+        anchor: { x: "start", y: "start" }, offset: { x: 28, y: 22 }
+    },
+    {
+        id: "calendar", label: "Calendar", icon: "calendar_month", component: "CalendarWidget", width: 300, height: 226,
+        anchor: { x: "start", y: "start" }, offset: { x: 28, y: 286 }
+    },
+    {
+        id: "palette", label: "Palette", icon: "palette", component: "PaletteWidget", width: 300, height: 158,
+        anchor: { x: "start", y: "start" }, offset: { x: 28, y: 528 }
+    },
+    {
+        id: "user", label: "Profile & Stats", icon: "person", component: "UserCardWidget", width: 320, height: 164,
+        anchor: { x: "end", y: "start" }, offset: { x: 28, y: 22 }
+    },
+    {
+        id: "clock", label: "Flip Clock", icon: "schedule", component: "ClockWidget", width: 320, height: 184,
+        anchor: { x: "end", y: "start" }, offset: { x: 28, y: 202 },
         options: [{ key: "week", label: "Week strip", type: "bool", default: true }]
     },
-    { id: "todo", label: "To-Do List", icon: "checklist", component: "TodoWidget", x: 1252, y: 448, width: 320, height: 246 },
     {
-        id: "plainClock", label: "Classic Clock", icon: "access_time", component: "PlainClockWidget", x: 44, y: 740, width: 340, height: 186,
+        id: "todo", label: "To-Do List", icon: "checklist", component: "TodoWidget", width: 320, height: 246,
+        anchor: { x: "end", y: "start" }, offset: { x: 28, y: 402 }
+    },
+    {
+        id: "plainClock", label: "Classic Clock", icon: "access_time", component: "PlainClockWidget", width: 340, height: 186,
+        anchor: { x: "start", y: "end" }, offset: { x: 44, y: 30 },
         faces: [
             { key: "classic", label: "Classic" },
             { key: "tactical", label: "Tactical" }
@@ -52,11 +73,21 @@ var list = [
             { key: "media", label: "Now playing", type: "bool", default: true }
         ]
     },
-    { id: "tailscale", label: "Tailnet", icon: "hub", component: "TailscaleWidget", x: 356, y: 68, width: 300, height: 272 },
-    { id: "deploy", label: "Deploy", icon: "rocket_launch", component: "DeployWidget", x: 356, y: 356, width: 300, height: 102 },
-    { id: "screenTime", label: "Screen Time", icon: "hourglass_top", component: "ScreenTimeWidget", x: 672, y: 68, width: 300, height: 192 },
     {
-        id: "lyrics", label: "Lyrics (lrclib.net)", icon: "lyrics", component: "LyricsWidget", x: 672, y: 276, width: 340, height: 214,
+        id: "tailscale", label: "Tailnet", icon: "hub", component: "TailscaleWidget", width: 300, height: 272,
+        anchor: { x: "start", y: "start" }, offset: { x: 356, y: 22 }
+    },
+    {
+        id: "deploy", label: "Deploy", icon: "rocket_launch", component: "DeployWidget", width: 300, height: 102,
+        anchor: { x: "start", y: "start" }, offset: { x: 356, y: 310 }
+    },
+    {
+        id: "screenTime", label: "Screen Time", icon: "hourglass_top", component: "ScreenTimeWidget", width: 300, height: 192,
+        anchor: { x: "center", y: "start" }, offset: { x: 22, y: 22 }
+    },
+    {
+        id: "lyrics", label: "Lyrics (lrclib.net)", icon: "lyrics", component: "LyricsWidget", width: 340, height: 214,
+        anchor: { x: "center", y: "start" }, offset: { x: 42, y: 230 },
         faces: [
             { key: "verse", label: "Verse" },
             { key: "line", label: "Single line" }
@@ -64,7 +95,8 @@ var list = [
         options: [{ key: "lookup", label: "Look up on lrclib.net", type: "bool", default: false }]
     },
     {
-        id: "notes", label: "Sticky Notes", icon: "sticky_note_2", component: "NotesWidget", x: 356, y: 506, width: 424, height: 320,
+        id: "notes", label: "Sticky Notes", icon: "sticky_note_2", component: "NotesWidget", width: 424, height: 320,
+        anchor: { x: "center", y: "start" }, offset: { x: -232, y: 460 },
         options: [
             {
                 key: "size", label: "Board", type: "choice", default: "medium",
@@ -73,7 +105,8 @@ var list = [
         ]
     },
     {
-        id: "picture", label: "Picture Frame", icon: "image", component: "PictureWidget", x: 796, y: 506, width: 312, height: 237,
+        id: "picture", label: "Picture Frame", icon: "image", component: "PictureWidget", width: 312, height: 237,
+        anchor: { x: "center", y: "start" }, offset: { x: 152, y: 460 },
         faces: [
             { key: "plain", label: "Plain" },
             { key: "polaroid", label: "Polaroid" },

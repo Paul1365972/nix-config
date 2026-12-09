@@ -5,6 +5,7 @@ import Quickshell
 import qs.theme
 import qs.services
 import qs.components
+import "SnapMath.js" as SnapMath
 import "Widgets.js" as Widgets
 
 Item {
@@ -14,10 +15,26 @@ Item {
     property bool editMode: false
     property bool animated: true
 
-    readonly property bool isHiganArt: !Wallpapers.usingImage || Wallpapers.path.endsWith("/higan.jpg")
+    readonly property bool isHiganArt: !Wallpapers.usingImage || Wallpapers.shownPath.endsWith("/higan.jpg")
+    readonly property var desk: SnapMath.desk(width, height, Theme.barReach, Theme.barBottom)
+
+    function hostFor(id: string): WidgetHost {
+        for (let index = 0; index < hosts.count; index++) {
+            const host = hosts.itemAt(index) as WidgetHost;
+            if (host?.widgetId === id)
+                return host;
+        }
+        return null;
+    }
 
     function peersFor(skipId: string): var {
-        return Object.entries(Look.widgets).filter(([id, placement]) => id !== skipId && placement.visible).map(([id, placement]) => placement);
+        const rects = [];
+        for (let index = 0; index < hosts.count; index++) {
+            const host = hosts.itemAt(index) as WidgetHost;
+            if (host && host.visible && host.widgetId !== skipId)
+                rects.push(Qt.rect(host.x, host.y, host.width, host.height));
+        }
+        return rects;
     }
 
     clip: true
@@ -53,13 +70,11 @@ Item {
         }
 
         Repeater {
+            id: hosts
             model: Widgets.list
 
             WidgetHost {
-                sceneWidth: root.width
-                sceneHeight: root.height
-                editMode: root.editMode
-                peerRects: root.peersFor(modelData.id)
+                scene: root
             }
         }
     }

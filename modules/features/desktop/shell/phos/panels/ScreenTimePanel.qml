@@ -26,7 +26,6 @@ Popout {
         visible: ScreenTime.answered
         width: parent.width
         title: "Screen time"
-        subtitle: ScreenTime.today.date ?? ""
 
         RowLayout {
             Layout.fillWidth: true

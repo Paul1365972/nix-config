@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import qs.theme
 import qs.services
 import qs.components
@@ -9,6 +10,7 @@ import ".."
 WidgetCard {
     id: root
 
+    readonly property string hostName: hostFile.text().trim() || Quickshell.env("HOSTNAME") || ""
     readonly property int dayPercent: Math.round(((Shell.now.getHours() * 60 + Shell.now.getMinutes()) / 1440) * 100)
     readonly property string greeting: {
         const hour = Shell.now.getHours();
@@ -55,8 +57,22 @@ WidgetCard {
                     Layout.fillWidth: true
                     spacing: -1
 
-                    Txt { text: Quickshell.env("USER") || "paul"; font.pixelSize: 15; font.weight: Font.ExtraBold; color: root.bannerInk }
-                    Txt { text: "@phos · Hyprland"; font.pixelSize: 10; font.weight: Font.Bold; color: Qt.alpha(root.bannerInk, 0.72) }
+                    Txt {
+                        Layout.fillWidth: true
+                        text: Quickshell.env("USER")
+                        font.pixelSize: 15
+                        font.weight: Font.ExtraBold
+                        color: root.bannerInk
+                    }
+
+                    Txt {
+                        Layout.fillWidth: true
+                        visible: root.hostName !== ""
+                        text: `@${root.hostName}`
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                        color: Qt.alpha(root.bannerInk, 0.72)
+                    }
                 }
 
                 Rectangle {
@@ -116,7 +132,7 @@ WidgetCard {
                 radius: 999
                 color: root.pillFill
 
-                Txt {
+                Readout {
                     anchors.centerIn: parent
                     text: `${root.dayPercent}%`
                     font.pixelSize: 9
@@ -125,6 +141,13 @@ WidgetCard {
                 }
             }
         }
+    }
+
+    FileView {
+        id: hostFile
+        path: "/etc/hostname"
+        blockLoading: true
+        printErrors: false
     }
 
     component BadgeTile: Rectangle {
@@ -152,7 +175,7 @@ WidgetCard {
                 font.weight: Font.ExtraBold
                 color: Qt.alpha(badge.ink, 0.78)
             }
-            Txt {
+            Readout {
                 Layout.alignment: Qt.AlignHCenter
                 text: badge.value
                 font.pixelSize: 13

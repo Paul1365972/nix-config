@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.theme
 import qs.services
 import qs.components
@@ -13,9 +14,9 @@ Popout {
     Component.onDestruction: Activity.readers--
 
     SectionTag {
+        visible: Activity.count > 0
         width: parent.width
         text: "Running"
-        detail: Activity.count === 0 ? "" : `${Activity.count}`
     }
 
     Column {
@@ -24,7 +25,9 @@ Popout {
         spacing: 4
 
         Repeater {
-            model: Activity.ids
+            model: ScriptModel {
+                values: Activity.ids
+            }
 
             ActivityRow {
                 required property string modelData
@@ -39,6 +42,6 @@ Popout {
         visible: Activity.count === 0
         width: parent.width
         icon: "motion_photos_paused"
-        detail: "Nothing is running in the background."
+        title: "Nothing running"
     }
 }

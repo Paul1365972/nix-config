@@ -57,7 +57,7 @@ RowLayout {
         border.width: Theme.borderWidth > 1 ? Theme.borderWidth : 0
         border.color: Theme.frame
 
-        Txt {
+        Readout {
             id: badgeLabel
             anchors.centerIn: parent
             text: root.badge

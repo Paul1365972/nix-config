@@ -7,7 +7,6 @@ import qs.services
 import qs.components
 import qs.desktop
 import qs.bar
-import qs.dock
 
 Overlay {
     id: root
@@ -76,13 +75,6 @@ Overlay {
             }
         }
 
-        Stamp {
-            x: 28
-            y: 30
-            text: "Edit mode"
-            opacity: root.reveal
-        }
-
         Item {
             id: frame
             width: area.width
@@ -93,8 +85,8 @@ Overlay {
 
             Rectangle {
                 visible: Theme.hardShadow > 0
-                x: Theme.look.key === "sekaipop" ? 0 : Theme.hardShadow * 3
-                y: Theme.hardShadow * 3
+                x: Theme.shadowDx * 3
+                y: Theme.shadowDy * 3
                 width: parent.width
                 height: parent.height
                 radius: card.radius
@@ -109,6 +101,7 @@ Overlay {
                 color: Theme.background
 
                 DesktopScene {
+                    id: stage
                     anchors.fill: parent
                     screen: root.screen
                     editMode: true
@@ -124,16 +117,10 @@ Overlay {
                     preview: true
                 }
 
-                DockContent {
-                    visible: Look.dock
-                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 + Theme.dockLift }
-                    screen: root.screen
-                    preview: true
-                }
-
                 EditGuides {
                     anchors.fill: parent
                     sceneScale: root.cardScale
+                    scene: stage
                 }
             }
 

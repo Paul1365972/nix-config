@@ -46,7 +46,7 @@ var surfaceLabels = {
     calendar: "calendar and notifications",
     bento: "bento hub",
     clipboard: "clipboard history",
-    wallpapers: "wallpaper wheel",
+    wallpapers: "wallpaper picker",
     session: "power menu",
     shortcuts: "keyboard shortcuts",
     keybinds: "keybind editor",
@@ -67,7 +67,7 @@ var editorTabs = [
     { key: "presets", label: "Edit presets", icon: "bookmarks", keywords: "look preset theme save" },
     {
         key: "style", label: "Edit style and palette", icon: "palette",
-        keywords: "style palette colours colors accent blur shape font wallpaper dock "
+        keywords: "style palette colours colors accent blur shape font wallpaper "
             + Styles.list.map(style => style.name).concat(Palettes.list.map(palette => palette.name)).join(" ")
     },
     { key: "bar", label: "Edit bar", icon: "toolbar", keywords: "bar edge zones modules shell top bottom" },

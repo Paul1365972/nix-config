@@ -15,21 +15,7 @@ Popout {
     name: Bars.overflowSurface
     cardWidth: 340
 
-    SectionTag {
-        width: parent.width
-        text: "More from the bar"
-        detail: root.modules.length > 0 ? `${root.modules.length} without room` : ""
-    }
-
-    EmptyState {
-        visible: root.modules.length === 0
-        width: parent.width
-        icon: "done_all"
-        detail: "Every module has room on the bar."
-    }
-
     Box {
-        visible: root.modules.length > 0
         width: parent.width
         height: strip.implicitHeight + root.stripInset * 2
         radius: Theme.radius

@@ -1,19 +1,116 @@
 .pragma library
 
-function snap(moving, others, boundsW, boundsH) {
+var margin = 12;
+var sides = ["start", "center", "end"];
+var rowNames = { start: "Top", center: "Middle", end: "Bottom" };
+var columnNames = { start: "left", center: "center", end: "right" };
+var horizontalArrows = { start: "←", center: "↔", end: "→" };
+var verticalArrows = { start: "↑", center: "↕", end: "↓" };
+
+function desk(width, height, barReach, barBottom) {
+    return { x: 0, y: barBottom ? 0 : barReach, width: width, height: Math.max(0, height - barReach) };
+}
+
+function fit(start, size, deskStart, deskSize) {
+    var low = deskStart + margin;
+    var high = Math.max(low, deskStart + deskSize - size - margin);
+    return Math.round(Math.max(low, Math.min(high, start)));
+}
+
+function side(start, size, deskStart, deskSize) {
+    var third = deskSize > 0 ? Math.floor((start + size / 2 - deskStart) / deskSize * 3) : 0;
+    return sides[Math.max(0, Math.min(2, third))];
+}
+
+function gap(anchor, start, size, deskStart, deskSize) {
+    if (anchor === "start")
+        return start - deskStart;
+    if (anchor === "end")
+        return deskStart + deskSize - start - size;
+    return start + size / 2 - deskStart - deskSize / 2;
+}
+
+function place(anchor, offset, size, deskStart, deskSize) {
+    if (anchor === "start")
+        return fit(deskStart + offset, size, deskStart, deskSize);
+    if (anchor === "end")
+        return fit(deskStart + deskSize - offset - size, size, deskStart, deskSize);
+    return fit(deskStart + (deskSize - size) / 2 + offset, size, deskStart, deskSize);
+}
+
+function pinned(rect, desk, anchor) {
+    return {
+        anchor: { x: anchor.x, y: anchor.y },
+        offset: {
+            x: gap(anchor.x, rect.x, rect.width, desk.x, desk.width),
+            y: gap(anchor.y, rect.y, rect.height, desk.y, desk.height)
+        }
+    };
+}
+
+function anchored(rect, desk) {
+    return pinned(rect, desk, {
+        x: side(rect.x, rect.width, desk.x, desk.width),
+        y: side(rect.y, rect.height, desk.y, desk.height)
+    });
+}
+
+function resolved(placement, desk, size) {
+    return {
+        x: place(placement.anchor.x, placement.offset.x, size.width, desk.x, desk.width),
+        y: place(placement.anchor.y, placement.offset.y, size.height, desk.y, desk.height)
+    };
+}
+
+function anchorName(anchor) {
+    return anchor.x === "center" && anchor.y === "center" ? "Center" : rowNames[anchor.y] + " " + columnNames[anchor.x];
+}
+
+function cornerAlong(anchor, start, size) {
+    return anchor === "start" ? start : anchor === "end" ? start + size : start + size / 2;
+}
+
+function corner(rect, anchor) {
+    return { x: cornerAlong(anchor.x, rect.x, rect.width), y: cornerAlong(anchor.y, rect.y, rect.height) };
+}
+
+function gapLine(anchor, start, size, deskStart, deskSize, orientation, across) {
+    var edge = cornerAlong(anchor, start, size);
+    var reference = anchor === "start" ? deskStart : anchor === "end" ? deskStart + deskSize : deskStart + deskSize / 2;
+    if (Math.abs(edge - reference) < 0.5)
+        return [];
+    return [{ orientation: orientation, pos: across, start: Math.min(edge, reference), end: Math.max(edge, reference) }];
+}
+
+function gaps(rect, desk, pin) {
+    var point = corner(rect, pin.anchor);
+    return gapLine(pin.anchor.x, rect.x, rect.width, desk.x, desk.width, "h", point.y)
+        .concat(gapLine(pin.anchor.y, rect.y, rect.height, desk.y, desk.height, "v", point.x));
+}
+
+function gapText(anchor, offset) {
+    var pixels = Math.round(offset);
+    return anchor === "center" && pixels > 0 ? "+" + pixels : anchor === "center" && pixels < 0 ? "−" + -pixels : String(pixels);
+}
+
+function readout(pin) {
+    return horizontalArrows[pin.anchor.x] + " " + gapText(pin.anchor.x, pin.offset.x)
+        + "   " + verticalArrows[pin.anchor.y] + " " + gapText(pin.anchor.y, pin.offset.y);
+}
+
+function snap(moving, others, desk) {
     var x = moving.x;
     var y = moving.y;
     var w = moving.width;
     var h = moving.height;
-    var margin = 12;
     var widgetPull = 10;
     var gridStep = 20;
     var gridPull = 7;
 
-    var xEdges = [margin, boundsW - margin];
-    var xCenters = [boundsW / 2];
-    var yEdges = [margin, boundsH - margin];
-    var yCenters = [boundsH / 2];
+    var xEdges = [desk.x + margin, desk.x + desk.width - margin];
+    var xCenters = [desk.x + desk.width / 2];
+    var yEdges = [desk.y + margin, desk.y + desk.height - margin];
+    var yCenters = [desk.y + desk.height / 2];
 
     for (var i = 0; i < others.length; i++) {
         var o = others[i];
@@ -40,7 +137,7 @@ function snap(moving, others, boundsW, boundsH) {
             if (dCx < bestDx) { bestDx = dCx; nextX = xCenters[xc] - w / 2; snappedX = true; }
         }
         if (!snappedX) {
-            var gx = Math.round(x / gridStep) * gridStep;
+            var gx = desk.x + Math.round((x - desk.x) / gridStep) * gridStep;
             if (Math.abs(x - gx) <= gridPull)
                 nextX = gx;
         }
@@ -61,13 +158,13 @@ function snap(moving, others, boundsW, boundsH) {
             if (dCy < bestDy) { bestDy = dCy; nextY = yCenters[yc] - h / 2; snappedY = true; }
         }
         if (!snappedY) {
-            var gy = Math.round(y / gridStep) * gridStep;
+            var gy = desk.y + Math.round((y - desk.y) / gridStep) * gridStep;
             if (Math.abs(y - gy) <= gridPull)
                 nextY = gy;
         }
 
-        var clampedX = Math.max(margin, Math.min(boundsW - w - margin, Math.round(nextX)));
-        var clampedY = Math.max(margin, Math.min(boundsH - h - margin, Math.round(nextY)));
+        var clampedX = fit(nextX, w, desk.x, desk.width);
+        var clampedY = fit(nextY, h, desk.y, desk.height);
         if (clampedX === x && clampedY === y)
             break;
         x = clampedX;
@@ -78,18 +175,20 @@ function snap(moving, others, boundsW, boundsH) {
     return {
         x: x,
         y: y,
-        guides: relations(finalRect, others, boundsW, boundsH)
+        guides: relations(finalRect, others, desk)
     };
 }
 
-function relations(rect, others, boundsW, boundsH) {
+function relations(rect, others, desk) {
     var guides = [];
     var tol = 1.5;
+    var deskCenterX = desk.x + desk.width / 2;
+    var deskCenterY = desk.y + desk.height / 2;
 
-    if (Math.abs((rect.x + rect.width / 2) - boundsW / 2) <= tol)
-        guides.push({ orientation: "v", pos: boundsW / 2, start: 0, end: boundsH, label: "CENTER" });
-    if (Math.abs((rect.y + rect.height / 2) - boundsH / 2) <= tol)
-        guides.push({ orientation: "h", pos: boundsH / 2, start: 0, end: boundsW, label: "MIDDLE" });
+    if (Math.abs((rect.x + rect.width / 2) - deskCenterX) <= tol)
+        guides.push({ orientation: "v", pos: deskCenterX, start: desk.y, end: desk.y + desk.height, label: "CENTER" });
+    if (Math.abs((rect.y + rect.height / 2) - deskCenterY) <= tol)
+        guides.push({ orientation: "h", pos: deskCenterY, start: desk.x, end: desk.x + desk.width, label: "MIDDLE" });
 
     for (var i = 0; i < others.length; i++) {
         var o = others[i];

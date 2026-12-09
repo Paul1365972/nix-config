@@ -2,9 +2,17 @@
 .import "../theme/Styles.js" as Styles
 .import "../bar/Modules.js" as Modules
 .import "../desktop/Widgets.js" as Widgets
+.import "../desktop/SnapMath.js" as SnapMath
 
 var zoneNames = ["start", "before", "center", "after", "end"];
 var shells = ["console", "islands", "pills", "flat"];
+var legacyDesk = { x: 0, y: 46, width: 1600, height: 954 };
+var legacyDefaults = {
+    visualizer: [12, 708], weather: [28, 68], calendar: [28, 332], palette: [28, 574],
+    user: [1252, 68], clock: [1252, 248], todo: [1252, 448], plainClock: [44, 740],
+    tailscale: [356, 68], deploy: [356, 356], screenTime: [672, 68],
+    lyrics: [672, 276], notes: [356, 506], picture: [796, 506]
+};
 
 function accepts(option, value) {
     if (option.type === "bool")
@@ -86,16 +94,26 @@ function bar(given, style) {
     };
 }
 
+function anchoring(widget, given) {
+    if (Number.isFinite(given.x) && Number.isFinite(given.y) && given.anchor === undefined) {
+        const legacy = legacyDefaults[widget.id];
+        if (legacy && given.x === legacy[0] && given.y === legacy[1])
+            return { anchor: { x: widget.anchor.x, y: widget.anchor.y }, offset: { x: widget.offset.x, y: widget.offset.y } };
+        const size = name => Number.isFinite(given[name]) ? given[name] : widget[name];
+        return SnapMath.anchored({ x: given.x, y: given.y, width: size("width"), height: size("height") }, legacyDesk);
+    }
+    const anchor = given.anchor || {};
+    const offset = given.offset || {};
+    const side = axis => SnapMath.sides.includes(anchor[axis]) ? anchor[axis] : widget.anchor[axis];
+    const distance = axis => Number.isFinite(offset[axis]) ? offset[axis] : widget.offset[axis];
+    return { anchor: { x: side("x"), y: side("y") }, offset: { x: distance("x"), y: distance("y") } };
+}
+
 function widgets(given, style) {
     const placements = {};
     for (const widget of Widgets.list) {
         const placement = (given || {})[widget.id] || {};
-        const measure = (name, home) => Number.isFinite(placement[name]) ? Math.round(placement[name]) : home;
-        placements[widget.id] = Object.assign({
-            x: measure("x", widget.x === undefined ? 40 : widget.x),
-            y: measure("y", widget.y === undefined ? 80 : widget.y),
-            width: measure("width", widget.width),
-            height: measure("height", widget.height),
+        placements[widget.id] = Object.assign(anchoring(widget, placement), {
             visible: placement.visible === true,
             locked: placement.locked === true
         }, chosen(widget, placement, style.widgetFaces[widget.id]));
@@ -116,7 +134,6 @@ function look(given) {
         widgets: widgets(source.widgets || defaults.widgets, style),
         wallpaper: text(source.wallpaper),
         lockWallpaper: text(source.lockWallpaper),
-        dock: typeof source.dock === "boolean" ? source.dock : defaults.dock,
         accentFromWallpaper: source.accentFromWallpaper === true
     };
 }

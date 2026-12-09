@@ -9,50 +9,80 @@ import qs.services
 import qs.components
 
 PanelWindow {
-    screen: Shell.focusedScreen
-    visible: Notifications.popups.length > 0 && !["launcher", "bento", "clipboard", "session", "shortcuts"].includes(Shell.active)
+    id: root
+
+    readonly property int cardWidth: 390
+    readonly property bool covered: ["launcher", "bento", "clipboard", "session", "shortcuts"].includes(Shell.active)
+    property ShellScreen pinned: Shell.focusedScreen
+    property int cards: 0
+
+    screen: pinned
+    visible: (Notifications.popups.length > 0 || cards > 0) && !covered
     anchors { top: true; right: true }
     margins { top: 8; right: 10 }
-    implicitWidth: 390
-    implicitHeight: stack.implicitHeight + 24
+    implicitWidth: cardWidth + Theme.hardShadow + 4
+    implicitHeight: (pinned?.height ?? 1000) - Theme.barExclusiveZone - 24
     color: "transparent"
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "phos-notifications"
-    mask: Region { item: stack }
+    mask: Region { item: hitbox }
 
-    Column {
-        id: stack
-        width: parent.width
+    Connections {
+        target: Notifications
+
+        function onPopupsChanged(): void {
+            if (root.cards === 0 && Notifications.popups.length > 0)
+                root.pinned = Shell.focusedScreen;
+        }
+    }
+
+    Item {
+        id: hitbox
+        width: root.cardWidth
+        height: Math.min(list.contentHeight, list.height)
+    }
+
+    ListView {
+        id: list
+        width: root.cardWidth
+        height: parent.height
         spacing: 8
-        move: Transition {
-            NumberAnimation { properties: "y"; duration: Theme.duration; easing.type: Easing.OutCubic }
+        interactive: false
+        model: Notifications.popupModel
+
+        add: Transition {
+            NumberAnimation { property: "x"; from: root.cardWidth + 20; to: 0; duration: Theme.durationSlow; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.duration }
         }
 
-        Repeater {
-            model: Notifications.popups
+        remove: Transition {
+            NumberAnimation { property: "x"; to: root.cardWidth + 20; duration: Theme.duration; easing.type: Easing.InCubic }
+            NumberAnimation { property: "opacity"; to: 0; duration: Theme.duration; easing.type: Easing.InCubic }
+        }
 
-            NotificationCard {
-                id: card
-                required property Notification modelData
-                property bool shown: false
+        displaced: Transition {
+            NumberAnimation { property: "y"; duration: Theme.duration; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "x"; to: 0; duration: Theme.duration; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "opacity"; to: 1; duration: Theme.duration }
+        }
 
-                width: stack.width
-                notification: modelData
-                onDismissed: Notifications.dismissPopup(modelData)
-                x: shown ? 0 : width + 20
-                opacity: shown ? 1 : 0
-                Component.onCompleted: shown = true
+        delegate: NotificationCard {
+            id: card
 
-                Behavior on x { NumberAnimation { duration: Theme.durationSlow; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
-                Behavior on opacity { NumberAnimation { duration: Theme.duration } }
+            required property Notification modelData
 
-                Timer {
-                    interval: card.modelData.expireTimeout > 0 ? card.modelData.expireTimeout : 6000
-                    running: !card.critical && !card.hovered && card.modelData.expireTimeout !== 0
-                    onTriggered: Notifications.dismissPopup(card.modelData)
-                }
+            width: root.cardWidth
+            notification: modelData
+            onDismissed: Notifications.dismissPopup(modelData)
+            Component.onCompleted: root.cards++
+            Component.onDestruction: root.cards--
+
+            Timer {
+                interval: card.modelData.expireTimeout > 0 ? card.modelData.expireTimeout : 6000
+                running: !card.critical && !card.hovered && card.modelData.expireTimeout !== 0
+                onTriggered: Notifications.dismissPopup(card.modelData)
             }
         }
     }

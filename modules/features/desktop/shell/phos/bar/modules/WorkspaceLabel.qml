@@ -7,24 +7,16 @@ import ".."
 BarModule {
     id: root
 
-    readonly property int wsId: Hyprland.monitorFor(screen)?.activeWorkspace?.id ?? 1
+    readonly property int workspaceId: Hyprland.monitorFor(screen)?.activeWorkspace?.id ?? 1
 
     clickable: false
-    implicitWidth: Math.ceil(metrics.advanceWidth) + 20
+    implicitWidth: label.implicitWidth + padding * 2
 
-    TextMetrics {
-        id: metrics
-        text: "Workspace 10"
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSmall + 1
-        font.weight: Font.Bold
-    }
-
-    Txt {
+    Readout {
+        id: label
         anchors.centerIn: parent
-        text: `Workspace ${root.wsId}`
-        font.pixelSize: Theme.fontSmall + 1
-        font.weight: Font.Bold
+        text: `Workspace ${root.workspaceId}`
+        template: "Workspace 00"
         color: Theme.barText
     }
 }

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Bluetooth
 import qs.theme
 import qs.components
@@ -26,7 +27,9 @@ ColumnLayout {
     }
 
     Repeater {
-        model: root.devices.slice(0, 9)
+        model: ScriptModel {
+            values: root.devices.slice(0, 9)
+        }
 
         DeviceRow {
             required property BluetoothDevice modelData

@@ -6,11 +6,13 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 import ".."
+import "../../services/Weekdays.js" as Weekdays
 
 WidgetCard {
     id: root
 
     property date shownMonth: new Date()
+    readonly property var locale: Qt.locale()
 
     implicitWidth: 300
     implicitHeight: column.implicitHeight + 22
@@ -37,6 +39,7 @@ WidgetCard {
                     spacing: -2
 
                     Txt {
+                        Layout.fillWidth: true
                         text: `${root.shownMonth.getFullYear()}`
                         font.pixelSize: 9
                         font.weight: Font.ExtraBold
@@ -44,7 +47,8 @@ WidgetCard {
                     }
 
                     Txt {
-                        text: root.shownMonth.toLocaleDateString(Qt.locale(), "MMMM")
+                        Layout.fillWidth: true
+                        text: root.shownMonth.toLocaleDateString(root.locale, "MMMM")
                         font.pixelSize: 17
                         font.weight: Font.ExtraBold
                         color: root.bannerInk
@@ -76,10 +80,11 @@ WidgetCard {
         Controls.DayOfWeekRow {
             Layout.fillWidth: true
             Layout.preferredHeight: 18
+            locale: root.locale
 
             delegate: Txt {
-                required property string shortName
-                text: shortName
+                required property int day
+                text: Weekdays.shortName(root.locale, day)
                 horizontalAlignment: Text.AlignHCenter
                 font.pixelSize: 10
                 font.weight: Font.ExtraBold
@@ -91,6 +96,7 @@ WidgetCard {
             id: monthGrid
             Layout.fillWidth: true
             Layout.preferredHeight: 138
+            locale: root.locale
             month: root.shownMonth.getMonth()
             year: root.shownMonth.getFullYear()
 

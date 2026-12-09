@@ -7,11 +7,13 @@ import Quickshell.Services.Notifications
 import qs.theme
 import qs.services
 import qs.components
+import "../services/Weekdays.js" as Weekdays
 
 Popout {
     id: root
 
     property date shown: new Date()
+    readonly property var locale: Qt.locale()
 
     name: "calendar"
     cardWidth: 420
@@ -24,8 +26,19 @@ Popout {
             Layout.fillWidth: true
             spacing: 0
 
-            Txt { text: Shell.now.toLocaleDateString(Qt.locale(), "dddd"); color: Theme.accentInk; font.weight: Font.DemiBold }
-            Txt { text: Shell.now.toLocaleDateString(Qt.locale(), "d. MMMM yyyy"); font.pixelSize: Theme.fontTitle + 2; font.weight: Font.DemiBold }
+            Txt {
+                Layout.fillWidth: true
+                text: Shell.now.toLocaleDateString(root.locale, "dddd")
+                color: Theme.accentInk
+                font.weight: Font.DemiBold
+            }
+
+            Txt {
+                Layout.fillWidth: true
+                text: Shell.now.toLocaleDateString(root.locale, "d. MMMM yyyy")
+                font.pixelSize: Theme.fontTitle + 2
+                font.weight: Font.DemiBold
+            }
         }
 
         RowLayout {
@@ -36,8 +49,22 @@ Popout {
 
             ColumnLayout {
                 spacing: 0
-                Txt { text: `${Math.round(Weather.temperature)}°`; font.pixelSize: Theme.fontTitle + 2; font.weight: Font.DemiBold }
-                Txt { text: Weather.condition; color: Theme.textMuted; font.pixelSize: Theme.fontSmall; Layout.maximumWidth: 120 }
+
+                Readout {
+                    Layout.alignment: Qt.AlignLeft
+                    text: `${Math.round(Weather.temperature)}°`
+                    horizontalAlignment: Text.AlignLeft
+                    color: Theme.text
+                    font.pixelSize: Theme.fontTitle + 2
+                    font.weight: Font.DemiBold
+                }
+
+                Txt {
+                    Layout.maximumWidth: 120
+                    text: Weather.condition
+                    color: Theme.textMuted
+                    font.pixelSize: Theme.fontSmall
+                }
             }
         }
     }
@@ -60,7 +87,7 @@ Popout {
                 Txt {
                     Layout.fillWidth: true
                     Layout.leftMargin: 6
-                    text: root.shown.toLocaleDateString(Qt.locale(), "MMMM yyyy")
+                    text: root.shown.toLocaleDateString(root.locale, "MMMM yyyy")
                     font.weight: Font.DemiBold
                 }
 
@@ -71,10 +98,11 @@ Popout {
             Controls.DayOfWeekRow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 22
+                locale: root.locale
 
                 delegate: Txt {
-                    required property string shortName
-                    text: shortName
+                    required property int day
+                    text: Weekdays.shortName(root.locale, day)
                     horizontalAlignment: Text.AlignHCenter
                     color: Theme.textFaint
                     font.pixelSize: Theme.fontSmall
@@ -85,6 +113,7 @@ Popout {
                 id: days
                 Layout.fillWidth: true
                 Layout.preferredHeight: 192
+                locale: root.locale
                 month: root.shown.getMonth()
                 year: root.shown.getFullYear()
 
@@ -119,7 +148,7 @@ Popout {
 
         Txt {
             Layout.fillWidth: true
-            text: Notifications.count > 0 ? `Notifications · ${Notifications.count}` : "No notifications"
+            text: "Notifications"
             font.weight: Font.DemiBold
         }
 
@@ -136,8 +165,9 @@ Popout {
         }
 
         IconButton {
-            visible: Notifications.count > 0
             icon: "clear_all"
+            enabled: Notifications.count > 0
+            opacity: enabled ? 1 : 0.35
             onClicked: Notifications.clearAll()
         }
     }
@@ -149,10 +179,21 @@ Popout {
         width: parent.width
         height: Math.min(contentHeight, 320)
         visible: Notifications.count > 0
-        model: Notifications.history
+        model: Notifications.historyModel
         spacing: 6
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+
+        remove: Transition {
+            NumberAnimation { property: "x"; to: list.width; duration: Theme.duration; easing.type: Easing.InCubic }
+            NumberAnimation { property: "opacity"; to: 0; duration: Theme.duration; easing.type: Easing.InCubic }
+        }
+
+        displaced: Transition {
+            NumberAnimation { property: "y"; duration: Theme.duration; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "x"; to: 0; duration: Theme.duration; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "opacity"; to: 1; duration: Theme.duration }
+        }
 
         delegate: NotificationCard {
             required property Notification modelData
@@ -160,5 +201,12 @@ Popout {
             notification: modelData
             compact: true
         }
+    }
+
+    EmptyState {
+        visible: Notifications.count === 0
+        width: parent.width
+        icon: "notifications_none"
+        detail: "No notifications"
     }
 }

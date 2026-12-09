@@ -19,6 +19,7 @@ Overlay {
 
     readonly property UPowerDevice battery: UPower.displayDevice
     readonly property int batteryPercent: Math.round((battery?.percentage ?? 0) * 100)
+    readonly property bool bannered: Theme.look.key === "sekaipop"
 
     Card {
         id: sheet
@@ -56,11 +57,11 @@ Overlay {
                 spacing: 10
 
                 Rectangle {
-                    implicitWidth: headerRow.implicitWidth + (Theme.look.key === "sekaipop" ? 20 : 0)
-                    implicitHeight: Theme.look.key === "sekaipop" ? 32 : headerRow.implicitHeight
+                    implicitWidth: headerRow.implicitWidth + (root.bannered ? 20 : 0)
+                    implicitHeight: root.bannered ? 32 : headerRow.implicitHeight
                     radius: Theme.radiusFull
-                    color: Theme.look.key === "sekaipop" ? Theme.bannerTint : "transparent"
-                    border.width: Theme.look.key === "sekaipop" ? 2 : 0
+                    color: root.bannered ? Theme.bannerTint : "transparent"
+                    border.width: root.bannered ? 2 : 0
                     border.color: Theme.frame
 
                     RowLayout {
@@ -68,10 +69,10 @@ Overlay {
                         anchors.centerIn: parent
                         spacing: 8
 
-                        Icon { name: "dashboard"; size: 18; color: Theme.look.key === "sekaipop" ? Theme.text : Theme.accentInk }
+                        Icon { name: "dashboard"; size: 18; color: root.bannered ? Theme.text : Theme.accentInk }
                         Txt {
                             text: `${Theme.look.name} Hub`
-                            font.pixelSize: Theme.look.key === "sekaipop" ? Theme.fontBody + 1 : Theme.fontTitle
+                            font.pixelSize: root.bannered ? Theme.fontBody + 1 : Theme.fontTitle
                             font.weight: Font.Bold
                         }
                     }
@@ -143,13 +144,6 @@ Overlay {
                         anchors.fill: parent
                         anchors.margins: 14
                         spacing: 10
-
-                        Txt {
-                            text: "System Telemetry"
-                            font.pixelSize: Theme.fontSmall + 1
-                            font.weight: Font.DemiBold
-                            color: Theme.textMuted
-                        }
 
                         MetricBar { label: "CPU"; value: SystemMetrics.cpuPercent; suffix: "%"; fill: Theme.accent }
                         MetricBar { label: "RAM"; value: SystemMetrics.memoryPercent; suffix: "%"; fill: Theme.secondary }
@@ -337,7 +331,8 @@ Overlay {
 
         Layout.fillWidth: true
         implicitHeight: 42
-        radius: Theme.morphPill && active ? 999 : Theme.radius
+        radius: Theme.radius
+        pill: Theme.morphPill && active
         highlighted: active
         restColor: Theme.surfaceHigh
         tactileShadow: Theme.hardShadow > 0

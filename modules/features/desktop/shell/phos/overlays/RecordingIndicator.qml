@@ -30,12 +30,6 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "phos-recording"
 
-    TextMetrics {
-        id: widest
-        text: Capture.elapsedSeconds >= 3600 ? "8:88:88" : "88:88"
-        font: elapsed.font
-    }
-
     Card {
         id: pill
         width: row.implicitWidth + 28
@@ -61,12 +55,9 @@ PanelWindow {
                 opacity: Capture.elapsedSeconds % 2 === 0 ? 1 : 0.35
             }
 
-            Txt {
-                id: elapsed
-                Layout.preferredWidth: Math.ceil(widest.advanceWidth)
+            Readout {
                 text: Capture.elapsedText
-                font.weight: Font.Bold
-                font.features: ({ "tnum": 1 })
+                font.pixelSize: Theme.fontBody
             }
 
             Icon {

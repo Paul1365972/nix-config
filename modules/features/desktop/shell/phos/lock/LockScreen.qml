@@ -135,7 +135,7 @@ Item {
                             Layout.fillWidth: true
                             text: root.failed ? "Wrong password, try again"
                                 : root.busy ? "Checking…"
-                                : Settings.isGreeter ? "Welcome back" : "Session locked"
+                                : Settings.isGreeter ? "Welcome back" : ""
                             color: root.failed ? Theme.error : Theme.textMuted
                             font.pixelSize: Theme.fontSmall + 1
                             font.weight: root.failed ? Font.Bold : Font.Normal

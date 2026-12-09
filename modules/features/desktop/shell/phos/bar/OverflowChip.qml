@@ -13,7 +13,7 @@ BarChip {
     readonly property string panelName: "overflow"
     readonly property bool shown: visible
 
-    implicitWidth: pillFrame ? 34 : 28
+    implicitWidth: implicitHeight
     chipBorder: Theme.look.comicChips
     highlighted: Shell.isOpen(panelName, screen)
     enabled: !preview

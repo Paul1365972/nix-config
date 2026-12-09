@@ -61,7 +61,7 @@ Singleton {
         const add = (kind, application, device, muted) => {
             const key = `${kind}/${application}/${device}`;
             if (!found.has(key))
-                found.set(key, { kind: kind, application: application, device: device, muted: muted });
+                found.set(key, { key: key, kind: kind, application: application, device: device, muted: muted });
         };
         const viewed = new Set();
         for (const group of groups) {

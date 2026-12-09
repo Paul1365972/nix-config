@@ -100,7 +100,6 @@ Popout {
         visible: Tailscale.totalCount > 0
         width: parent.width
         text: "Devices"
-        detail: "Click copies the IP"
     }
 
     ListView {
@@ -228,14 +227,6 @@ Popout {
             icon: "download"
             label: "Receive files"
             onClicked: Tailscale.receiveFiles()
-        }
-
-        Txt {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignRight
-            text: "Send with a device's arrow"
-            color: Theme.textFaint
-            font.pixelSize: Theme.fontSmall
         }
     }
 

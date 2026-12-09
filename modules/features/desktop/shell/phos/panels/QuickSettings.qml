@@ -47,14 +47,16 @@ Popout {
             spacing: 0
 
             Txt {
+                Layout.fillWidth: true
                 text: root.battery?.isLaptopBattery ? `${Math.round(root.battery.percentage * 100)}%` : "Plugged in"
                 font.pixelSize: Theme.fontHeadline
                 font.weight: Font.DemiBold
             }
 
             Txt {
+                Layout.fillWidth: true
+                visible: root.battery?.isLaptopBattery ?? false
                 text: root.remaining()
-                visible: text !== ""
                 color: Theme.textMuted
                 font.pixelSize: Theme.fontSmall + 1
             }
@@ -71,30 +73,26 @@ Popout {
         IconButton { icon: "power_settings_new"; onClicked: Shell.toggle("session", root.screen) }
     }
 
-    ColumnLayout {
+    GridLayout {
         width: parent.width
-        spacing: 8
         visible: root.page === "main"
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 6
-
-            LevelSlider {
-                Layout.fillWidth: true
-                icon: Audio.icon
-                value: Audio.volume
-                muted: Audio.muted
-                onMoved: value => Audio.setVolume(value)
-                onIconClicked: Audio.toggleMute()
-            }
-
-            IconButton { icon: "tune"; onClicked: root.page = "audio" }
-        }
+        columns: 2
+        columnSpacing: 6
+        rowSpacing: 8
 
         LevelSlider {
             Layout.fillWidth: true
-            Layout.rightMargin: 40
+            icon: Audio.icon
+            value: Audio.volume
+            muted: Audio.muted
+            onMoved: value => Audio.setVolume(value)
+            onIconClicked: Audio.toggleMute()
+        }
+
+        IconButton { icon: "tune"; onClicked: root.page = "audio" }
+
+        LevelSlider {
+            Layout.fillWidth: true
             visible: Brightness.available
             icon: "brightness_6"
             value: Brightness.value
@@ -208,7 +206,8 @@ Popout {
 
         signal expand
 
-        radius: Theme.morphPill && active ? 999 : Theme.radius
+        radius: Theme.radius
+        pill: Theme.morphPill && active
         highlighted: active
         restColor: Theme.surfaceHigh
         tactileShadow: Theme.hardShadow > 0
