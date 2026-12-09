@@ -2,6 +2,7 @@ _:
 let
   graphicsAudioCard = "alsa_card.pci-0000_c1_00.1";
   laptopAudioCard = "alsa_card.pci-0000_c1_00.6";
+  laptopMicrophoneCard = "alsa_card.pci-0000_c1_00.5-platform-acp-pdm-mach";
   laptopSpeakers = "alsa_output.pci-0000_c1_00.6.HiFi__Speaker__sink";
   laptopMicrophone = "alsa_input.pci-0000_c1_00.6.HiFi__Mic1__source";
   plusThreeDecibels = 1.4125;
@@ -125,6 +126,11 @@ in
             {
               matches = [ { "device.name" = laptopAudioCard; } ];
               actions.update-props."device.routes.default-sink-volume" = 1.0;
+            }
+            # The microphone card is linked into the laptop card's UCM profile as Mic1, so ACP refuses to open it alone.
+            {
+              matches = [ { "device.name" = laptopMicrophoneCard; } ];
+              actions.update-props."device.disabled" = true;
             }
             {
               matches = [ { "node.name" = laptopMicrophone; } ];
