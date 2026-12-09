@@ -5,6 +5,7 @@ let
   laptopSpeakers = "alsa_output.pci-0000_c1_00.6.HiFi__Speaker__sink";
   laptopMicrophone = "alsa_input.pci-0000_c1_00.6.HiFi__Mic1__source";
   plusThreeDecibels = 1.4125;
+  wirePlumberDefaultSinkVolume = 0.064;
   stereo = [
     "FL"
     "FR"
@@ -96,6 +97,7 @@ in
           "audio.position" = stereo;
           "device.api" = "dsp";
           "device.form_factor" = "internal";
+          "state.default-volume" = wirePlumberDefaultSinkVolume;
           "priority.session" = 1000;
           "priority.driver" = 1000;
         };
