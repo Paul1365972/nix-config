@@ -54,6 +54,7 @@ _: {
             chronicle = false;
             js_repl = false;
           };
+          agents.max_concurrent_threads_per_session = 16;
           memories = {
             generate_memories = false;
             use_memories = false;
