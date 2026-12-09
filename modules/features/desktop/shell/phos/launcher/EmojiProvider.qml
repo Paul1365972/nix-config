@@ -11,6 +11,6 @@ LauncherProvider {
     }
 
     function activate(result: var, alternate: bool): void {
-        Emoji.use(result.glyph, !alternate);
+        Emoji.use(result.glyph);
     }
 }

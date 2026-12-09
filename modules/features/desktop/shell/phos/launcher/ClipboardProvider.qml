@@ -13,10 +13,7 @@ LauncherProvider {
     }
 
     function activate(result: var, alternate: bool): void {
-        if (alternate)
-            ClipboardHistory.copy(result);
-        else
-            ClipboardHistory.paste(result);
+        ClipboardHistory.copy(result);
     }
 
     function remove(result: var): void {

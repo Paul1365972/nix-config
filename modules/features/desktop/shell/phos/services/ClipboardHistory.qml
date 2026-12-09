@@ -12,20 +12,27 @@ Singleton {
     readonly property string thumbnailDirectory: `${Quickshell.env("XDG_CACHE_HOME") || `${Quickshell.env("HOME")}/.cache`}/phos/cliphist`
     readonly property var picturePattern: /^\[\[ binary data (\S+ \S+) (\w+) (\d+)x(\d+) \]\]$/
     readonly property var linkPattern: /^[a-z][a-z0-9+.-]*:\/\/\S+$/i
-    readonly property string pasteShortcut: `hl.dsp.send_shortcut({ mods = "CTRL", key = "V" })`
-    readonly property int overlayReleaseDelay: 100
-    readonly property int focusSettleDelay: 80
 
     property var entries: []
     property bool loaded: false
     property string listed: ""
-    property string targetAddress: ""
+    property bool listingStale: false
+    property var uncachedEntries: null
 
     function refresh(): void {
-        targetAddress = "";
-        activeWindow.running = true;
-        if (!caching.running)
+        if (listing.running)
+            listingStale = true;
+        else
             listing.running = true;
+    }
+
+    function cache(found: var): void {
+        if (caching.running) {
+            uncachedEntries = found;
+            return;
+        }
+        caching.found = found;
+        caching.running = true;
     }
 
     function matching(term: string, limit: int): var {
@@ -54,15 +61,6 @@ Singleton {
         };
     }
 
-    function paste(entry: var): void {
-        const refocus = targetAddress === "" ? "hl.dsp.no_op()" : `hl.dsp.focus({ window = "address:${targetAddress}" })`;
-        Quickshell.execDetached(["sh", "-c", `
-            cliphist decode "$1" | wl-copy &&
-            sleep ${overlayReleaseDelay / 1000} && hyprctl dispatch "$2" &&
-            sleep ${focusSettleDelay / 1000} && hyprctl dispatch "$3"
-        `, "sh", entry.id, refocus, pasteShortcut]);
-    }
-
     function copy(entry: var): void {
         Quickshell.execDetached(["sh", "-c", `cliphist decode "$1" | wl-copy`, "sh", entry.id]);
     }
@@ -75,14 +73,6 @@ Singleton {
     }
 
     Process {
-        id: activeWindow
-        command: ["hyprctl", "activewindow", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: root.targetAddress = text.startsWith("{") ? JSON.parse(text).address ?? "" : ""
-        }
-    }
-
-    Process {
         id: listing
         command: ["cliphist", "list"]
         stdout: StdioCollector {
@@ -92,9 +82,14 @@ Singleton {
                     return;
                 }
                 root.listed = text;
-                caching.found = text.split("\n").filter(line => line.includes("\t")).map(line => root.read(line));
-                caching.running = true;
+                root.cache(text.split("\n").filter(line => line.includes("\t")).map(line => root.read(line)));
             }
+        }
+        onExited: {
+            if (!root.listingStale)
+                return;
+            root.listingStale = false;
+            running = true;
         }
     }
 
@@ -121,6 +116,11 @@ Singleton {
         onExited: {
             root.entries = found;
             root.loaded = true;
+            if (root.uncachedEntries === null)
+                return;
+            const next = root.uncachedEntries;
+            root.uncachedEntries = null;
+            root.cache(next);
         }
     }
 }

@@ -5,7 +5,7 @@ import qs.services
 SearchOverlay {
     name: "clipboard"
     icon: "content_paste"
-    placeholder: "Search clipboard   ·   Enter pastes, Shift+Enter only copies, Shift+Delete removes"
+    placeholder: "Search clipboard   ·   Enter copies, Shift+Delete removes"
     emptyText: !ClipboardHistory.loaded ? "" : ClipboardHistory.entries.length > 0 ? "No match" : "Nothing copied yet"
     leadingWidth: 56
     allowRemoval: true
@@ -13,6 +13,6 @@ SearchOverlay {
     preview: ClipboardPreview {}
 
     Component.onCompleted: ClipboardHistory.refresh()
-    onSelected: (entry, alternate) => alternate ? ClipboardHistory.copy(entry) : ClipboardHistory.paste(entry)
+    onSelected: entry => ClipboardHistory.copy(entry)
     onRemoveRequested: entry => ClipboardHistory.remove(entry)
 }

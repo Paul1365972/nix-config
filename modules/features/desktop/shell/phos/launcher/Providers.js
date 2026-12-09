@@ -22,12 +22,12 @@ var list = [
     },
     {
         key: "clipboard", component: "ClipboardProvider", prefix: "#",
-        label: "Clipboard", icon: "content_paste", placeholder: "Search the clipboard   ·   Enter pastes, Shift+Enter only copies, Shift+Delete removes",
+        label: "Clipboard", icon: "content_paste", placeholder: "Search the clipboard   ·   Enter copies, Shift+Delete removes",
         removal: true, leadingWidth: 56
     },
     {
         key: "emoji", component: "EmojiProvider", prefix: ":",
-        label: "Emoji", icon: "mood", placeholder: "Search emoji   ·   Enter types it, Shift+Enter only copies", columns: 10
+        label: "Emoji", icon: "mood", placeholder: "Search emoji   ·   Enter copies", columns: 10
     }
 ];
 

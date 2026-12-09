@@ -11,7 +11,6 @@ Singleton {
     readonly property var references: ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&apos;": "'" })
     readonly property string firstFace: "😀"
     readonly property int recentLimit: 30
-    readonly property int typingDelay: 140
 
     property bool wanted: false
     property var base: []
@@ -81,12 +80,10 @@ Singleton {
             .map(candidate => candidate.entry);
     }
 
-    function use(glyph: string, typed: bool): void {
+    function use(glyph: string): void {
         recent = [glyph].concat(recent.filter(candidate => candidate !== glyph)).slice(0, recentLimit);
         file.setText(JSON.stringify(recent));
         Quickshell.execDetached(["wl-copy", "--", glyph]);
-        if (typed)
-            Quickshell.execDetached(["wtype", "-s", String(typingDelay), "--", glyph]);
     }
 
     FileView {
