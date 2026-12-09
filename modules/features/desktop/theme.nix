@@ -41,7 +41,6 @@ _: {
       {
         home.packages = with pkgs; [
           adw-gtk3
-          papirus-icon-theme
         ];
 
         home.pointerCursor = {
@@ -55,6 +54,10 @@ _: {
 
         gtk = {
           enable = true;
+          iconTheme = {
+            package = pkgs.papirus-icon-theme;
+            name = "Papirus-Dark";
+          };
           font = {
             name = "Inter";
             size = 11;

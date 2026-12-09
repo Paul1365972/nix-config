@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Services.Greetd
@@ -23,20 +25,36 @@ ShellRoot {
         }
 
         function onReadyToLaunch(): void {
-            Greetd.launch(["uwsm", "start", "hyprland-uwsm.desktop"]);
+            Greetd.launch(["systemd-cat", "--identifier=uwsm", "uwsm", "start", "hyprland-uwsm.desktop"]);
         }
     }
 
     FloatingWindow {
-        LockScreen {
-            anchors.fill: parent
-            password: root.password
-            busy: Greetd.state !== GreetdState.Inactive
-            failed: root.failed
-            onPasswordEdited: text => root.password = text
-            onSubmitted: {
-                root.failed = false;
-                Greetd.createSession(Quickshell.env("GREETER_USER"));
+        id: window
+
+        readonly property real nativeLeft: Math.min(...Quickshell.screens.map(screen => screen.x))
+        readonly property real nativeTop: Math.min(...Quickshell.screens.map(screen => screen.y))
+
+        color: "black"
+
+        Repeater {
+            model: Quickshell.screens
+
+            LockScreen {
+                required property ShellScreen modelData
+
+                x: (modelData.x - window.nativeLeft) / modelData.devicePixelRatio
+                y: (modelData.y - window.nativeTop) / modelData.devicePixelRatio
+                width: modelData.width
+                height: modelData.height
+                password: root.password
+                busy: Greetd.state !== GreetdState.Inactive
+                failed: root.failed
+                onPasswordEdited: text => root.password = text
+                onSubmitted: {
+                    root.failed = false;
+                    Greetd.createSession(Quickshell.env("GREETER_USER"));
+                }
             }
         }
     }

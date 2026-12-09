@@ -52,6 +52,20 @@ _: {
             ];
           };
 
+          # Clearing VT1 keeps boot messages from flashing between the greeter and the session.
+          systemd.services.greetd.serviceConfig = {
+            TTYPath = "/dev/tty1";
+            TTYVTDisallocate = true;
+          };
+
+          boot = {
+            consoleLogLevel = 3;
+            kernelParams = [
+              "quiet"
+              "udev.log_level=3"
+            ];
+          };
+
           systemd.tmpfiles.rules = [
             "d /var/lib/phos-greeter 0755 ${userName} users -"
           ];
