@@ -4,15 +4,16 @@ import QtQuick
 import qs.theme
 import qs.components
 import "../services/DisplayMath.js" as DisplayMath
+import "../services/DisplayLayouts.js" as DisplayLayouts
 
 Box {
     id: root
 
     required property var monitors
-    required property var specs
+    required property var outputs
     required property string selectedName
 
-    readonly property var placed: DisplayMath.placed(specs)
+    readonly property var placed: DisplayLayouts.canvases(outputs)
     readonly property var reach: DisplayMath.bounds(placed.map(DisplayMath.rect))
     readonly property real zoom: Math.min(width * 0.7 / reach.width, height * 0.56 / reach.height)
     readonly property real originX: (width - reach.width * zoom) / 2 - reach.x * zoom
@@ -45,6 +46,7 @@ Box {
             readonly property real freeX: modelData.x + shift.x / root.zoom
             readonly property real freeY: modelData.y + shift.y / root.zoom
             readonly property var others: root.placed.filter(spec => spec.name !== modelData.name).map(DisplayMath.rect)
+            readonly property var mirrors: root.outputs.filter(output => output.mirror === modelData.name).map(output => output.name)
             readonly property var landing: DisplayMath.settle({ x: freeX, y: freeY, width: size.width, height: size.height }, others, root.pull)
 
             property point shift: Qt.point(0, 0)
@@ -117,6 +119,16 @@ Box {
                         text: logicalSize.text
                         color: tile.current ? Qt.alpha(Theme.accentText, 0.75) : Theme.textMuted
                         font.pixelSize: Theme.fontSmall
+                    }
+
+                    Txt {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        visible: tile.mirrors.length > 0 && parent.parent.height > 80
+                        text: `Also on ${tile.mirrors.join(", ")}`
+                        color: tile.current ? Qt.alpha(Theme.accentText, 0.75) : Theme.textMuted
+                        font.pixelSize: Theme.fontSmall
+                        font.weight: Font.DemiBold
                     }
                 }
             }

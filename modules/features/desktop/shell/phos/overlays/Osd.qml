@@ -33,7 +33,7 @@ PanelWindow {
     }
 
     screen: Shell.focusedScreen
-    visible: hideTimer.running
+    visible: hideTimer.running && Shell.focusedScreen !== null
     anchors.bottom: true
     margins.bottom: 72
     implicitWidth: 300

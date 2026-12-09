@@ -6,6 +6,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../services/DisplayMath.js" as DisplayMath
+import "../services/DisplayLayouts.js" as DisplayLayouts
 
 Overlay {
     id: root
@@ -13,39 +14,46 @@ Overlay {
     property var edited: null
     property string chosenName: ""
 
-    readonly property var specs: edited ?? Displays.liveSpecs
-    readonly property bool dirty: edited !== null && !DisplayMath.sameSpecs(edited, Displays.liveSpecs)
-    readonly property var spec: specs.find(candidate => candidate.name === chosenName) ?? specs[0] ?? null
-    readonly property var monitor: Displays.monitors.find(candidate => candidate.name === spec?.name) ?? null
-    readonly property var size: spec ? DisplayMath.logicalSize(spec) : ({ width: 0, height: 0 })
-    readonly property int enabledCount: specs.filter(candidate => !candidate.disabled).length
-    readonly property var mirrorTargets: specs.filter(candidate => candidate.name !== spec?.name && !candidate.disabled && candidate.mirror === "")
+    readonly property var layout: edited ?? Displays.layout
+    readonly property var monitors: Displays.monitors
+    readonly property var outputs: layout ? DisplayLayouts.outputs(layout, monitors) : []
+    readonly property string mode: layout ? DisplayLayouts.modeOf(layout, monitors) : "extend"
+    readonly property bool dirty: edited !== null && !DisplayLayouts.sameOutputs(outputs, Displays.outputs)
+    readonly property var lit: outputs.filter(candidate => !candidate.disabled)
+    readonly property var output: lit.find(candidate => candidate.name === chosenName) ?? lit[0] ?? null
+    readonly property var monitor: monitors.find(candidate => candidate.name === output?.name) ?? null
+    readonly property var size: output ? DisplayMath.logicalSize(output) : ({ width: 0, height: 0 })
+    readonly property bool mirroring: output !== null && output.mirror !== ""
     readonly property string note: {
         if (Displays.failure !== "")
             return Displays.failure;
         if (dirty)
             return "Apply to try these settings. They revert unless you keep them.";
-        return Displays.hasSaved ? "Remembered for this set of displays." : "Using the configured defaults for this set of displays.";
+        return Displays.hasSaved ? "Remembered for this set of displays." : "Using the defaults for this set of displays.";
+    }
+
+    function nameOf(name: string): string {
+        const described = monitors.find(candidate => candidate.name === name);
+        return described ? DisplayLayouts.displayName(described) : name;
     }
 
     function change(patch: var): void {
-        const name = spec.name;
-        edited = DisplayMath.repack(specs.map(candidate => candidate.name === name ? Object.assign({}, candidate, patch) : candidate));
+        edited = DisplayLayouts.withSpec(layout, monitors, output.name, patch);
     }
 
     function setResolution(width: int, height: int): void {
         change({
             width: width,
             height: height,
-            refresh: DisplayMath.closestRate(monitor.modes, width, height, spec.refresh),
-            scale: DisplayMath.nearestScale(width, height, spec.scale)
+            refresh: DisplayMath.closestRate(monitor.modes, width, height, output.refresh),
+            scale: DisplayMath.nearestScale(width, height, output.scale)
         });
     }
 
     function apply(): void {
         if (!dirty)
             return;
-        Displays.apply(specs);
+        Displays.apply(layout);
         Shell.active = "";
     }
 
@@ -55,19 +63,19 @@ Overlay {
     Card {
         anchors.centerIn: parent
         width: 900
-        height: layout.implicitHeight + 44
+        height: content.implicitHeight + 44
         focus: true
         Keys.onReturnPressed: root.apply()
         Keys.onEnterPressed: root.apply()
         Keys.onTabPressed: {
-            const index = root.specs.indexOf(root.spec);
-            root.chosenName = root.specs[(index + 1) % root.specs.length]?.name ?? "";
+            const index = root.lit.indexOf(root.output);
+            root.chosenName = root.lit[(index + 1) % root.lit.length]?.name ?? "";
         }
 
         MouseArea { anchors.fill: parent }
 
         ColumnLayout {
-            id: layout
+            id: content
             anchors { fill: parent; margins: 22 }
             spacing: 14
 
@@ -89,20 +97,47 @@ Overlay {
                 }
             }
 
+            GridLayout {
+                visible: Displays.modes.length > 0
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: 16
+                rowSpacing: 10
+
+                Caption { text: "Mode" }
+                Choices {
+                    options: Displays.modes.map(candidate => ({ key: candidate.key, label: candidate.label }))
+                    current: root.mode
+                    onChosen: key => root.edited = DisplayLayouts.withMode(root.layout, key)
+                }
+
+                Caption {
+                    visible: root.mode === "mirror"
+                    text: "Sized for"
+                }
+                Choices {
+                    visible: root.mode === "mirror"
+                    options: root.monitors.map(candidate => ({ key: candidate.name, label: DisplayLayouts.displayName(candidate) }))
+                    current: root.layout ? DisplayLayouts.sourceOf(root.layout, root.monitors) : ""
+                    detail: "The others letterbox its picture"
+                    onChosen: key => root.edited = DisplayLayouts.withSource(root.layout, key)
+                }
+            }
+
             DisplaysStage {
                 id: stage
                 Layout.fillWidth: true
                 Layout.preferredHeight: 300
-                visible: root.spec !== null
-                monitors: Displays.monitors
-                specs: root.specs
-                selectedName: root.spec?.name ?? ""
+                visible: root.output !== null
+                monitors: root.monitors
+                outputs: root.outputs
+                selectedName: root.output?.name ?? ""
                 onSelected: name => root.chosenName = name
-                onDropped: (name, x, y) => root.edited = DisplayMath.arrange(root.specs, name, x, y, stage.pull)
+                onDropped: (name, x, y) => root.edited = DisplayLayouts.arranged(root.layout, root.monitors, name, x, y, stage.pull)
             }
 
             ColumnLayout {
-                visible: root.spec === null
+                visible: root.output === null
                 Layout.fillWidth: true
                 Layout.topMargin: 30
                 Layout.bottomMargin: 30
@@ -124,44 +159,38 @@ Overlay {
             }
 
             Flow {
-                visible: root.spec !== null
+                visible: root.output !== null
                 Layout.fillWidth: true
                 spacing: 8
 
                 Repeater {
-                    model: root.specs
+                    model: root.outputs
 
                     Chip {
                         required property var modelData
-                        readonly property var described: Displays.monitors.find(candidate => candidate.name === modelData.name)
+                        readonly property var described: root.monitors.find(candidate => candidate.name === modelData.name)
 
                         icon: modelData.disabled ? "desktop_access_disabled" : modelData.mirror !== "" ? "screen_share" : described?.builtIn ? "laptop_mac" : "desktop_windows"
                         label: `${modelData.name} · ${described?.title ?? ""}`
-                        highlighted: modelData.name === root.spec.name
+                        highlighted: modelData.name === root.output.name
+                        enabled: !modelData.disabled
                         onClicked: root.chosenName = modelData.name
                     }
                 }
             }
 
             GridLayout {
-                visible: root.spec !== null
+                visible: root.output !== null
                 Layout.fillWidth: true
                 columns: 2
                 columnSpacing: 16
                 rowSpacing: 10
 
-                Caption { text: "Display" }
-                Choices {
-                    options: [{ key: "on", label: "On" }, { key: "off", label: "Off" }]
-                    current: root.spec?.disabled ? "off" : "on"
-                    blocked: root.enabledCount === 1 && !root.spec?.disabled ? ["off"] : []
-                    onChosen: key => root.change({ disabled: key === "off", mirror: "" })
-                }
-
                 Caption { text: "Resolution" }
                 Choices {
                     options: DisplayMath.resolutions(root.monitor?.modes ?? [], 8)
-                    current: `${root.spec?.width}x${root.spec?.height}`
+                    current: `${root.output?.width}x${root.output?.height}`
+                    detail: root.mirroring ? `Shows the picture of the ${root.nameOf(root.output.mirror)}` : ""
                     onChosen: key => {
                         const picked = options.find(option => option.key === key);
                         root.setResolution(picked.width, picked.height);
@@ -170,15 +199,19 @@ Overlay {
 
                 Caption { text: "Refresh rate" }
                 Choices {
-                    options: DisplayMath.rates(root.monitor?.modes ?? [], root.spec?.width ?? 0, root.spec?.height ?? 0)
-                    current: (root.spec?.refresh ?? 0).toFixed(2)
+                    options: DisplayMath.rates(root.monitor?.modes ?? [], root.output?.width ?? 0, root.output?.height ?? 0)
+                    current: (root.output?.refresh ?? 0).toFixed(2)
                     onChosen: key => root.change({ refresh: Number(key) })
                 }
 
-                Caption { text: "Scale" }
+                Caption {
+                    visible: !root.mirroring
+                    text: "Scale"
+                }
                 Choices {
-                    options: DisplayMath.scales(root.spec?.width ?? 0, root.spec?.height ?? 0, root.spec?.scale ?? 1)
-                    current: DisplayMath.scaleKey(root.spec?.scale ?? 1)
+                    visible: !root.mirroring
+                    options: DisplayMath.scales(root.output?.width ?? 0, root.output?.height ?? 0, root.output?.scale ?? 1)
+                    current: DisplayMath.scaleKey(root.output?.scale ?? 1)
                     detail: `Looks like ${root.size.width} × ${root.size.height}`
                     onChosen: key => root.change({ scale: Number(key) })
                 }
@@ -186,16 +219,8 @@ Overlay {
                 Caption { text: "Rotation" }
                 Choices {
                     options: DisplayMath.rotations
-                    current: String(root.spec?.transform ?? 0)
+                    current: String(root.output?.transform ?? 0)
                     onChosen: key => root.change({ transform: Number(key) })
-                }
-
-                Caption { text: "Mirror" }
-                Choices {
-                    options: [{ key: "", label: "Off" }].concat(root.mirrorTargets.map(target => ({ key: target.name, label: target.name })))
-                    current: root.spec?.mirror ?? ""
-                    detail: root.mirrorTargets.length === 0 ? "Needs a second display" : ""
-                    onChosen: key => root.change({ mirror: key })
                 }
             }
 
@@ -254,7 +279,6 @@ Overlay {
 
         property var options: []
         property string current
-        property var blocked: []
         property string detail
 
         signal chosen(string key)
@@ -270,7 +294,6 @@ Overlay {
 
                 label: modelData.label
                 highlighted: modelData.key === choices.current
-                enabled: !choices.blocked.includes(modelData.key)
                 onClicked: choices.chosen(modelData.key)
             }
         }

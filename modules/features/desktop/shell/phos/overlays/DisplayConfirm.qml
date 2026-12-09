@@ -5,12 +5,18 @@ import Quickshell.Wayland
 import qs.theme
 import qs.services
 import qs.components
+import "../services/DisplayLayouts.js" as DisplayLayouts
 
 PanelWindow {
     id: root
 
-    screen: Shell.focusedScreen
-    visible: Displays.confirming
+    readonly property var canvasNames: DisplayLayouts.canvases(Displays.outputs).map(output => output.name)
+    readonly property ShellScreen stage: Quickshell.screens.find(candidate => candidate === Shell.focusedScreen && canvasNames.includes(candidate.name))
+        ?? Quickshell.screens.find(candidate => canvasNames.includes(candidate.name))
+        ?? null
+
+    screen: stage
+    visible: Displays.confirming && stage !== null
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: Theme.scrim

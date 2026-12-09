@@ -52,6 +52,7 @@ var surfaceLabels = {
     keybinds: "keybind editor",
     overview: "workspace overview",
     displays: "displays",
+    displayMode: "display mode",
     battery: "battery and laptop",
     privacy: "privacy",
     activity: "running activities",
@@ -106,6 +107,11 @@ var sources = [
     services => services.Health.services.filter(service => service.launchCommand).map(service => ({
         id: "launch-" + service.id, label: "Open " + service.label, icon: service.icon,
         keywords: "service health", run: "Health.launch", arguments: [service.id]
+    })),
+    services => services.Displays.modes.map(mode => ({
+        id: "display-mode-" + mode.key, label: mode.action, icon: mode.icon,
+        keywords: "display monitor screen projector beamer tv present presentation duplicate " + mode.label,
+        run: "Displays.choose", arguments: [mode.key]
     })),
     services => services.Equalizer.presets.map(preset => ({
         id: "equalizer-preset-" + preset.name, label: "Equalizer: " + preset.name, icon: "equalizer",

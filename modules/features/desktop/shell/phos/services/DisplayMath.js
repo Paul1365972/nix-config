@@ -2,6 +2,7 @@
 
 var niceScales = [1, 1.2, 1.25, 4 / 3, 1.5, 1.6, 5 / 3, 1.75, 1.875, 2, 2.25, 2.4, 2.5, 3];
 var comfortablePixelsPerDegree = 40.7;
+var compositorStandIn = "FALLBACK";
 var rotations = [
     { key: "0", label: "0°" },
     { key: "1", label: "90°" },
@@ -32,18 +33,29 @@ function parse(json) {
     if (!Array.isArray(raw))
         return [];
 
+    var displays = raw.filter(function (entry) { return entry.name !== compositorStandIn; });
     var nameById = {};
-    raw.forEach(function (entry) { nameById[String(entry.id)] = entry.name; });
+    displays.forEach(function (entry) { nameById[String(entry.id)] = entry.name; });
     var seen = {};
-    raw.forEach(function (entry) { seen[identity(entry)] = (seen[identity(entry)] || 0) + 1; });
+    displays.forEach(function (entry) { seen[identity(entry)] = (seen[identity(entry)] || 0) + 1; });
 
-    return raw.map(function (entry) {
+    return displays.map(function (entry) {
         var modes = (entry.availableModes || []).map(parseMode).filter(Boolean);
         var first = modes[0] || { width: 1920, height: 1080, refresh: 60 };
         var active = entry.width > 0 && entry.height > 0;
         var width = active ? entry.width : first.width;
         var height = active ? entry.height : first.height;
-        var refresh = closestRate(modes, width, height, active ? entry.refreshRate : first.refresh);
+        var spec = {
+            name: entry.name,
+            width: width,
+            height: height,
+            refresh: closestRate(modes, width, height, active ? entry.refreshRate : first.refresh),
+            x: entry.x || 0,
+            y: entry.y || 0,
+            scale: entry.scale > 0 ? entry.scale : 1,
+            transform: entry.transform || 0,
+            tenBit: /2101010/.test(entry.currentFormat || "")
+        };
         return {
             name: entry.name,
             identity: seen[identity(entry)] > 1 ? identity(entry) + "@" + entry.name : identity(entry),
@@ -52,19 +64,8 @@ function parse(json) {
             modes: modes,
             physicalWidth: entry.physicalWidth > 0 ? entry.physicalWidth : 0,
             physicalHeight: entry.physicalHeight > 0 ? entry.physicalHeight : 0,
-            spec: {
-                name: entry.name,
-                width: width,
-                height: height,
-                refresh: refresh,
-                x: entry.x || 0,
-                y: entry.y || 0,
-                scale: entry.scale > 0 ? entry.scale : 1,
-                transform: entry.transform || 0,
-                mirror: nameById[String(entry.mirrorOf)] || "",
-                disabled: Boolean(entry.disabled),
-                tenBit: /2101010/.test(entry.currentFormat || "")
-            }
+            spec: spec,
+            live: Object.assign({}, spec, { disabled: Boolean(entry.disabled), mirror: nameById[String(entry.mirrorOf)] || "" })
         };
     });
 }
@@ -146,7 +147,9 @@ function nearestScale(width, height, wanted) {
 }
 
 function viewingDistanceMillimetres(monitor) {
-    return monitor.builtIn ? 500 : 680;
+    if (monitor.builtIn)
+        return 500;
+    return Math.max(680, Math.hypot(monitor.physicalWidth, monitor.physicalHeight));
 }
 
 function comfortableScale(monitor) {
@@ -158,12 +161,6 @@ function comfortableScale(monitor) {
     return nearestScale(spec.width, spec.height, pixelsPerDegree / comfortablePixelsPerDegree);
 }
 
-function comfortableSpecs(monitors) {
-    return repack(monitors.map(function (monitor) {
-        return Object.assign({}, monitor.spec, { scale: comfortableScale(monitor) });
-    }));
-}
-
 function logicalSize(spec) {
     var width = Math.round(spec.width / spec.scale);
     var height = Math.round(spec.height / spec.scale);
@@ -173,10 +170,6 @@ function logicalSize(spec) {
 function rect(spec) {
     var size = logicalSize(spec);
     return { name: spec.name, x: spec.x, y: spec.y, width: size.width, height: size.height };
-}
-
-function placed(specs) {
-    return specs.filter(function (spec) { return !spec.disabled && spec.mirror === ""; });
 }
 
 function bounds(rects) {
@@ -191,6 +184,13 @@ function bounds(rects) {
 
 function overlaps(a, b) {
     return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+function touches(a, b) {
+    var sharesColumn = a.x < b.x + b.width && b.x < a.x + a.width;
+    var sharesRow = a.y < b.y + b.height && b.y < a.y + a.height;
+    return (sharesRow && (a.x + a.width === b.x || b.x + b.width === a.x))
+        || (sharesColumn && (a.y + a.height === b.y || b.y + b.height === a.y));
 }
 
 function alignments(moving, other, horizontal) {
@@ -243,29 +243,14 @@ function settle(moving, others, pull) {
     return best ? { x: best.x, y: best.y } : { x: moving.x, y: moving.y };
 }
 
-function arrange(specs, movedName, x, y, pull) {
-    var moved = specs.filter(function (spec) { return spec.name === movedName; })[0];
-    var others = placed(specs).filter(function (spec) { return spec.name !== movedName; }).map(rect);
-    var size = logicalSize(moved);
-    var target = settle({ x: x, y: y, width: size.width, height: size.height }, others, pull);
-    return normalize(specs.map(function (spec) {
-        return spec.name === movedName ? Object.assign({}, spec, target) : spec;
-    }));
+function normalize(specs) {
+    var box = bounds(specs.map(rect));
+    return specs.map(function (spec) { return Object.assign({}, spec, { x: spec.x - box.x, y: spec.y - box.y }); });
 }
 
-function withoutBrokenMirrors(specs) {
-    var hosts = {};
-    specs.forEach(function (spec) { hosts[spec.name] = !spec.disabled && spec.mirror === ""; });
-    return specs.map(function (spec) {
-        return spec.mirror === "" || (hosts[spec.mirror] && !spec.disabled) ? spec : Object.assign({}, spec, { mirror: "" });
-    });
-}
-
-function repack(given) {
-    var specs = withoutBrokenMirrors(given);
-    var result = specs.slice();
+function repack(specs) {
     var done = [];
-    placed(specs).forEach(function (spec) {
+    var result = specs.map(function (spec) {
         var current = rect(spec);
         var collides = done.some(function (other) { return overlaps(current, other); });
         var detached = done.length > 0 && !done.some(function (other) { return touches(current, other); });
@@ -273,79 +258,19 @@ function repack(given) {
             var target = settle(current, done, 0);
             current.x = target.x;
             current.y = target.y;
-            result = result.map(function (entry) {
-                return entry.name === spec.name ? Object.assign({}, entry, target) : entry;
-            });
         }
         done.push(current);
+        return Object.assign({}, spec, { x: current.x, y: current.y });
     });
     return normalize(result);
 }
 
-function touches(a, b) {
-    var sharesColumn = a.x < b.x + b.width && b.x < a.x + a.width;
-    var sharesRow = a.y < b.y + b.height && b.y < a.y + a.height;
-    return (sharesRow && (a.x + a.width === b.x || b.x + b.width === a.x))
-        || (sharesColumn && (a.y + a.height === b.y || b.y + b.height === a.y));
-}
-
-function normalize(specs) {
-    var box = bounds(placed(specs).map(rect));
-    return specs.map(function (spec) {
-        return spec.disabled || spec.mirror !== "" ? spec : Object.assign({}, spec, { x: spec.x - box.x, y: spec.y - box.y });
-    });
-}
-
-function luaString(text) {
-    return '"' + String(text).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, " ") + '"';
-}
-
-function luaRule(spec) {
-    var fields = [
-        "output = " + luaString(spec.name),
-        "disabled = " + (spec.disabled ? "true" : "false"),
-        "mode = " + luaString(modeText(spec.width, spec.height, spec.refresh)),
-        "position = " + luaString(Math.round(spec.x) + "x" + Math.round(spec.y)),
-        "scale = " + luaString(Number(spec.scale.toFixed(6))),
-        "transform = " + spec.transform
-    ];
-    if (spec.mirror !== "")
-        fields.push("mirror = " + luaString(spec.mirror));
-    if (spec.tenBit)
-        fields.push("bitdepth = 10");
-    return "hl.monitor({ " + fields.join(", ") + " })";
-}
-
-function lua(specs) {
-    var enabledFirst = specs.filter(function (spec) { return !spec.disabled; })
-        .concat(specs.filter(function (spec) { return spec.disabled; }));
-    return enabledFirst.map(luaRule).join("\n");
-}
-
-function sameSpecs(a, b) {
-    return lua(a) === lua(b);
-}
-
-function specsFor(monitors, saved) {
-    var byIdentity = {};
-    saved.forEach(function (entry) { byIdentity[entry.identity] = entry; });
-    var nameOf = {};
-    monitors.forEach(function (monitor) { nameOf[monitor.identity] = monitor.name; });
-    return monitors.map(function (monitor) {
-        var entry = byIdentity[monitor.identity];
-        if (!entry)
-            return monitor.spec;
-        return Object.assign({}, monitor.spec, entry.spec, {
-            name: monitor.name,
-            mirror: nameOf[entry.mirrorIdentity] || ""
-        });
-    });
-}
-
-function savedFrom(monitors, specs) {
-    var identityOf = {};
-    monitors.forEach(function (monitor) { identityOf[monitor.name] = monitor.identity; });
-    return specs.map(function (spec) {
-        return { identity: identityOf[spec.name], mirrorIdentity: identityOf[spec.mirror] || "", spec: spec };
-    });
+function arrange(specs, movedName, x, y, pull) {
+    var moved = specs.filter(function (spec) { return spec.name === movedName; })[0];
+    var others = specs.filter(function (spec) { return spec.name !== movedName; }).map(rect);
+    var size = logicalSize(moved);
+    var target = settle({ x: x, y: y, width: size.width, height: size.height }, others, pull);
+    return normalize(specs.map(function (spec) {
+        return spec.name === movedName ? Object.assign({}, spec, target) : spec;
+    }));
 }

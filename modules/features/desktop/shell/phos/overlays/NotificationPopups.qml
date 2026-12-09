@@ -14,14 +14,15 @@ PanelWindow {
     readonly property int cardWidth: 390
     readonly property bool covered: ["launcher", "bento", "clipboard", "session", "shortcuts"].includes(Shell.active)
     property ShellScreen pinned: Shell.focusedScreen
+    readonly property ShellScreen stage: Quickshell.screens.includes(pinned) ? pinned : Shell.focusedScreen
     property int cards: 0
 
-    screen: pinned
-    visible: (Notifications.popups.length > 0 || cards > 0) && !covered
+    screen: stage
+    visible: stage !== null && (Notifications.popups.length > 0 || cards > 0) && !covered
     anchors { top: true; right: true }
     margins { top: 8; right: 10 }
     implicitWidth: cardWidth + Theme.hardShadow + 4
-    implicitHeight: (pinned?.height ?? 1000) - Theme.barExclusiveZone - 24
+    implicitHeight: (stage?.height ?? 1000) - Theme.barExclusiveZone - 24
     color: "transparent"
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
