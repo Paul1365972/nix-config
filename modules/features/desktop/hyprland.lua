@@ -22,7 +22,7 @@ hl.config({
     },
   },
   input = {
-    kb_options = "compose:ralt",
+    kb_options = "compose:ralt,fkeys:basic_13-24",
     numlock_by_default = true,
     repeat_rate = 35,
     repeat_delay = 250,
@@ -249,3 +249,5 @@ keybinds.bind("XF86AudioPlay", media("toggle"), { desc = "Media: Play or pause",
 keybinds.bind("XF86AudioPause", media("toggle"), { desc = "Media: Play or pause", locked = true })
 keybinds.bind("XF86AudioPrev", media("previous"), { desc = "Media: Previous or next track", locked = true })
 keybinds.bind("XF86AudioNext", media("next"), { desc = "Media: Previous or next track", locked = true })
+
+keybinds.bind("F13", run("qs -c phos ipc call voice mute"), { desc = "Voice: Mute or unmute Discord", locked = true })

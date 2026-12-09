@@ -59,19 +59,32 @@ Singleton {
         snapshot = null;
     }
 
-    function send(command: var): void {
-        if (peer === null)
+    function runShortcut(action: string): void {
+        if (!inCall)
             return;
-        peer.write(`${JSON.stringify(Object.assign({ type: "command" }, command))}\n`);
-        peer.flush();
+        vesktop.write(`run-shortcut ${action}\n`);
+        vesktop.flush();
     }
 
     function toggleMute(): void {
-        send({ mute: !muted });
+        runShortcut("toggleMute");
     }
 
     function toggleDeafen(): void {
-        send({ deaf: !deafened });
+        runShortcut("toggleDeafen");
+    }
+
+    Socket {
+        id: vesktop
+
+        path: `${root.runtimeDirectory}/vesktop.sock`
+        connected: root.peer !== null
+        parser: SplitParser {
+            onRead: reply => {
+                if (reply !== "ok")
+                    console.warn(`Vesktop refused a shortcut: ${reply}`);
+            }
+        }
     }
 
     Socket {

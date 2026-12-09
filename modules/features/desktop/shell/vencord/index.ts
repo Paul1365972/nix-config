@@ -2,10 +2,8 @@
 
 import { Logger } from "@utils/Logger";
 import definePlugin, { PluginNative } from "@utils/types";
-import { findByProps, findStore } from "@webpack";
+import { findStore } from "@webpack";
 import { ChannelStore, GuildMemberStore, GuildStore, SelectedChannelStore, UserStore } from "@webpack/common";
-
-import type { VoiceCommand } from "./native";
 
 interface VoiceState {
     userId: string;
@@ -18,7 +16,6 @@ interface VoiceState {
 interface DiscordVoice {
     voiceStates: { getVoiceStatesForChannel(channelId: string): Record<string, VoiceState>; };
     mediaEngine: { isSelfMute(): boolean; isSelfDeaf(): boolean; };
-    voiceActions: { toggleSelfMute(): void; toggleSelfDeaf(): void; };
 }
 
 const Native = VencordNative.pluginHelpers.phosVoice as PluginNative<typeof import("./native")>;
@@ -36,11 +33,9 @@ function resolveDiscord(): DiscordVoice | null {
     try {
         const voiceStates = findStore("VoiceStateStore");
         const mediaEngine = findStore("MediaEngineStore");
-        const voiceActions = findByProps("toggleSelfMute", "toggleSelfDeaf");
         const complete = hasMethods(voiceStates, ["getVoiceStatesForChannel"])
-            && hasMethods(mediaEngine, ["isSelfMute", "isSelfDeaf"])
-            && hasMethods(voiceActions, ["toggleSelfMute", "toggleSelfDeaf"]);
-        return complete ? { voiceStates, mediaEngine, voiceActions } : null;
+            && hasMethods(mediaEngine, ["isSelfMute", "isSelfDeaf"]);
+        return complete ? { voiceStates, mediaEngine } : null;
     } catch (error) {
         logger.error("Discord voice modules could not be resolved", error);
         return null;
@@ -100,27 +95,9 @@ function schedulePublish(): void {
     queueMicrotask(publishNow);
 }
 
-function applyCommand(command: VoiceCommand): void {
-    if (!discord) return;
-    if (typeof command.mute === "boolean" && command.mute !== discord.mediaEngine.isSelfMute())
-        discord.voiceActions.toggleSelfMute();
-    if (typeof command.deaf === "boolean" && command.deaf !== discord.mediaEngine.isSelfDeaf())
-        discord.voiceActions.toggleSelfDeaf();
-}
-
-async function relayCommands(): Promise<void> {
-    for (let command = await Native.nextCommand(); command; command = await Native.nextCommand()) {
-        try {
-            applyCommand(command);
-        } catch (error) {
-            logger.error("Voice command failed", error);
-        }
-    }
-}
-
 export default definePlugin({
     name: "phosVoice",
-    description: "Shares the current voice call with the phos desktop shell and takes mute and deafen commands from it.",
+    description: "Shares the current voice call with the phos desktop shell.",
     authors: [{ name: "phos", id: 0n }],
 
     flux: {
@@ -147,7 +124,6 @@ export default definePlugin({
         }
         Native.connect();
         schedulePublish();
-        void relayCommands();
     },
 
     stop() {

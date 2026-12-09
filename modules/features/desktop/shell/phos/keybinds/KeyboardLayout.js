@@ -110,7 +110,7 @@ function cap(name) {
     const drawn = coded ? keyAt(Number(coded[1])) : keys.find(candidate => candidate.name === lowered);
     if (drawn)
         return { label: drawn.label, icons: drawn.icon ? [drawn.icon] : [] };
-    return { label: name.length === 1 ? name.toUpperCase() : name, icons: [] };
+    return { label: /^(.|f\d+)$/.test(lowered) ? lowered.toUpperCase() : name, icons: [] };
 }
 
 function held(mask) {
