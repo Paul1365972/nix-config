@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
-import Quickshell.Widgets
 import qs.theme
 import qs.services
 import qs.components
@@ -20,7 +19,9 @@ BarModule {
     readonly property int shownCount: expanded ? total : Math.min(total, options.limit)
     readonly property bool hasOverflow: total > options.limit
 
-    shown: total > 0
+    idle: total === 0
+    idleReason: "Appears when an app adds a tray icon"
+    hidesWhenIdle: true
     clickable: false
     implicitWidth: row.implicitWidth + paddingTight * 2
 
@@ -54,11 +55,11 @@ BarModule {
                 }
                 onWheel: wheel => trayItem?.scroll(wheel.angleDelta.y, false)
 
-                IconImage {
+                AppIcon {
                     anchors.centerIn: parent
-                    implicitSize: 16
-                    source: entry.trayItem?.icon ?? ""
-                    asynchronous: true
+                    size: 16
+                    icon: entry.trayItem?.icon ?? ""
+                    fallbackColor: Theme.barMuted
                 }
             }
         }

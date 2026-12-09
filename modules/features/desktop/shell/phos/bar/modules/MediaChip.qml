@@ -8,8 +8,9 @@ import ".."
 BarModule {
     id: root
 
-    shown: Media.active
-    opacity: slot.elasticWidth < 48 ? 0 : 1
+    idle: !Media.active
+    idleReason: "Appears while media plays or is paused"
+    opacity: !idle && slot.elasticWidth < 48 ? 0 : 1
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
 
     readonly property string trackLabel: [Media.player?.trackTitle, Media.player?.trackArtist].filter(Boolean).join(" · ")

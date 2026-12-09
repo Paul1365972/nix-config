@@ -33,6 +33,8 @@ SearchOverlay {
     icon: chosen?.icon ?? "search"
     placeholder: chosen?.placeholder ?? "Search apps, windows and actions   ·   25m starts a timer"
     columns: chosen?.columns ?? 1
+    leadingWidth: chosen?.leadingWidth ?? 34
+    preview: chosen ? (slotOf(chosen)?.item?.preview ?? null) : null
     allowRemoval: chosen?.removal ?? false
     legend: Providers.prefixed
     legendKey: chosen?.key ?? ""

@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Bluetooth
-import Quickshell.Services.UPower
 import qs.theme
 import qs.services
 import qs.components
@@ -13,244 +12,271 @@ Popout {
     id: root
 
     property string page: "main"
+    property int travel: 1
+
+    readonly property var pages: ({
+        wifi: { title: "Wi-Fi", parent: "main", body: wifiPage },
+        bluetooth: { title: "Bluetooth", parent: "main", body: bluetoothPage },
+        sound: { title: "Sound", parent: "main", body: soundPage },
+        battery: { title: "Battery", parent: "main", body: batteryPage },
+        equalizer: { title: "Equalizer", detail: Equalizer.outputLabel || "No output", parent: "sound", body: equalizerPage }
+    })
+    readonly property var current: pages[page] ?? null
+    readonly property var connectedBluetooth: Bluetooth.devices.values.filter(device => device.connected)
+
+    function open(next: string): void {
+        travel = 1;
+        page = next;
+    }
+
+    function back(): void {
+        travel = -1;
+        page = current?.parent ?? "main";
+    }
 
     name: "settings"
     cardWidth: 400
 
-    readonly property UPowerDevice battery: UPower.displayDevice
-    readonly property var profiles: [
-        { profile: PowerProfile.PowerSaver, label: "Saver", icon: "eco" },
-        { profile: PowerProfile.Balanced, label: "Balanced", icon: "balance" },
-        { profile: PowerProfile.Performance, label: "Performance", icon: "bolt" }
-    ]
-    readonly property var currentProfile: profiles.find(entry => entry.profile === PowerProfiles.profile) ?? profiles[1]
-    readonly property var connectedBluetooth: Bluetooth.devices.values.filter(device => device.connected)
-
-    function remaining(): string {
-        if (!battery?.isLaptopBattery)
-            return "";
-        const seconds = battery.state === UPowerDeviceState.Charging ? battery.timeToFull : battery.timeToEmpty;
-        if (seconds <= 0)
-            return battery.state === UPowerDeviceState.FullyCharged ? "Full" : "";
-        const hours = Math.floor(seconds / 3600);
-        const minutes = Math.round((seconds % 3600) / 60);
-        const span = hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
-        return battery.state === UPowerDeviceState.Charging ? `${span} until full` : `${span} left`;
+    onPageChanged: entrance.restart()
+    Component.onCompleted: {
+        Hardware.watchers++;
+        Firmware.watchers++;
+    }
+    Component.onDestruction: {
+        Hardware.watchers--;
+        Firmware.watchers--;
     }
 
-    RowLayout {
+    ColumnLayout {
+        id: stage
+
         width: parent.width
-        visible: root.page === "main"
+        transform: Translate { id: slide }
+
+        ParallelAnimation {
+            id: entrance
+
+            NumberAnimation { target: slide; property: "x"; from: root.travel * 16; to: 0; duration: Theme.duration; easing.type: Easing.OutCubic }
+            NumberAnimation { target: stage; property: "opacity"; from: 0; to: 1; duration: Theme.duration; easing.type: Easing.OutCubic }
+        }
 
         ColumnLayout {
+            visible: root.page === "main"
             Layout.fillWidth: true
-            spacing: 0
+            spacing: Theme.spacing + 4
 
-            Txt {
+            RowLayout {
                 Layout.fillWidth: true
-                text: root.battery?.isLaptopBattery ? `${Math.round(root.battery.percentage * 100)}%` : "Plugged in"
-                font.pixelSize: Theme.fontHeadline
-                font.weight: Font.DemiBold
-            }
 
-            Txt {
-                Layout.fillWidth: true
-                visible: root.battery?.isLaptopBattery ?? false
-                text: root.remaining()
-                color: Theme.textMuted
-                font.pixelSize: Theme.fontSmall + 1
-            }
-        }
+                Clickable {
+                    id: batteryLink
 
-        IconButton { icon: "palette"; onClicked: Shell.openEdit(root.screen, "style") }
-        IconButton {
-            icon: "lock"
-            onClicked: {
-                Shell.active = "";
-                Quickshell.execDetached(["loginctl", "lock-session"]);
-            }
-        }
-        IconButton { icon: "power_settings_new"; onClicked: Shell.toggle("session", root.screen) }
-    }
-
-    GridLayout {
-        width: parent.width
-        visible: root.page === "main"
-        columns: 2
-        columnSpacing: 6
-        rowSpacing: 8
-
-        LevelSlider {
-            Layout.fillWidth: true
-            icon: Audio.icon
-            value: Audio.volume
-            muted: Audio.muted
-            onMoved: value => Audio.setVolume(value)
-            onIconClicked: Audio.toggleMute()
-        }
-
-        IconButton { icon: "tune"; onClicked: root.page = "audio" }
-
-        LevelSlider {
-            Layout.fillWidth: true
-            visible: Brightness.available
-            icon: "brightness_6"
-            value: Brightness.value
-            onMoved: value => Brightness.set(value)
-        }
-    }
-
-    GridLayout {
-        width: parent.width
-        visible: root.page === "main"
-        columns: 2
-        columnSpacing: 8
-        rowSpacing: 8
-
-        Tile {
-            Layout.fillWidth: true
-            icon: Connectivity.icon
-            label: Connectivity.wired ? "Ethernet" : "Wi-Fi"
-            detail: Connectivity.wired ? "Connected" : Connectivity.label
-            active: Connectivity.enabled
-            expandable: true
-            onClicked: Connectivity.toggle()
-            onExpand: root.page = "wifi"
-        }
-
-        Tile {
-            Layout.fillWidth: true
-            icon: root.connectedBluetooth.length > 0 ? "bluetooth_connected" : "bluetooth"
-            label: "Bluetooth"
-            detail: !(Bluetooth.defaultAdapter?.enabled ?? false) ? "Off"
-                : root.connectedBluetooth.length === 1 ? root.connectedBluetooth[0].name
-                : root.connectedBluetooth.length > 1 ? `${root.connectedBluetooth.length} devices`
-                : "On"
-            active: Bluetooth.defaultAdapter?.enabled ?? false
-            expandable: true
-            onClicked: { if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; }
-            onExpand: root.page = "bluetooth"
-        }
-
-        Tile {
-            Layout.fillWidth: true
-            icon: root.currentProfile.icon
-            label: "Power mode"
-            detail: root.currentProfile.label
-            active: PowerProfiles.profile !== PowerProfile.Balanced
-            onClicked: {
-                const index = root.profiles.indexOf(root.currentProfile);
-                let next = root.profiles[(index + 1) % root.profiles.length];
-                if (next.profile === PowerProfile.Performance && !PowerProfiles.hasPerformanceProfile)
-                    next = root.profiles[0];
-                PowerProfiles.profile = next.profile;
-            }
-        }
-
-        Tile {
-            Layout.fillWidth: true
-            icon: "nightlight"
-            label: "Night light"
-            detail: Shell.nightLightLabel
-            active: Shell.nightLight
-            onClicked: Shell.cycleNightLight()
-        }
-
-        Tile {
-            Layout.fillWidth: true
-            icon: Settings.doNotDisturb ? "notifications_off" : "notifications"
-            label: "Do not disturb"
-            detail: Settings.doNotDisturb ? "On" : "Off"
-            active: Settings.doNotDisturb
-            onClicked: Settings.doNotDisturb = !Settings.doNotDisturb
-        }
-
-        Tile {
-            Layout.fillWidth: true
-            icon: "coffee"
-            label: "Keep awake"
-            detail: Shell.keepAwake ? "On" : "Off"
-            active: Shell.keepAwake
-            onClicked: Shell.keepAwake = !Shell.keepAwake
-        }
-    }
-
-    RowLayout {
-        width: parent.width
-        visible: root.page !== "main"
-
-        IconButton { icon: "arrow_back"; onClicked: root.page = "main" }
-
-        Txt {
-            Layout.fillWidth: true
-            text: root.page === "wifi" ? "Wi-Fi" : root.page === "bluetooth" ? "Bluetooth" : "Sound"
-            font.pixelSize: Theme.fontTitle
-            font.weight: Font.DemiBold
-        }
-    }
-
-    Loader {
-        width: parent.width
-        visible: source !== ""
-        source: ({ wifi: "WifiList.qml", bluetooth: "BluetoothList.qml", audio: "AudioMixer.qml" })[root.page] ?? ""
-    }
-
-    component Tile: Clickable {
-        id: tile
-
-        property string icon
-        property string label
-        property string detail
-        property bool active: false
-        property bool expandable: false
-
-        signal expand
-
-        radius: Theme.radius
-        pill: Theme.morphPill && active
-        highlighted: active
-        restColor: Theme.surfaceHigh
-        tactileShadow: Theme.hardShadow > 0
-        showBorder: Theme.borderWidth > 1
-        implicitHeight: 60
-
-        RowLayout {
-            anchors { fill: parent; leftMargin: 14; rightMargin: tile.expandable ? 4 : 14 }
-            spacing: 12
-
-            Icon {
-                name: tile.icon
-                filled: tile.active
-                size: 22
-                color: tile.active ? Theme.accentText : Theme.text
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-
-                Txt {
                     Layout.fillWidth: true
-                    text: tile.label
-                    font.weight: Font.Medium
-                    color: tile.active ? Theme.accentText : Theme.text
+                    Layout.maximumWidth: implicitWidth
+                    Layout.leftMargin: -8
+                    Layout.topMargin: -3
+                    Layout.bottomMargin: -3
+                    implicitWidth: headline.implicitWidth + 16
+                    implicitHeight: headline.implicitHeight + 6
+                    radius: Theme.radiusSmall
+                    onClicked: root.open("battery")
+
+                    ColumnLayout {
+                        id: headline
+
+                        anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                        spacing: 0
+
+                        RowLayout {
+                            spacing: 2
+
+                            Txt {
+                                text: Power.hasBattery ? `${Power.percent}%` : "Plugged in"
+                                font.pixelSize: Theme.fontHeadline
+                                font.weight: Font.DemiBold
+                            }
+
+                            Icon {
+                                Layout.topMargin: 2
+                                name: "chevron_right"
+                                size: 22
+                                color: batteryLink.containsMouse ? Theme.text : Theme.textFaint
+                            }
+                        }
+
+                        Txt {
+                            Layout.fillWidth: true
+                            text: Power.hasBattery ? Power.statusText : "No battery"
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.fontSmall + 1
+                        }
+                    }
                 }
 
-                Txt {
+                Item { Layout.fillWidth: true }
+
+                IconButton { icon: "palette"; onClicked: Shell.openEdit(root.screen, "style") }
+                IconButton {
+                    icon: "lock"
+                    onClicked: {
+                        Shell.active = "";
+                        Quickshell.execDetached(["loginctl", "lock-session"]);
+                    }
+                }
+                IconButton { icon: "power_settings_new"; onClicked: Shell.toggle("session", root.screen) }
+            }
+
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: 6
+                rowSpacing: 8
+
+                LevelSlider {
                     Layout.fillWidth: true
-                    visible: text !== ""
-                    text: tile.detail
-                    font.pixelSize: Theme.fontSmall
-                    color: tile.active ? Qt.alpha(Theme.accentText, 0.78) : Theme.textMuted
+                    icon: Audio.icon
+                    value: Audio.volume
+                    muted: Audio.muted
+                    onMoved: value => Audio.setVolume(value)
+                    onIconClicked: Audio.toggleMute()
+                }
+
+                IconButton { icon: "tune"; onClicked: root.open("sound") }
+
+                LevelSlider {
+                    Layout.fillWidth: true
+                    visible: Brightness.available
+                    icon: "brightness_6"
+                    value: Brightness.value
+                    onMoved: value => Brightness.set(value)
                 }
             }
 
-            IconButton {
-                visible: tile.expandable
-                icon: "chevron_right"
-                iconColor: tile.active ? Theme.accentText : Theme.textMuted
-                onClicked: tile.expand()
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: 8
+                rowSpacing: 8
+
+                ToggleTile {
+                    icon: Connectivity.icon
+                    label: Connectivity.wired ? "Ethernet" : "Wi-Fi"
+                    detail: Connectivity.wired ? "Connected" : Connectivity.label
+                    active: Connectivity.enabled
+                    expandable: true
+                    onClicked: Connectivity.toggle()
+                    onExpand: root.open("wifi")
+                }
+
+                ToggleTile {
+                    icon: root.connectedBluetooth.length > 0 ? "bluetooth_connected" : "bluetooth"
+                    label: "Bluetooth"
+                    detail: !(Bluetooth.defaultAdapter?.enabled ?? false) ? "Off"
+                        : root.connectedBluetooth.length === 1 ? root.connectedBluetooth[0].name
+                        : root.connectedBluetooth.length > 1 ? `${root.connectedBluetooth.length} devices`
+                        : "On"
+                    active: Bluetooth.defaultAdapter?.enabled ?? false
+                    expandable: true
+                    onClicked: { if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; }
+                    onExpand: root.open("bluetooth")
+                }
+
+                ToggleTile {
+                    icon: Power.currentMode.icon
+                    label: "Power mode"
+                    detail: Power.currentMode.label
+                    active: Power.powerMode !== "balanced"
+                    onClicked: Power.cyclePowerMode()
+                }
+
+                ToggleTile {
+                    icon: "nightlight"
+                    label: "Night light"
+                    detail: Shell.nightLightLabel
+                    active: Shell.nightLight
+                    onClicked: Shell.cycleNightLight()
+                }
+
+                ToggleTile {
+                    icon: Settings.doNotDisturb ? "notifications_off" : "notifications"
+                    label: "Do not disturb"
+                    detail: Settings.doNotDisturb ? "On" : "Off"
+                    active: Settings.doNotDisturb
+                    onClicked: Settings.doNotDisturb = !Settings.doNotDisturb
+                }
+
+                ToggleTile {
+                    icon: "coffee"
+                    label: "Keep awake"
+                    detail: Shell.keepAwake ? "On" : "Off"
+                    active: Shell.keepAwake
+                    onClicked: Shell.keepAwake = !Shell.keepAwake
+                }
             }
         }
+
+        ColumnLayout {
+            visible: root.page !== "main"
+            Layout.fillWidth: true
+            spacing: Theme.spacing + 4
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                IconButton { icon: "arrow_back"; onClicked: root.back() }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: -1
+
+                    Txt {
+                        Layout.fillWidth: true
+                        text: root.current?.title ?? ""
+                        font.pixelSize: Theme.fontTitle
+                        font.weight: Font.DemiBold
+                    }
+
+                    Txt {
+                        Layout.fillWidth: true
+                        visible: text !== ""
+                        text: root.current?.detail ?? ""
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.fontSmall
+                    }
+                }
+
+                EqualizerSwitch { visible: root.page === "equalizer" }
+            }
+
+            Loader {
+                Layout.fillWidth: true
+                sourceComponent: root.current?.body ?? null
+            }
+        }
+    }
+
+    Component {
+        id: wifiPage
+        WifiList {}
+    }
+
+    Component {
+        id: bluetoothPage
+        BluetoothList {}
+    }
+
+    Component {
+        id: soundPage
+        AudioMixer { onEqualizerRequested: root.open("equalizer") }
+    }
+
+    Component {
+        id: batteryPage
+        BatteryOverview { titled: false }
+    }
+
+    Component {
+        id: equalizerPage
+        EqualizerControls {}
     }
 }

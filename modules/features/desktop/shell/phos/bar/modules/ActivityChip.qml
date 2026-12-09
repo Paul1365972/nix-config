@@ -10,15 +10,15 @@ BarModule {
     id: root
 
     readonly property string listName: "activity"
-    readonly property var sample: ({ id: "sample", icon: "timer", label: "Timer", remaining: 754, duration: 1500 })
-    readonly property var activity: Activity.top ?? (interactive ? null : sample)
+    readonly property var activity: Activity.top
     readonly property int others: Math.max(0, Activity.count - 1)
     readonly property string figures: Activity.readout(activity)
     readonly property string caption: figures === "" || options.label ? (activity?.label ?? "") : ""
     readonly property color ink: highlighted ? Theme.accentText : Theme.barText
     readonly property color tint: highlighted ? Theme.accentText : Activity.tint(activity, Theme.barText)
 
-    shown: activity !== null
+    idle: activity === null
+    idleReason: "Appears while a timer or task runs"
     highlighted: Shell.isOpen(listName, screen)
     chipBorder: Theme.look.comicChips
     implicitWidth: row.implicitWidth + padding * 2
@@ -26,7 +26,7 @@ BarModule {
 
     onClicked: mouse => {
         const action = mouse.button === Qt.RightButton ? "secondary" : "primary";
-        if (mouse.button === Qt.MiddleButton || !Activity.run(activity.id, action))
+        if (mouse.button === Qt.MiddleButton || idle || !Activity.run(activity.id, action))
             Shell.toggle(listName, screen);
     }
 

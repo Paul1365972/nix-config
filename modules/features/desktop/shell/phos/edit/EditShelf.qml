@@ -11,6 +11,7 @@ Card {
 
     required property real sceneWidth
     required property real sceneHeight
+    required property var barAbsences
 
     property bool resetArmed: false
 
@@ -132,7 +133,9 @@ Card {
 
     Component {
         id: barTab
-        EditBarTab {}
+        EditBarTab {
+            absences: root.barAbsences
+        }
     }
 
     Component {

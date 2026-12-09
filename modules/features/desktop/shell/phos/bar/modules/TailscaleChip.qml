@@ -4,7 +4,8 @@ import qs.services
 import ".."
 
 ReadoutChip {
-    shown: Tailscale.available
+    available: Tailscale.available
+    unavailableReason: "Tailscale does not answer"
     icon: Tailscale.exitNode ? "vpn_key" : "hub"
     text: Tailscale.connected ? `${Tailscale.onlineCount}/${Tailscale.totalCount}` : "off"
     template: "00/00"

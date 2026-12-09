@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Widgets
 import qs.theme
 import qs.components
 import ".."
@@ -17,7 +16,9 @@ BarModule {
     readonly property string appId: activeToplevel?.wayland?.appId ?? ""
     readonly property DesktopEntry entry: appId ? DesktopEntries.heuristicLookup(appId) : null
 
-    shown: activeToplevel !== null
+    idle: activeToplevel === null
+    idleReason: "Appears when a window has focus"
+    hidesWhenIdle: true
     clickable: false
     opacity: slot.elasticWidth < 40 ? 0 : 1
     implicitWidth: Math.min(row.implicitWidth + padding * 2, slot.elasticWidth)
@@ -28,12 +29,14 @@ BarModule {
         spacing: 6
         clip: true
 
-        IconImage {
-            visible: root.options.icon
+        AppIcon {
+            visible: root.options.icon && root.activeToplevel !== null
             Layout.preferredWidth: 16
             Layout.preferredHeight: 16
-            source: root.activeToplevel ? Quickshell.iconPath(root.entry?.icon || root.appId, "application-x-executable") : ""
-            asynchronous: true
+            size: 16
+            icon: root.entry?.icon ?? ""
+            application: root.appId ?? ""
+            fallbackColor: Theme.barMuted
         }
 
         Txt {

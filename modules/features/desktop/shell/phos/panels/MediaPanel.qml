@@ -14,6 +14,7 @@ Popout {
     id: root
 
     readonly property MprisPlayer player: Media.player
+    readonly property bool hasPlayer: player !== null
     readonly property bool isVinyl: Theme.look.key === "studio"
     readonly property bool playing: player?.isPlaying ?? false
 
@@ -28,6 +29,7 @@ Popout {
     }
 
     ClippingRectangle {
+        visible: root.hasPlayer
         width: parent.width
         height: 204
         radius: Theme.radius
@@ -96,6 +98,7 @@ Popout {
     }
 
     ColumnLayout {
+        visible: root.hasPlayer
         width: parent.width
         spacing: 2
 
@@ -156,6 +159,7 @@ Popout {
     }
 
     RowLayout {
+        visible: root.hasPlayer
         width: parent.width
 
         IconButton {
@@ -208,10 +212,18 @@ Popout {
     }
 
     Txt {
+        visible: root.hasPlayer
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
         text: root.player?.identity ?? ""
         color: Theme.textFaint
         font.pixelSize: Theme.fontSmall
+    }
+
+    EmptyState {
+        visible: !root.hasPlayer
+        width: parent.width
+        icon: "music_off"
+        title: "Nothing playing"
     }
 }

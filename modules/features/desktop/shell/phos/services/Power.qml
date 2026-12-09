@@ -50,6 +50,12 @@ Singleton {
     readonly property string powerMode: PowerProfiles.profile === PowerProfile.PowerSaver ? "saver"
         : PowerProfiles.profile === PowerProfile.Performance ? "boost" : "balanced"
     readonly property bool hasBoost: PowerProfiles.hasPerformanceProfile
+    readonly property var modes: [
+        { key: "saver", label: "Saver", icon: "energy_savings_leaf" },
+        { key: "balanced", label: "Balanced", icon: "balance" },
+        { key: "boost", label: "Boost", icon: "bolt" }
+    ].filter(mode => mode.key !== "boost" || hasBoost)
+    readonly property var currentMode: modes.find(mode => mode.key === powerMode) ?? modes[1]
 
     function tierFor(pct: int, isPlugged: bool): int {
         if (pct >= 100 && isPlugged)
@@ -86,5 +92,9 @@ Singleton {
         if (profiles[mode] === undefined || (mode === "boost" && !hasBoost))
             return;
         PowerProfiles.profile = profiles[mode];
+    }
+
+    function cyclePowerMode(): void {
+        setPowerMode(modes[(modes.indexOf(currentMode) + 1) % modes.length].key);
     }
 }

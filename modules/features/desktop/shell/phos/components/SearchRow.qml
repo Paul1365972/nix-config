@@ -10,6 +10,11 @@ MouseArea {
     required property var modelData
     required property int index
     property bool current: false
+    property int leadingWidth: 34
+
+    readonly property real pixelRatio: QsWindow.window?.devicePixelRatio ?? 1
+    readonly property bool pictured: modelData.picture !== undefined
+    readonly property bool drawn: picture.status === Image.Ready || themed.status === Image.Ready
 
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
@@ -21,22 +26,43 @@ MouseArea {
         spacing: 14
 
         Item {
-            Layout.preferredWidth: 34
-            Layout.preferredHeight: 34
+            Layout.preferredWidth: root.leadingWidth
+            Layout.preferredHeight: root.pictured ? Math.round(root.leadingWidth * 2 / 3) : 34
+
+            ClippingRectangle {
+                anchors.fill: parent
+                visible: root.pictured
+                radius: Theme.radiusSmall
+                color: Theme.surfaceHigh
+                border.width: Theme.borderWidth > 1 ? Theme.borderWidth : 1
+                border.color: Theme.borderWidth > 1 ? Theme.frame : Theme.outline
+
+                Image {
+                    id: picture
+                    anchors.fill: parent
+                    source: root.modelData.picture ?? ""
+                    sourceSize: Qt.size(Math.round(width * root.pixelRatio), Math.round(height * root.pixelRatio))
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+            }
 
             IconImage {
-                anchors.fill: parent
-                visible: root.modelData.image !== undefined
-                source: root.modelData.image !== undefined ? Quickshell.iconPath(root.modelData.image, "application-x-executable") : ""
+                id: themed
+                anchors.centerIn: parent
+                width: 34
+                height: 34
+                visible: status === Image.Ready
+                source: root.modelData.image !== undefined ? Quickshell.iconPath(root.modelData.image, true) : ""
                 asynchronous: true
             }
 
             Icon {
                 anchors.centerIn: parent
-                visible: root.modelData.icon !== undefined
-                name: root.modelData.icon ?? ""
-                size: 26
-                color: Theme.accentInk
+                visible: !root.drawn && root.modelData.glyph === undefined
+                name: root.modelData.icon ?? "apps"
+                size: root.pictured ? 20 : 26
+                color: root.pictured ? Theme.textFaint : Theme.accentInk
             }
 
             Glyph {

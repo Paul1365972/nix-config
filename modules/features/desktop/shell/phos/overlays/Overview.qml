@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
 import qs.theme
 import qs.services
 import qs.components
@@ -158,10 +157,10 @@ Overlay {
             anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
             spacing: 8
 
-            IconImage {
+            AppIcon {
                 anchors.verticalCenter: parent.verticalCenter
-                implicitSize: 20
-                source: root.carried ? Quickshell.iconPath(DesktopEntries.heuristicLookup(root.carried.application)?.icon || root.carried.application, "application-x-executable") : ""
+                size: 20
+                application: root.carried?.application ?? ""
             }
 
             Txt {

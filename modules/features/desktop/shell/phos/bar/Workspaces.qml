@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Widgets
 import qs.theme
 import qs.components
 
@@ -122,12 +121,12 @@ Item {
                     Repeater {
                         model: slot.pictured ? root.shownApps(slot.workspaceId) : []
 
-                        IconImage {
+                        AppIcon {
                             required property string modelData
 
-                            implicitSize: 16
-                            source: Quickshell.iconPath((modelData ? DesktopEntries.heuristicLookup(modelData)?.icon : "") || modelData, "application-x-executable")
-                            asynchronous: true
+                            size: 16
+                            application: modelData
+                            fallbackColor: Theme.barMuted
                         }
                     }
                 }

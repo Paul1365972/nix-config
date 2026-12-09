@@ -44,11 +44,11 @@ Item {
             visible: hasContent
         }
 
-        IconImage {
+        AppIcon {
             anchors.centerIn: parent
             visible: !preview.hasContent
-            implicitSize: Math.max(12, Math.min(40, parent.width - 10, parent.height - 10))
-            source: Quickshell.iconPath(DesktopEntries.heuristicLookup(root.window.application)?.icon || root.window.application, "application-x-executable")
+            size: Math.max(12, Math.min(40, parent.width - 10, parent.height - 10))
+            application: root.window.application ?? ""
         }
 
         Rectangle {

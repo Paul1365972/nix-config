@@ -58,21 +58,13 @@ Card {
             radius: Theme.radiusSmall
             color: root.compact ? Theme.surface : Theme.surfaceHigh
 
-            IconImage {
-                id: iconImage
+            AppIcon {
                 anchors.fill: parent
                 anchors.margins: root.notification?.image ? 0 : 6
-                source: root.notification?.image || root.appIcon || Quickshell.iconPath("dialog-information", true)
-                asynchronous: true
-                visible: status === Image.Ready
-            }
-
-            Icon {
-                anchors.centerIn: parent
-                visible: iconImage.status !== Image.Ready
-                name: root.critical ? "priority_high" : "notifications"
-                size: 20
-                color: root.critical ? Theme.error : Theme.accentInk
+                size: 22
+                icon: root.notification?.image || root.appIcon
+                fallback: root.critical ? "priority_high" : "notifications"
+                fallbackColor: root.critical ? Theme.error : Theme.accentInk
             }
         }
 

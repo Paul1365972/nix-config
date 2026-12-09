@@ -3,21 +3,16 @@ import qs.components
 import qs.services
 
 SearchOverlay {
-    id: root
-
     name: "clipboard"
     icon: "content_paste"
-    placeholder: "Search clipboard   ·   Shift+Delete removes"
-    emptyText: history.entries.length > 0 ? "No match" : "Nothing copied yet"
-    rowHeight: 48
+    placeholder: "Search clipboard   ·   Enter pastes, Shift+Enter only copies, Shift+Delete removes"
+    emptyText: !ClipboardHistory.loaded ? "" : ClipboardHistory.entries.length > 0 ? "No match" : "Nothing copied yet"
+    leadingWidth: 56
     allowRemoval: true
-    results: history.matching(query, 60)
+    results: ClipboardHistory.matching(query, 60)
+    preview: ClipboardPreview {}
 
-    onSelected: entry => history.copy(entry)
-    onRemoveRequested: entry => history.remove(entry)
-
-    ClipboardHistory {
-        id: history
-        running: true
-    }
+    Component.onCompleted: ClipboardHistory.refresh()
+    onSelected: (entry, alternate) => alternate ? ClipboardHistory.copy(entry) : ClipboardHistory.paste(entry)
+    onRemoveRequested: entry => ClipboardHistory.remove(entry)
 }

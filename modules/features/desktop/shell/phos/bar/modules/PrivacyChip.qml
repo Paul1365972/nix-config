@@ -10,10 +10,10 @@ import ".."
 BarModule {
     id: root
 
-    readonly property var shownKinds: Privacy.active ? Privacy.activeKinds : ["microphone"]
     readonly property color alarm: highlighted ? Theme.accentText : Theme.error
 
-    shown: Privacy.active || !interactive
+    idle: !Privacy.active
+    idleReason: "Appears while an app uses the camera, microphone or screen"
     implicitWidth: row.implicitWidth + padding * 2
     chipBorder: Theme.look.comicChips
 
@@ -23,7 +23,7 @@ BarModule {
         spacing: 5
 
         Repeater {
-            model: root.shownKinds
+            model: Privacy.activeKinds
 
             Icon {
                 required property string modelData
@@ -38,7 +38,7 @@ BarModule {
         Txt {
             visible: root.face === "named"
             Layout.maximumWidth: 120
-            text: Privacy.active ? Privacy.summary : "Privacy"
+            text: Privacy.summary
             font.pixelSize: Theme.fontSmall + 1
             font.weight: Font.DemiBold
             color: root.highlighted ? Theme.accentText : Theme.barText

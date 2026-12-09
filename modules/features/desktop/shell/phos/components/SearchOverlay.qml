@@ -15,11 +15,16 @@ Overlay {
     property string emptyText
     property bool allowRemoval: false
     property int rowHeight: 56
+    property int leadingWidth: 34
     property int columns: 1
     property var legend: []
     property string legendKey: ""
+    property Component preview: null
 
     readonly property bool tiled: columns > 1
+    readonly property bool previewed: preview !== null
+    readonly property int visibleRows: 7
+    readonly property int listWidth: 400
     readonly property var current: results[view.currentIndex] ?? null
 
     signal selected(var result, bool alternate)
@@ -39,12 +44,19 @@ Overlay {
             Shell.active = "";
     }
 
+    function remove(index: int): void {
+        removeRequested(results[index]);
+        view.currentIndex = Math.min(index, results.length - 1);
+    }
+
     Card {
         id: sheet
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.16
-        width: Math.min(640, parent.width - 32)
+        width: Math.min(root.previewed ? 920 : 640, parent.width - 32)
         height: column.implicitHeight + 24
+
+        Behavior on width { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
 
         property real reveal: 0
         opacity: reveal
@@ -91,7 +103,7 @@ Overlay {
                     else if (event.key === Qt.Key_Return && shift)
                         root.choose(view.currentIndex, true);
                     else if (root.allowRemoval && event.key === Qt.Key_Delete && shift && root.current)
-                        root.removeRequested(root.current);
+                        root.remove(view.currentIndex);
                     else
                         return;
                     event.accepted = true;
@@ -105,24 +117,47 @@ Overlay {
                 color: Theme.textMuted
             }
 
-            GridView {
-                id: view
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(contentHeight, root.tiled ? 5 * cellHeight : 7 * root.rowHeight)
-                visible: count > 0
-                clip: true
-                cellWidth: Math.floor(width / root.columns)
-                cellHeight: root.tiled ? cellWidth : root.rowHeight
-                model: root.results
-                highlightMoveDuration: Theme.durationFast
-                boundsBehavior: Flickable.StopAtBounds
-                highlight: Box {
-                    width: view.cellWidth
-                    height: view.cellHeight
-                    radius: Theme.radius
-                    color: Theme.surfaceHigh
+                visible: view.count > 0
+                spacing: 12
+
+                GridView {
+                    id: view
+                    Layout.fillWidth: !root.previewed
+                    Layout.preferredWidth: root.previewed ? root.listWidth : -1
+                    Layout.preferredHeight: root.previewed ? root.visibleRows * root.rowHeight : Math.min(contentHeight, root.tiled ? 5 * cellHeight : root.visibleRows * root.rowHeight)
+                    Layout.alignment: Qt.AlignTop
+                    clip: true
+                    cellWidth: Math.floor(width / root.columns)
+                    cellHeight: root.tiled ? cellWidth : root.rowHeight
+                    model: root.results
+                    highlightMoveDuration: Theme.durationFast
+                    boundsBehavior: Flickable.StopAtBounds
+                    highlight: Box {
+                        width: view.cellWidth
+                        height: view.cellHeight
+                        radius: Theme.radius
+                        color: Theme.surfaceHigh
+                    }
+                    delegate: root.tiled ? tile : row
                 }
-                delegate: root.tiled ? tile : row
+
+                Loader {
+                    id: previewer
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: root.previewed
+                    active: root.previewed
+                    sourceComponent: root.preview
+
+                    Binding {
+                        target: previewer.item
+                        property: "entry"
+                        value: root.current
+                        when: previewer.item !== null
+                    }
+                }
             }
 
             RowLayout {
@@ -162,6 +197,7 @@ Overlay {
         SearchRow {
             width: view.cellWidth
             height: view.cellHeight
+            leadingWidth: root.leadingWidth
             current: GridView.isCurrentItem
             onPositionChanged: view.currentIndex = index
             onClicked: root.choose(index, false)

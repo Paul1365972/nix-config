@@ -34,6 +34,7 @@ Item {
     readonly property var leftDropped: Fit.dropped(beforeZone.candidates.concat(startZone.candidates.slice().reverse()), sideBudget, chevronWidth)
     readonly property var rightDropped: Fit.dropped(afterZone.candidates.slice().reverse().concat(endZone.candidates), sideBudget, chevronWidth)
     readonly property string dropped: leftDropped.concat(centerDropped, rightDropped).join(",")
+    readonly property var absences: Object.assign({}, startZone.absences, beforeZone.absences, centerZone.absences, afterZone.absences, endZone.absences)
 
     readonly property real sideSlack: sideBudget - Math.max(startZone.rigidWidth + beforeZone.rigidWidth, afterZone.rigidWidth + endZone.rigidWidth)
     readonly property real centerElastic: Math.max(0, Math.min(elasticCap, sideSlack * 2 / Math.max(1, centerZone.elasticCount)))

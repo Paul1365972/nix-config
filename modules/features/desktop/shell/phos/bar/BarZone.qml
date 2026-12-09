@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.theme
+import "Fit.js" as Fit
 
 RowLayout {
     id: root
@@ -18,26 +19,24 @@ RowLayout {
     property int revision: 0
 
     readonly property string arrangement: moduleIds.join(",")
-    readonly property var wantedSlots: {
+    readonly property var loadedSlots: {
         void revision;
-        const list = [];
-        for (let index = 0; index < slots.count; index++) {
-            const slot = slots.itemAt(index);
-            if (slot?.wanted)
-                list.push(slot);
-        }
-        return list;
+        return Array.from({ length: slots.count }, (unused, index) => slots.itemAt(index)).filter(slot => slot?.item);
     }
+    readonly property var wantedSlots: loadedSlots.filter(slot => slot.wanted)
+    readonly property var presentSlots: loadedSlots.filter(slot => slot.present)
+    readonly property var absences: loadedSlots.filter(slot => slot.item.absenceReason !== "")
+        .reduce((found, slot) => Object.assign(found, { [slot.modelData]: slot.item.absenceReason }), {})
     readonly property var shownSlots: wantedSlots.filter(slot => slot.shown)
-    readonly property var candidates: wantedSlots.filter(slot => !slot.module.elastic)
-        .map(slot => ({ id: slot.modelData, width: slot.implicitWidth + spacing, urgent: slot.module.urgent === true }))
+    readonly property var candidates: wantedSlots.filter(slot => !slot.elastic)
+        .map(slot => ({ id: slot.modelData, width: slot.item.displayWidth + spacing, importance: Fit.importance(slot.item.idle, slot.module) }))
     readonly property real chevronWidth: (Theme.barShell === "pills" ? 34 : 28) + spacing
-    readonly property int elasticCount: shownSlots.filter(slot => slot.module.elastic).length
-    readonly property real rigidWidth: shownSlots.reduce((total, slot) => total + (slot.module.elastic ? 0 : slot.implicitWidth) + spacing, chevron === "" ? 0 : chevronWidth)
+    readonly property int elasticCount: shownSlots.filter(slot => slot.elastic).length
+    readonly property real rigidWidth: presentSlots.reduce((total, slot) => total + (slot.elastic ? 0 : slot.footprint) + spacing, chevron === "" ? 0 : chevronWidth)
 
     spacing: Theme.barShell === "pills" ? 6 : 4
 
-    Chevron { visible: root.chevron === "leading" }
+    Chevron { wanted: root.chevron === "leading" }
 
     Repeater {
         id: slots
@@ -54,11 +53,20 @@ RowLayout {
         }
     }
 
-    Chevron { visible: root.chevron === "trailing" }
+    Chevron { wanted: root.chevron === "trailing" }
 
     component Chevron: OverflowChip {
+        property bool wanted: false
+        property real footprint: wanted ? implicitWidth : 0
+
         Layout.alignment: Qt.AlignVCenter
+        Layout.preferredWidth: footprint
+        visible: footprint > 0
+        opacity: wanted ? 1 : 0
         screen: root.screen
         preview: root.preview
+
+        Behavior on footprint { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
     }
 }

@@ -1,22 +1,25 @@
 import QtQuick
+import qs.components
 import qs.services
 
 LauncherProvider {
-    id: root
+    hint: !ClipboardHistory.loaded ? "" : ClipboardHistory.entries.length > 0 ? "Nothing copied matches" : "Nothing copied yet"
+    results: asked ? ClipboardHistory.matching(term, 60) : []
+    preview: ClipboardPreview {}
 
-    hint: history.entries.length > 0 ? "Nothing copied matches" : "Nothing copied yet"
-    results: asked ? history.matching(term, 60) : []
+    onAskedChanged: {
+        if (asked)
+            ClipboardHistory.refresh();
+    }
 
     function activate(result: var, alternate: bool): void {
-        history.copy(result);
+        if (alternate)
+            ClipboardHistory.copy(result);
+        else
+            ClipboardHistory.paste(result);
     }
 
     function remove(result: var): void {
-        history.remove(result);
-    }
-
-    ClipboardHistory {
-        id: history
-        running: root.asked
+        ClipboardHistory.remove(result);
     }
 }

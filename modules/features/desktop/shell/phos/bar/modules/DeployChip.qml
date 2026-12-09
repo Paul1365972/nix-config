@@ -4,7 +4,10 @@ import qs.services
 import ".."
 
 ReadoutChip {
-    shown: Deploy.attention !== ""
+    available: Deploy.available
+    unavailableReason: "The comin agent does not answer"
+    idle: Deploy.attention === ""
+    idleReason: "Appears while a deploy runs or needs you"
     icon: Deploy.face.icon
     text: Deploy.face.notice ?? Deploy.face.label
     tint: Deploy.face.severity === "calm" ? Theme.barText : Deploy.tint

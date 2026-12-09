@@ -10,7 +10,8 @@ import ".."
 BarModule {
     id: root
 
-    shown: Voice.inCall
+    idle: !Voice.inCall
+    idleReason: "Appears during calls"
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
     readonly property var topAvatars: (Voice.participants ?? []).slice(0, 3)

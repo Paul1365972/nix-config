@@ -109,6 +109,7 @@ Overlay {
                 }
 
                 BarContent {
+                    id: previewBar
                     anchors { left: parent.left; right: parent.right }
                     y: Theme.barBottom ? parent.height - height - Theme.barInset - Theme.barShadow : Theme.barInset
                     height: Theme.barHeight
@@ -141,6 +142,7 @@ Overlay {
             width: Math.min(area.width - 48, 1240)
             sceneWidth: area.width
             sceneHeight: area.height
+            barAbsences: previewBar.absences
             opacity: root.reveal
         }
     }

@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Pipewire
-import Quickshell.Widgets
 import qs.theme
 import qs.services
 import qs.components
@@ -12,66 +11,115 @@ import qs.components
 ColumnLayout {
     id: root
 
-    readonly property list<PwNode> sinks: Pipewire.nodes.values.filter(node => node.isSink && !node.isStream && node.audio && node.name !== Equalizer.nodeName)
-    readonly property list<PwNode> streams: Pipewire.nodes.values.filter(node => node.isSink && node.isStream && node.audio)
+    signal equalizerRequested
+
+    readonly property list<PwNode> streams: Pipewire.nodes.values.filter(node => node.isSink && node.isStream && node.audio && !node.name.startsWith(Equalizer.nodeName))
 
     PwObjectTracker {
-        objects: [...root.sinks, ...root.streams]
+        objects: root.streams
     }
 
-    spacing: 6
+    spacing: 12
 
-    Txt {
-        text: "Output"
-        color: Theme.textMuted
-        font.pixelSize: Theme.fontSmall
+    ToggleTile {
+        enabled: Equalizer.outputKey !== ""
+        icon: "equalizer"
+        label: "Equalizer"
+        detail: Equalizer.summary
+        active: Equalizer.enabled
+        expandable: true
+        onClicked: Equalizer.setEnabled(!Equalizer.enabled)
+        onExpand: root.equalizerRequested()
     }
 
-    Repeater {
-        model: root.sinks
+    DeviceSection {
+        title: "Output"
+        devices: Audio.outputs
+        current: Audio.sink
+        onChosen: node => Pipewire.preferredDefaultAudioSink = node
+    }
 
-        DeviceRow {
-            required property PwNode modelData
+    DeviceSection {
+        title: "Input"
+        devices: Audio.inputs
+        current: Audio.source
+        onChosen: node => Pipewire.preferredDefaultAudioSource = node
+    }
 
-            label: modelData.description || modelData.name
-            icon: "speaker"
-            highlighted: modelData === Audio.sink
-            onClicked: Pipewire.preferredDefaultAudioSink = modelData
+    ColumnLayout {
+        visible: root.streams.length > 0
+        Layout.fillWidth: true
+        spacing: 6
+
+        SectionLabel { text: "Apps" }
+
+        Repeater {
+            model: root.streams
+
+            RowLayout {
+                id: stream
+
+                required property PwNode modelData
+                readonly property string appName: modelData.properties["application.name"] || modelData.description || modelData.name
+
+                Layout.fillWidth: true
+                spacing: 10
+
+                AppIcon {
+                    size: 22
+                    icon: stream.modelData.properties["application.icon-name"] ?? ""
+                    application: stream.appName.toLowerCase()
+                    fallback: "music_note"
+                }
+
+                LevelSlider {
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    icon: stream.modelData.audio.muted ? "volume_off" : "volume_up"
+                    muted: stream.modelData.audio.muted
+                    value: stream.modelData.audio.volume
+                    onMoved: value => stream.modelData.audio.volume = value
+                    onIconClicked: stream.modelData.audio.muted = !stream.modelData.audio.muted
+                }
+            }
         }
     }
 
-    Txt {
-        visible: root.streams.length > 0
-        text: "Apps"
+    component SectionLabel: Txt {
+        Layout.leftMargin: 2
+        Layout.bottomMargin: 2
         color: Theme.textMuted
         font.pixelSize: Theme.fontSmall
     }
 
-    Repeater {
-        model: root.streams
+    component DeviceSection: ColumnLayout {
+        id: section
 
-        RowLayout {
-            id: stream
+        required property string title
+        required property var devices
+        required property PwNode current
 
-            required property PwNode modelData
-            readonly property string appName: modelData.properties["application.name"] ?? modelData.description ?? modelData.name
+        signal chosen(PwNode node)
 
-            Layout.fillWidth: true
-            spacing: 10
+        visible: devices.length > 0
+        Layout.fillWidth: true
+        spacing: 4
 
-            IconImage {
-                implicitSize: 22
-                source: Quickshell.iconPath(stream.modelData.properties["application.icon-name"] ?? stream.appName.toLowerCase(), "audio-x-generic")
+        SectionLabel { text: section.title }
+
+        Repeater {
+            model: ScriptModel {
+                values: section.devices
             }
 
-            LevelSlider {
-                Layout.fillWidth: true
-                implicitHeight: 34
-                icon: stream.modelData.audio.muted ? "volume_off" : "volume_up"
-                muted: stream.modelData.audio.muted
-                value: stream.modelData.audio.volume
-                onMoved: value => stream.modelData.audio.volume = value
-                onIconClicked: stream.modelData.audio.muted = !stream.modelData.audio.muted
+            DeviceRow {
+                required property PwNode modelData
+
+                label: Audio.deviceName(modelData)
+                icon: Audio.deviceIcon(modelData)
+                detail: Audio.deviceDetail(modelData)
+                highlighted: modelData === section.current
+                onClicked: section.chosen(modelData)
             }
         }
     }

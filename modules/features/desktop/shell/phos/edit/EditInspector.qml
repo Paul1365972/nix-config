@@ -11,6 +11,7 @@ RowLayout {
     required property var entry
     required property var settings
     property string placeholder: ""
+    property string note: ""
 
     signal faceChosen(string key)
     signal optionChosen(string key, var value)
@@ -62,6 +63,24 @@ RowLayout {
                 font.pixelSize: Theme.fontSmall + 1
                 font.weight: Font.Bold
             }
+        }
+    }
+
+    RowLayout {
+        visible: root.entry !== null && root.note !== ""
+        spacing: 5
+
+        Icon {
+            name: "visibility_off"
+            size: 15
+            color: Theme.textMuted
+        }
+
+        Txt {
+            text: root.note
+            color: Theme.textMuted
+            font.pixelSize: Theme.fontSmall
+            font.weight: Font.DemiBold
         }
     }
 

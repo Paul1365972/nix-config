@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import qs.theme
 import qs.services
 import qs.components
@@ -10,6 +11,7 @@ import "../bar/Modules.js" as Modules
 ColumnLayout {
     id: root
 
+    required property var absences
     property string dragId: ""
     property string pressId: ""
     property string hoverId: ""
@@ -58,6 +60,7 @@ ColumnLayout {
         Layout.fillWidth: true
         entry: root.selected
         settings: Look.moduleSettings(Edit.selectedModule)
+        note: root.absences[Edit.selectedModule] ?? ""
         onFaceChosen: key => Look.setModuleFace(Edit.selectedModule, key)
         onOptionChosen: (key, value) => Look.setModuleOption(Edit.selectedModule, key, value)
         onDismissed: Edit.selectedModule = ""
@@ -204,16 +207,44 @@ ColumnLayout {
         readonly property bool hovered: root.dragId === "" && root.hoverId === moduleId
         readonly property bool selected: !lifted && Edit.selectedModule === moduleId
         readonly property bool crowded: !lifted && Edit.overflow.includes(moduleId)
-        readonly property color ink: lifted ? Theme.accentText : muted && !selected ? Theme.textMuted : Theme.text
+        readonly property bool absent: !lifted && root.absences[moduleId] !== undefined
+        readonly property color ink: lifted ? Theme.accentText : (muted || absent) && !selected ? Theme.textMuted : Theme.text
+        readonly property color edge: hovered || selected ? Theme.accentInk : crowded ? Theme.warning : Theme.borderWidth > 1 ? Theme.frame : Theme.outline
 
         implicitWidth: glyph.width + Math.ceil(labelMetrics.advanceWidth) + 24
         implicitHeight: 26
         radius: Theme.radiusFull
-        color: lifted ? Theme.accent : hovered || selected ? Theme.surfaceHigh : Theme.surface
-        border.width: selected ? 2 : Theme.borderWidth > 1 || hovered ? Theme.borderWidth : 1
-        border.color: hovered || selected ? Theme.accentInk : crowded ? Theme.warning : Theme.borderWidth > 1 ? Theme.frame : Theme.outline
+        color: lifted ? Theme.accent : hovered || selected ? Theme.surfaceHigh : absent ? "transparent" : Theme.surface
+        border.width: absent ? 0 : selected ? 2 : Theme.borderWidth > 1 || hovered ? Theme.borderWidth : 1
+        border.color: edge
         opacity: !lifted && root.dragId === moduleId ? 0.3 : 1
         rotation: lifted ? -3 : 0
+
+        Shape {
+            id: dashes
+
+            readonly property real stroke: chip.selected ? 2 : Math.max(1, Theme.borderWidth)
+
+            visible: chip.absent
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeColor: chip.edge
+                strokeWidth: dashes.stroke
+                strokeStyle: ShapePath.DashLine
+                dashPattern: [3, 2]
+                fillColor: "transparent"
+
+                PathRectangle {
+                    x: dashes.stroke / 2
+                    y: dashes.stroke / 2
+                    width: chip.width - dashes.stroke
+                    height: chip.height - dashes.stroke
+                    radius: Math.min(chip.radius, height / 2)
+                }
+            }
+        }
 
         TextMetrics {
             id: labelMetrics

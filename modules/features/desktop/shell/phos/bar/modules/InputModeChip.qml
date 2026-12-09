@@ -7,7 +7,8 @@ import ".."
 BarModule {
     id: root
 
-    shown: InputMode.available || !interactive
+    available: InputMode.available
+    unavailableReason: "No input method is running"
     implicitWidth: implicitHeight
     chipBorder: Theme.look.comicChips
     chipFill: InputMode.composing ? Theme.accent : "transparent"
