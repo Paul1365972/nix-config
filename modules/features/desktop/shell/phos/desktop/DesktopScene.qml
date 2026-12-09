@@ -47,7 +47,6 @@ Item {
     WallpaperLayer {
         id: wallpaper
         anchors.fill: parent
-        screen: root.screen
         animated: root.animated && !root.editMode
     }
 

@@ -1,12 +1,11 @@
 import QtQuick
-import Quickshell
+import QtQuick.Window
 import qs.theme
 import qs.services
 
 Item {
     id: root
 
-    required property ShellScreen screen
     required property string path
     required property string motion
     required property color beam
@@ -48,8 +47,8 @@ Item {
             anchors.fill: parent
             visible: !root.moving
             source: root.moving ? "" : root.source
-            sourceSize.width: root.screen.width * root.screen.devicePixelRatio
-            sourceSize.height: root.screen.height * root.screen.devicePixelRatio
+            sourceSize.width: width * Screen.devicePixelRatio
+            sourceSize.height: height * Screen.devicePixelRatio
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
         }

@@ -159,7 +159,6 @@ Overlay {
     WallpaperLayer {
         anchors.fill: parent
         visible: root.covered
-        screen: root.screen
     }
 
     Rectangle {

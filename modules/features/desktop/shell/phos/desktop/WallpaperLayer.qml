@@ -1,14 +1,12 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import qs.theme
 import qs.services
 
 Item {
     id: root
 
-    required property ShellScreen screen
     property bool animated: true
 
     property bool browsing: false
@@ -69,7 +67,6 @@ Item {
             required property int serial
 
             anchors.fill: parent
-            screen: root.screen
             covered: serial < root.settledSerial
             playing: root.animated
             onSettledChanged: {
