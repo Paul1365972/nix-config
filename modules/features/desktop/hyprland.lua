@@ -23,6 +23,7 @@ hl.config({
   },
   input = {
     kb_options = "compose:ralt",
+    numlock_by_default = true,
     repeat_rate = 35,
     repeat_delay = 250,
     accel_profile = "flat",
