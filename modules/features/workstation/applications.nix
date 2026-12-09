@@ -10,13 +10,13 @@
         services.udisks2.enable = true;
         programs.gnome-disks.enable = true;
         programs.seahorse.enable = true;
+        xdg.portal.xdgOpenUsePortal = true;
         environment.sessionVariables.PROTON_PASS_LINUX_KEYRING = "dbus";
 
         environment.systemPackages = with pkgs; [
           inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.t3code
           chatgpt
           firefox
-          vesktop
           protonmail-desktop
           proton-pass
           proton-pass-cli
@@ -73,7 +73,9 @@
             "text/plain" = "code.desktop";
             "application/json" = "code.desktop";
             "application/yaml" = "code.desktop";
+            "text/x-shellscript" = "code.desktop";
             "inode/directory" = "org.gnome.Nautilus.desktop";
+            "inode/mount-point" = "org.gnome.Nautilus.desktop";
           };
         };
       };

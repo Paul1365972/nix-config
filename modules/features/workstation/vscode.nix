@@ -57,6 +57,7 @@ _: {
             "nix.serverSettings".nixd.formatting.command = [ "nixfmt" ];
             "telemetry.telemetryLevel" = "off";
             "typescript.enablePromptUseWorkspaceTsdk" = true;
+            "window.dialogStyle" = "custom";
             "workbench.secondarySideBar.defaultVisibility" = "hidden";
           };
 

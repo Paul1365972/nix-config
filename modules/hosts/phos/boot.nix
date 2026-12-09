@@ -15,7 +15,12 @@ in
   };
 
   den.aspects.phos.nixos =
-    { pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     {
       imports = [
         inputs.disko.nixosModules.disko
@@ -63,6 +68,7 @@ in
       boot.lanzaboote = {
         enable = true;
         pkiBundle = "/var/lib/sbctl";
+        configurationLimit = 10;
         autoGenerateKeys.enable = true;
         autoEnrollKeys = {
           enable = true;
@@ -70,5 +76,21 @@ in
           includeFirmwareBuiltinKeys = true;
         };
       };
+
+      # Lanzaboote installs only the system profile's generations, while comin deploys into a profile of its own.
+      system.build.installBootLoader = lib.mkIf config.boot.lanzaboote.enable (
+        lib.mkForce (
+          lib.getExe (
+            pkgs.writeShellApplication {
+              name = "install-system-generation";
+              runtimeInputs = [ config.nix.package ];
+              text = ''
+                nix-env --profile /nix/var/nix/profiles/system --set "$1"
+                exec ${config.boot.loader.external.installHook} "$1"
+              '';
+            }
+          )
+        )
+      );
     };
 }

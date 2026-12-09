@@ -8,6 +8,11 @@ _: {
       services.udiskie = {
         enable = true;
         tray = "never";
+        settings.notifications = {
+          timeout = 4;
+          device_added = false;
+          device_removed = false;
+        };
       };
       services.activitywatch = {
         enable = true;

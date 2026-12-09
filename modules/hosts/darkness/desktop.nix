@@ -7,6 +7,7 @@ _: {
         programs.dconf.enable = true;
         programs.labwc.enable = true;
         services.greetd.enable = true;
+        services.blueman.enable = true;
 
         security.polkit.extraConfig = ''
           polkit.addRule(function(action, subject) {

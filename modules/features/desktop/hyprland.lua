@@ -83,7 +83,7 @@ hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3.5, bezier = 
 
 hl.window_rule({
   name = "float dialogs",
-  match = { class = "^(blueman-manager|xdg-desktop-portal-gtk|org.gnome.Calculator|com.gabm.satty)$" },
+  match = { class = "^(xdg-desktop-portal-gtk|org.gnome.Calculator|com.gabm.satty)$" },
   float = true,
   center = true,
 })
@@ -133,7 +133,9 @@ hl.window_rule({
 })
 
 hl.layer_rule({ name = "blur bar", match = { namespace = "^phos-bar$" }, blur = true, blur_popups = true, ignore_alpha = 0.3 })
-hl.layer_rule({ name = "frost surfaces", match = { namespace = "^phos-((panel|overlay)-.+|polkit|menu|dock)$" }, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ name = "frost surfaces", match = { namespace = "^phos-((panel|overlay)-.+|polkit|menu)$" }, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ name = "shell animates itself", match = { namespace = "^phos-" }, no_anim = true })
+hl.layer_rule({ name = "instant capture overlays", match = { namespace = "^(wayfreeze|selection)$" }, no_anim = true })
 hl.layer_rule({ name = "frost notifications", match = { namespace = "^phos-(notifications|osd|recording)$" }, blur = true, ignore_alpha = 0.5 })
 
 local keybinds = require("keybinds")
@@ -158,7 +160,7 @@ keybinds.bind("SUPER + O", panel("overview"), { desc = "Shell: Workspace overvie
 keybinds.bind("SUPER + SHIFT + D", panel("displays"), { desc = "Shell: Displays" })
 keybinds.bind("SUPER + period", run("qs -c phos ipc call launcher open :"), { desc = "Shell: Emoji picker" })
 keybinds.bind("SUPER + SHIFT + E", run("qs -c phos ipc call shell edit widgets"), { desc = "Shell: Edit widgets" })
-keybinds.bind("SUPER + W", panel("wallpapers"), { desc = "Shell: Wallpaper wheel" })
+keybinds.bind("SUPER + W", panel("wallpapers"), { desc = "Shell: Wallpaper picker" })
 keybinds.bind("SUPER + V", panel("clipboard"), { desc = "Shell: Clipboard history" })
 keybinds.bind("SUPER + T", run("qs -c phos ipc call shell edit presets"), { desc = "Shell: Edit the look" })
 keybinds.bind("SUPER + SHIFT + T", run("qs -c phos ipc call look next"), { desc = "Shell: Wear the next preset" })
@@ -183,6 +185,7 @@ keybinds.bind("SUPER + CTRL + R", run("qs -c phos ipc call capture toggle screen
 keybinds.bind("SUPER + Q", hl.dsp.window.close(), { desc = "Windows: Close" })
 keybinds.bind("ALT + F4", hl.dsp.window.close(), { desc = "Windows: Close" })
 keybinds.bind("SUPER + F", hl.dsp.window.fullscreen(), { desc = "Windows: Fullscreen" })
+keybinds.bind("SUPER + CTRL + F", hl.dsp.window.fullscreen({ mode = "maximized" }), { desc = "Windows: Maximize" })
 keybinds.bind("SUPER + SHIFT + F", hl.dsp.window.float(), { desc = "Windows: Float" })
 keybinds.bind("SUPER + P", hl.dsp.window.pin(), { desc = "Windows: Pin to every workspace" })
 keybinds.bind("ALT + TAB", hl.dsp.window.cycle_next(), { desc = "Windows: Cycle" })
