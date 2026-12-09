@@ -16,7 +16,6 @@ var list = [
     { name: "notifications", component: "NotificationPopups", always: true },
     { name: "osd", component: "Osd", always: true },
     { name: "polkit", component: "PolkitDialog", always: true },
-    { name: "sharePicker", component: "SharePicker", always: true },
     { name: "displayConfirm", component: "DisplayConfirm", always: true },
     { name: "recording", component: "RecordingIndicator", always: true },
     { name: "shelf", component: "ShelfTray", always: true }
