@@ -28,6 +28,10 @@ in
         programs.hyprland = {
           enable = true;
           withUWSM = true;
+          # Backported from xdph main: 1.5.0 leaves a share frozen when its output or window goes away; drop with the next release.
+          portalPackage = pkgs.xdg-desktop-portal-hyprland.overrideAttrs (previous: {
+            patches = previous.patches or [ ] ++ [ ./xdph-end-shares-with-their-source.patch ];
+          });
         };
 
         i18n.inputMethod = {
