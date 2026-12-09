@@ -56,6 +56,10 @@ hl.config({
   binds = {
     allow_workspace_cycles = true,
   },
+  render = {
+    -- Switching a monitor into HDR for a fullscreen app forces a modeset that blanks it for seconds.
+    cm_auto_hdr = 0,
+  },
   ecosystem = {
     no_update_news = true,
     no_donation_nag = true,
