@@ -8,9 +8,13 @@ _: {
         pkgs.symlinkJoin {
           name = "quickshell-with-imageformats";
           paths = [
+            # Quickshell 0.3.2 drops a Hyprland refresh requested while one is in flight, so a burst of events leaves windows stale; upstream main still does.
             # Quickshell 0.3.2 has no PipeWire clients, and native streams name their application only on their client.
             (pkgs.quickshell.overrideAttrs (previous: {
-              patches = previous.patches or [ ] ++ [ ./quickshell-node-client-properties.patch ];
+              patches = previous.patches or [ ] ++ [
+                ./quickshell-rerun-mid-flight-refreshes.patch
+                ./quickshell-node-client-properties.patch
+              ];
             }))
           ];
           nativeBuildInputs = [ pkgs.makeBinaryWrapper ];

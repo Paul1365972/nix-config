@@ -1,0 +1,88 @@
+From 280ca59f942f2ae346564d4a738a02787304b7ce Mon Sep 17 00:00:00 2001
+From: phos <phos@localhost>
+Date: Wed, 9 Dec 2026 17:50:19 +0100
+Subject: [PATCH] hyprland/ipc: rerun refreshes requested while one is in
+ flight
+
+---
+ src/wayland/hyprland/ipc/connection.cpp | 24 +++++++++++++++++++++---
+ src/wayland/hyprland/ipc/connection.hpp |  5 +++++
+ 2 files changed, 26 insertions(+), 3 deletions(-)
+
+diff --git a/src/wayland/hyprland/ipc/connection.cpp b/src/wayland/hyprland/ipc/connection.cpp
+index 45d25da..00c1952 100644
+--- a/src/wayland/hyprland/ipc/connection.cpp
++++ b/src/wayland/hyprland/ipc/connection.cpp
+@@ -633,11 +633,18 @@ HyprlandWorkspace* HyprlandIpc::findWorkspaceByName(
+ }
+ 
+ void HyprlandIpc::refreshWorkspaces(bool canCreate) {
+-	if (this->requestingWorkspaces) return;
++	if (this->requestingWorkspaces) {
++		this->workspacesRefreshQueued = true;
++		this->queuedWorkspacesRefreshCanCreate |= canCreate;
++		return;
++	}
+ 	this->requestingWorkspaces = true;
+ 
+ 	this->makeRequest("j/workspaces", [this, canCreate](bool success, const QByteArray& resp) {
+ 		this->requestingWorkspaces = false;
++		if (std::exchange(this->workspacesRefreshQueued, false)) {
++			this->refreshWorkspaces(std::exchange(this->queuedWorkspacesRefreshCanCreate, false));
++		}
+ 		if (!success) return;
+ 
+ 		qCDebug(logHyprlandIpc) << "Parsing workspaces response";
+@@ -722,11 +729,15 @@ HyprlandToplevel* HyprlandIpc::findToplevelByAddress(quint64 address, bool creat
+ }
+ 
+ void HyprlandIpc::refreshToplevels() {
+-	if (this->requestingToplevels) return;
++	if (this->requestingToplevels) {
++		this->toplevelsRefreshQueued = true;
++		return;
++	}
+ 	this->requestingToplevels = true;
+ 
+ 	this->makeRequest("j/clients", [this](bool success, const QByteArray& resp) {
+ 		this->requestingToplevels = false;
++		if (std::exchange(this->toplevelsRefreshQueued, false)) this->refreshToplevels();
+ 		if (!success) return;
+ 
+ 		qCDebug(logHyprlandIpc) << "Parsing j/clients response";
+@@ -818,11 +829,18 @@ void HyprlandIpc::onFocusedMonitorDestroyed() {
+ }
+ 
+ void HyprlandIpc::refreshMonitors(bool canCreate) {
+-	if (this->requestingMonitors) return;
++	if (this->requestingMonitors) {
++		this->monitorsRefreshQueued = true;
++		this->queuedMonitorsRefreshCanCreate |= canCreate;
++		return;
++	}
+ 	this->requestingMonitors = true;
+ 
+ 	this->makeRequest("j/monitors", [this, canCreate](bool success, const QByteArray& resp) {
+ 		this->requestingMonitors = false;
++		if (std::exchange(this->monitorsRefreshQueued, false)) {
++			this->refreshMonitors(std::exchange(this->queuedMonitorsRefreshCanCreate, false));
++		}
+ 		if (!success) return;
+ 
+ 		this->monitorsRequested = true;
+diff --git a/src/wayland/hyprland/ipc/connection.hpp b/src/wayland/hyprland/ipc/connection.hpp
+index c4264e9..84394e6 100644
+--- a/src/wayland/hyprland/ipc/connection.hpp
++++ b/src/wayland/hyprland/ipc/connection.hpp
+@@ -143,6 +143,11 @@ private:
+ 	bool requestingMonitors = false;
+ 	bool requestingWorkspaces = false;
+ 	bool requestingToplevels = false;
++	bool monitorsRefreshQueued = false;
++	bool workspacesRefreshQueued = false;
++	bool toplevelsRefreshQueued = false;
++	bool queuedMonitorsRefreshCanCreate = false;
++	bool queuedWorkspacesRefreshCanCreate = false;
+ 	bool monitorsRequested = false;
+ 
+ 	ObjectModel<HyprlandMonitor> mMonitors {this};
