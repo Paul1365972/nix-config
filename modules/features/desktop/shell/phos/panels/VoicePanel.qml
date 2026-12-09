@@ -87,7 +87,7 @@ Popout {
             height: root.rowHeight
 
             RowLayout {
-                anchors { fill: parent; leftMargin: avatar.haloReach; rightMargin: 8 }
+                anchors { fill: parent; leftMargin: avatar.ringReach; rightMargin: 8 }
                 spacing: 10
 
                 Avatar {
@@ -96,6 +96,7 @@ Popout {
                     source: row.entry.avatar ?? ""
                     fallbackText: row.entry.name ?? ""
                     speaking: Boolean(row.entry.speaking)
+                    ringEmerges: true
                 }
 
                 ColumnLayout {

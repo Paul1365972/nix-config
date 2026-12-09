@@ -7,40 +7,42 @@ Item {
 
     property string source
     property string fallbackText
+    property string label: fallbackText.trim().slice(0, 1).toUpperCase()
     property int size: 36
-    property color ringColor: Theme.accent
+    property color ringColor: Theme.accentInk
     property bool speaking: false
+    property int ringGap: 2
+    property int ringWidth: 2
+    property bool ringEmerges: false
 
-    readonly property int haloRingSize: size + 6
-    readonly property real haloPeakScale: 1.12
-    readonly property int haloReach: Math.ceil((haloRingSize * haloPeakScale - size) / 2)
+    readonly property int ringReach: ringGap + ringWidth
 
     implicitWidth: size
     implicitHeight: size
 
-    Item {
-        anchors.fill: parent
-        opacity: root.speaking ? 1 : 0
+    Rectangle {
+        id: ring
 
-        Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+        property real presence: root.speaking ? 1 : 0
+        readonly property real travel: root.ringEmerges ? presence : 1
 
-        Rectangle {
-            id: halo
-            anchors.centerIn: parent
-            width: root.haloRingSize
-            height: width
-            radius: width / 2
-            color: "transparent"
-            border.width: 2
-            border.color: root.ringColor
-            antialiasing: true
+        anchors.centerIn: parent
+        width: root.size + 2 * root.ringReach * travel
+        height: width
+        radius: width / 2
+        color: "transparent"
+        border.width: root.ringWidth
+        border.color: root.ringColor
+        opacity: presence
+        visible: presence > 0
+        antialiasing: true
 
-            ParallelAnimation {
-                running: root.speaking
-                loops: Animation.Infinite
+        Behavior on presence {
+            id: envelope
 
-                NumberAnimation { target: halo; property: "scale"; from: 0.94; to: root.haloPeakScale; duration: 760; easing.type: Easing.OutCubic }
-                NumberAnimation { target: halo; property: "opacity"; from: 0.95; to: 0; duration: 760; easing.type: Easing.InQuad }
+            NumberAnimation {
+                duration: envelope.targetValue > 0 ? Theme.durationFast : Theme.durationSlow
+                easing.type: envelope.targetValue > 0 ? Easing.OutCubic : Easing.InOutQuad
             }
         }
     }
@@ -49,13 +51,13 @@ Item {
         anchors.fill: parent
         radius: root.size / 2
         color: Theme.surfaceHigh
-        border.width: root.speaking ? 2 : Math.max(1, Theme.borderWidth)
-        border.color: root.speaking ? root.ringColor : Theme.frame
+        border.width: Math.max(1, Theme.borderWidth)
+        border.color: Theme.frame
 
         Txt {
             anchors.centerIn: parent
-            visible: picture.status !== Image.Ready
-            text: root.fallbackText.trim().slice(0, 1).toUpperCase()
+            visible: picture.status === Image.Null || picture.status === Image.Error
+            text: root.label
             color: Theme.textMuted
             font.pixelSize: Math.round(root.size * 0.42)
             font.weight: Font.ExtraBold
@@ -65,9 +67,12 @@ Item {
             id: picture
             anchors.fill: parent
             source: root.source
-            sourceSize: Qt.size(root.size * 2, root.size * 2)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+            mipmap: true
+            opacity: status === Image.Ready ? 1 : 0
+
+            Behavior on opacity { NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutCubic } }
         }
     }
 }
