@@ -17,10 +17,6 @@ var list = [
         activity: { runtimeFile: "sunshine-session", label: "Streaming to a client" }
     },
     {
-        id: "mailBridge", label: "Proton Mail Bridge", icon: "mail_lock",
-        userUnits: ["protonmail-bridge.service"]
-    },
-    {
         id: "activityWatch", label: "ActivityWatch", icon: "monitoring",
         userUnits: ["activitywatch.service", "activitywatch-watcher-awatcher.service"]
     }

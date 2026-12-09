@@ -53,7 +53,6 @@
         xdg.autostart = {
           enable = true;
           entries = [
-            (autostart "steam" "steam -silent")
             (autostart "protonvpn" "protonvpn-app --start-minimized")
           ];
         };

@@ -4,7 +4,6 @@ _: {
     {
       home.packages = [ pkgs.synology-drive-client ];
 
-      services.protonmail-bridge.enable = true;
       services.udiskie = {
         enable = true;
         tray = "never";
