@@ -29,7 +29,8 @@ Singleton {
     readonly property string summary: applications.length === 1 ? applications[0] : `${applications.length} apps`
 
     function isScreencast(node: PwNode): bool {
-        return node.type === PwNodeType.VideoSource && node.name.startsWith("xdph-streaming");
+        const producer = node.properties["application.process.binary"] || node.properties["application.name"] || "";
+        return node.type === PwNodeType.VideoSource && producer.includes("xdg-desktop-portal");
     }
 
     function kindOf(group: PwLinkGroup): string {
