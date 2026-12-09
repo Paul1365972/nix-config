@@ -57,7 +57,7 @@ Singleton {
 
     function devicesOf(playback: bool): var {
         return endpoints
-            .filter(node => node.isSink === playback && node.properties["device.id"] !== undefined)
+            .filter(node => node.isSink === playback && (node.properties["device.id"] !== undefined || node.properties["device.api"] === "dsp"))
             .sort((left, right) => connections[connectionOf(left)].rank - connections[connectionOf(right)].rank || deviceName(left).localeCompare(deviceName(right)));
     }
 

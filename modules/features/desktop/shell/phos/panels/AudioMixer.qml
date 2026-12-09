@@ -13,10 +13,11 @@ ColumnLayout {
 
     signal equalizerRequested
 
-    readonly property list<PwNode> streams: Pipewire.nodes.values.filter(node => node.isSink && node.isStream && node.audio && !node.name.startsWith(Equalizer.nodeName))
+    readonly property list<PwNode> playbackStreams: Pipewire.nodes.values.filter(node => node.isSink && node.isStream && node.audio)
+    readonly property list<PwNode> streams: playbackStreams.filter(node => node.ready && node.properties["node.link-group"] === undefined)
 
     PwObjectTracker {
-        objects: root.streams
+        objects: root.playbackStreams
     }
 
     spacing: 12
