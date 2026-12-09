@@ -15,6 +15,9 @@ _: {
             '';
           });
         };
+        mutableSettings = true;
+        # Tiles on the 1600 px wide laptop panel are narrower than Vesktop's 940 px minimum, which Chromium keeps and Hyprland clips.
+        settings.disableMinSize = true;
         vencord = {
           useSystem = true;
           mutableSettings = true;
