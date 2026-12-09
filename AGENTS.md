@@ -5,6 +5,8 @@ comin deploys `main` to every host, so a push is a deploy.
 ## Working Rules
 
 - Great, not good: build the end state as if the config had always been designed for it, refactoring or deleting whatever stands in the way.
+- Fix root causes: when something misbehaves or you meet a workaround, find why it happens and redesign until it cannot, or cut the feature to its honest form and say so.
+- Make behaviour deterministic by construction; sleeps, delays, retries, settle-waits, synthetic input and silenced errors are hacks, and hacks never ship.
 - Write self-explanatory code with no comments; a comment means the code is not readable enough. Exceptions are a constraint the code cannot express or comments that follow our current coding style.
 - Get the nouns and verbs right; no abbreviations; units and qualifiers last, by descending significance.
 - Keep public documentation to a brief introduction and architecture links for readers borrowing parts of the setup.
@@ -18,8 +20,5 @@ comin deploys `main` to every host, so a push is a deploy.
 
 ## Checks
 
-Run `nix fmt` as you go and `nix flake check --all-systems` once before a commit/push, both in WSL: `wsl --cd "<repo>" -- <cmd>`.
-Nix sees only files Git tracks, so stage new files first.
-Nix cannot read a worktree that Windows Git created; run the checks in the main checkout.
-
-To see a desktop change in real Hyprland, boot phos headlessly in WSL with `scripts/preview-phos.sh` (`start`, `run`, `root`, `shot`, `stop`), or run `scripts/preview-phos.ps1` on Windows for a windowed GPU-accelerated preview.
+Run `nix fmt` and `nix flake check --all-systems` before a push; Nix only sees tracked files, so `git add` new ones first.
+Try desktop changes in a headless compositor first, and send no synthetic input to the live session.

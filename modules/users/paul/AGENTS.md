@@ -31,7 +31,7 @@ Fold a fix to an unpushed commit into that commit.
 - Run Python with `uv run` (`uvx` for packages).
 - `rg` is installed; prefer it over `grep`.
 - Keep the T3 preview browser visible.
-- For machines, accounts and tools beyond the current folder, load the `fleet` skill if available.
+- For what this or any of my machines provides (uncommon tools, accounts, remote compute), load the `fleet` skill if available.
 
 ## Delegation
 

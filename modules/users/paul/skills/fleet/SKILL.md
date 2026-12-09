@@ -1,6 +1,6 @@
 ---
 name: fleet
-description: My devices, remote compute, accounts, and uncommon tools. Use when a task reaches outside the current folder or onto another machine.
+description: What this and my other machines provide: uncommon tools, accounts and remote compute. Use when a task needs one of those, another machine, or a command missing here.
 ---
 
 ## Fleet
@@ -9,7 +9,7 @@ All devices are on Tailscale; the NixOS hosts deploy from `nix-config`'s `main` 
 
 - **phos**: NixOS (Hyprland), daily laptop OS (dual-boots with `phos-win`; `uname` tells which side you are on).
 - **phos-win**: Windows on the same laptop, for games and Office.
-- **phos-wsl**: NixOS on WSL inside `phos-win`, for Nix and Linux builds.
+- **phos-wsl**: NixOS on WSL inside `phos-win`, for Nix and Linux builds; its Nix cannot read a worktree that Windows Git created.
 - **saber**: NixOS home server and Tailscale exit node (Jellyfin, Matrix/Element, Home Assistant, Caddy, Cloudflared, PostgreSQL, `llm-gateway`).
 - **darkness**: Raspberry Pi 5 NixOS kiosk (labwc, audio, taildrive).
 - **reg**: Android phone.
