@@ -11,6 +11,10 @@ Item {
     property color ringColor: Theme.accent
     property bool speaking: false
 
+    readonly property int haloRingSize: size + 6
+    readonly property real haloPeakScale: 1.12
+    readonly property int haloReach: Math.ceil((haloRingSize * haloPeakScale - size) / 2)
+
     implicitWidth: size
     implicitHeight: size
 
@@ -23,7 +27,7 @@ Item {
         Rectangle {
             id: halo
             anchors.centerIn: parent
-            width: root.size + 6
+            width: root.haloRingSize
             height: width
             radius: width / 2
             color: "transparent"
@@ -35,7 +39,7 @@ Item {
                 running: root.speaking
                 loops: Animation.Infinite
 
-                NumberAnimation { target: halo; property: "scale"; from: 0.94; to: 1.16; duration: 760; easing.type: Easing.OutCubic }
+                NumberAnimation { target: halo; property: "scale"; from: 0.94; to: root.haloPeakScale; duration: 760; easing.type: Easing.OutCubic }
                 NumberAnimation { target: halo; property: "opacity"; from: 0.95; to: 0; duration: 760; easing.type: Easing.InQuad }
             }
         }

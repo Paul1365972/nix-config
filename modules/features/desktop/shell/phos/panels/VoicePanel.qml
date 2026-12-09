@@ -87,10 +87,11 @@ Popout {
             height: root.rowHeight
 
             RowLayout {
-                anchors { fill: parent; leftMargin: 4; rightMargin: 8 }
+                anchors { fill: parent; leftMargin: avatar.haloReach; rightMargin: 8 }
                 spacing: 10
 
                 Avatar {
+                    id: avatar
                     size: 34
                     source: row.entry.avatar ?? ""
                     fallbackText: row.entry.name ?? ""
