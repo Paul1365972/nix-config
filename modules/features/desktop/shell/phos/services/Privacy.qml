@@ -18,30 +18,35 @@ Singleton {
 
     property var cameraHolders: []
 
-    readonly property var links: Pipewire.linkGroups.values.filter(group => kindOf(group) !== "")
-    readonly property var screencasts: Pipewire.nodes.values.filter(isScreencast)
+    readonly property var links: Pipewire.linkGroups.values.filter(isCapture)
+    readonly property var videoSources: Pipewire.nodes.values.filter(node => node.type === PwNodeType.VideoSource)
     readonly property var directCameras: cameraHolders.filter(name => !mediaServers.includes(name))
-    readonly property var streams: describe(links, screencasts, directCameras)
+    readonly property var streams: describe(links, videoSources, directCameras)
 
     readonly property var activeKinds: order.filter(kind => streams.some(stream => stream.kind === kind))
     readonly property bool active: streams.length > 0
     readonly property var applications: [...new Set(streams.map(stream => stream.application))]
     readonly property string summary: applications.length === 1 ? applications[0] : `${applications.length} apps`
 
-    function isScreencast(node: PwNode): bool {
-        const producer = node.properties["application.process.binary"] || node.properties["application.name"] || "";
-        return node.type === PwNodeType.VideoSource && producer.includes("xdg-desktop-portal");
-    }
-
-    function kindOf(group: PwLinkGroup): string {
+    function isCapture(group: PwLinkGroup): bool {
         const source = group.source;
         const target = group.target;
         if (!source || !target)
-            return "";
+            return false;
         if (source.type === PwNodeType.VideoSource)
-            return isScreencast(source) ? "screen" : "camera";
+            return true;
         const microphone = source.type === PwNodeType.AudioSource || source.type === PwNodeType.AudioDuplex;
-        return microphone && target.type === PwNodeType.AudioInStream ? "microphone" : "";
+        return microphone && target.type === PwNodeType.AudioInStream;
+    }
+
+    function isCamera(node: PwNode): bool {
+        return node.properties["media.role"] === "Camera";
+    }
+
+    function kindOf(source: PwNode): string {
+        if (source.type !== PwNodeType.VideoSource)
+            return "microphone";
+        return isCamera(source) ? "camera" : "screen";
     }
 
     function isMeter(node: PwNode): bool {
@@ -53,11 +58,14 @@ Singleton {
     }
 
     function applicationOf(node: PwNode): string {
-        const properties = node.properties;
-        return titled(properties["application.name"] || properties["application.process.binary"] || node.description || node.nickname || node.name);
+        const own = node.properties;
+        const client = node.clientProperties;
+        const portalApplication = client["pipewire.access.portal.app_id"] ?? "";
+        const entry = portalApplication !== "" ? DesktopEntries.byId(portalApplication) : null;
+        return entry?.name || titled(portalApplication || own["application.name"] || client["application.name"] || node.description || node.nickname || node.name);
     }
 
-    function describe(groups: var, casts: var, cameras: var): var {
+    function describe(groups: var, sources: var, cameras: var): var {
         const found = new Map();
         const add = (kind, application, device, muted) => {
             const key = `${kind}/${application}/${device}`;
@@ -66,18 +74,19 @@ Singleton {
         };
         const viewed = new Set();
         for (const group of groups) {
-            const kind = kindOf(group);
             const source = group.source;
             const target = group.target;
-            if (kind === "screen")
-                viewed.add(source);
-            if (!target.ready || (kind === "microphone" && isMeter(target)))
+            viewed.add(source);
+            if (!source.ready || !target.ready)
+                continue;
+            const kind = kindOf(source);
+            if (kind === "microphone" && isMeter(target))
                 continue;
             const device = kind === "screen" ? "" : source.description || source.nickname || source.name;
             add(kind, applicationOf(target), device, kind === "microphone" && (source.audio?.muted ?? false));
         }
-        for (const cast of casts) {
-            if (!viewed.has(cast))
+        for (const source of sources) {
+            if (source.ready && !viewed.has(source) && !isCamera(source))
                 add("screen", "An application", "", false);
         }
         for (const name of cameras)
@@ -94,6 +103,6 @@ Singleton {
     }
 
     PwObjectTracker {
-        objects: root.links.map(group => group.source).concat(root.links.map(group => group.target))
+        objects: [...new Set(root.links.map(group => group.source).concat(root.links.map(group => group.target), root.videoSources))]
     }
 }

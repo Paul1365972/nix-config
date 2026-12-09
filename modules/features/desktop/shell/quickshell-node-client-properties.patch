@@ -1,0 +1,329 @@
+diff --git a/src/services/pipewire/CMakeLists.txt b/src/services/pipewire/CMakeLists.txt
+index fe894c9..a151c86 100644
+--- a/src/services/pipewire/CMakeLists.txt
++++ b/src/services/pipewire/CMakeLists.txt
+@@ -11,6 +11,7 @@ qt_add_library(quickshell-service-pipewire STATIC
+ 	metadata.cpp
+ 	link.cpp
+ 	device.cpp
++	client.cpp
+ 	defaults.cpp
+ )
+ 
+diff --git a/src/services/pipewire/client.cpp b/src/services/pipewire/client.cpp
+new file mode 100644
+index 0000000..30a360a
+--- /dev/null
++++ b/src/services/pipewire/client.cpp
+@@ -0,0 +1,39 @@
++#include "client.hpp"
++
++#include <pipewire/client.h>
++#include <qmap.h>
++#include <qtmetamacros.h>
++#include <spa/utils/dict.h>
++
++namespace qs::service::pipewire {
++
++void PwClient::bindHooks() {
++	pw_client_add_listener(this->proxy(), &this->listener.hook, &PwClient::EVENTS, this);
++}
++
++void PwClient::unbindHooks() {
++	this->listener.remove();
++	this->properties.clear();
++	emit this->propertiesChanged();
++}
++
++const pw_client_events PwClient::EVENTS = {
++    .version = PW_VERSION_CLIENT_EVENTS,
++    .info = &PwClient::onInfo,
++    .permissions = nullptr,
++};
++
++void PwClient::onInfo(void* data, const pw_client_info* info) {
++	if ((info->change_mask & PW_CLIENT_CHANGE_MASK_PROPS) == 0) return;
++
++	auto* self = static_cast<PwClient*>(data);
++	auto properties = QMap<QString, QString>();
++
++	const spa_dict_item* item = nullptr;
++	spa_dict_for_each(item, info->props) { properties.insert(item->key, item->value); }
++
++	self->properties = properties;
++	emit self->propertiesChanged();
++}
++
++} // namespace qs::service::pipewire
+diff --git a/src/services/pipewire/client.hpp b/src/services/pipewire/client.hpp
+new file mode 100644
+index 0000000..3ac25de
+--- /dev/null
++++ b/src/services/pipewire/client.hpp
+@@ -0,0 +1,33 @@
++#pragma once
++
++#include <pipewire/client.h>
++#include <pipewire/type.h>
++#include <qcontainerfwd.h>
++#include <qmap.h>
++#include <qtmetamacros.h>
++
++#include "core.hpp"
++#include "registry.hpp"
++
++namespace qs::service::pipewire {
++
++class PwClient: public PwBindable<pw_client, PW_TYPE_INTERFACE_Client, PW_VERSION_CLIENT> {
++	Q_OBJECT;
++
++public:
++	void bindHooks() override;
++	void unbindHooks() override;
++
++	QMap<QString, QString> properties;
++
++signals:
++	void propertiesChanged();
++
++private:
++	static const pw_client_events EVENTS;
++	static void onInfo(void* data, const pw_client_info* info);
++
++	SpaHook listener;
++};
++
++} // namespace qs::service::pipewire
+diff --git a/src/services/pipewire/node.cpp b/src/services/pipewire/node.cpp
+index 2811833..39cd81a 100644
+--- a/src/services/pipewire/node.cpp
++++ b/src/services/pipewire/node.cpp
+@@ -29,6 +29,7 @@
+ #include "../../core/logcat.hpp"
+ #include "connection.hpp"
+ #include "core.hpp"
++#include "client.hpp"
+ #include "device.hpp"
+ 
+ namespace qs::service::pipewire {
+@@ -106,6 +107,7 @@ void PwNode::bindHooks() {
+ 	// Bind the device first as pw is in order, meaning the device should be bound before
+ 	// we want to do anything with it.
+ 	if (this->device) this->device->ref();
++	if (this->client) this->client->ref();
+ 
+ 	pw_node_add_listener(this->proxy(), &this->listener.hook, &PwNode::EVENTS, this);
+ }
+@@ -128,6 +130,12 @@ void PwNode::unbindHooks() {
+ 
+ 	// unbind after the node is unbound
+ 	if (this->device) this->device->unref();
++	if (this->client) this->client->unref();
++}
++
++void PwNode::onClientDestroying() {
++	this->client = nullptr;
++	emit this->clientPropertiesChanged();
+ }
+ 
+ void PwNode::initProps(const spa_dict* props) {
+@@ -198,6 +206,31 @@ void PwNode::initProps(const spa_dict* props) {
+ 		}
+ 	}
+ 
++	if (const auto* clientId = spa_dict_lookup(props, PW_KEY_CLIENT_ID)) {
++		auto ok = false;
++		auto id = QString::fromUtf8(clientId).toUInt(&ok);
++		this->client = ok ? this->registry->clients.value(id) : nullptr;
++
++		if (this->client) {
++			QObject::connect(
++			    this->client,
++			    &PwClient::propertiesChanged,
++			    this,
++			    &PwNode::clientPropertiesChanged
++			);
++			QObject::connect(
++			    this->client,
++			    &PwBindableObject::destroying,
++			    this,
++			    &PwNode::onClientDestroying
++			);
++		} else {
++			qCWarning(logNode) << this
++			                   << "has a client.id property that does not correspond to a client object. Id:"
++			                   << clientId;
++		}
++	}
++
+ 	if (this->type.testFlags(PwNodeType::Audio)) {
+ 		this->boundData = new PwNodeBoundAudio(this);
+ 	}
+diff --git a/src/services/pipewire/node.hpp b/src/services/pipewire/node.hpp
+index 58aa65a..141314f 100644
+--- a/src/services/pipewire/node.hpp
++++ b/src/services/pipewire/node.hpp
+@@ -246,6 +246,7 @@ public:
+ 	PwNodeBoundData* boundData = nullptr;
+ 
+ 	PwDevice* device = nullptr;
++	PwClient* client = nullptr;
+ 	qint32 routeDevice = -1;
+ 	bool proAudio = false;
+ 
+@@ -257,10 +258,12 @@ public:
+ 
+ signals:
+ 	void propertiesChanged();
++	void clientPropertiesChanged();
+ 	void readyChanged();
+ 
+ private slots:
+ 	void onCoreSync(quint32 id, qint32 seq);
++	void onClientDestroying();
+ 
+ private:
+ 	static const pw_node_events EVENTS;
+diff --git a/src/services/pipewire/qml.cpp b/src/services/pipewire/qml.cpp
+index e4424c1..a885657 100644
+--- a/src/services/pipewire/qml.cpp
++++ b/src/services/pipewire/qml.cpp
+@@ -9,6 +9,7 @@
+ #include <qvariant.h>
+ 
+ #include "../../core/model.hpp"
++#include "client.hpp"
+ #include "connection.hpp"
+ #include "defaults.hpp"
+ #include "link.hpp"
+@@ -316,6 +317,7 @@ void PwNodeAudioIface::setVolumes(const QVector<float>& volumes) {
+ 
+ PwNodeIface::PwNodeIface(PwNode* node): PwObjectIface(node), mNode(node) {
+ 	QObject::connect(node, &PwNode::propertiesChanged, this, &PwNodeIface::propertiesChanged);
++	QObject::connect(node, &PwNode::clientPropertiesChanged, this, &PwNodeIface::clientPropertiesChanged);
+ 	QObject::connect(node, &PwNode::readyChanged, this, &PwNodeIface::readyChanged);
+ 
+ 	if (auto* audioBoundData = dynamic_cast<PwNodeBoundAudio*>(node->boundData)) {
+@@ -350,6 +352,17 @@ QVariantMap PwNodeIface::properties() const {
+ 	return map;
+ }
+ 
++QVariantMap PwNodeIface::clientProperties() const {
++	auto map = QVariantMap();
++	if (this->mNode->client == nullptr) return map;
++
++	for (auto [k, v]: this->mNode->client->properties.asKeyValueRange()) {
++		map.insert(k, QVariant::fromValue(v));
++	}
++
++	return map;
++}
++
+ PwNodeAudioIface* PwNodeIface::audio() const { return this->audioIface; }
+ 
+ PwNodeIface* PwNodeIface::instance(PwNode* node) {
+diff --git a/src/services/pipewire/qml.hpp b/src/services/pipewire/qml.hpp
+index 458ddeb..28fef1a 100644
+--- a/src/services/pipewire/qml.hpp
++++ b/src/services/pipewire/qml.hpp
+@@ -305,6 +305,15 @@ class PwNodeIface: public PwObjectIface {
+ 	///
+ 	/// > [!WARNING] This property is invalid unless the node is bound using @@PwObjectTracker.
+ 	Q_PROPERTY(QVariantMap properties READ properties NOTIFY propertiesChanged);
++	/// The property set of the client that created the node, as an object containing key-value pairs.
++	/// You can inspect this directly with `pw-cli i <client.id>`.
++	///
++	/// Streams often carry their application's identity only here, for example:
++	/// - `application.name` - The name the application gave its connection.
++	/// - `pipewire.access.portal.app_id` - The app id of a client connected through an xdg-desktop-portal.
++	///
++	/// > [!WARNING] This property is invalid unless the node is bound using @@PwObjectTracker.
++	Q_PROPERTY(QVariantMap clientProperties READ clientProperties NOTIFY clientPropertiesChanged);
+ 	/// Extra information present only if the node sends or receives audio.
+ 	///
+ 	/// The presence or absence of this property can be used to determine if a node
+@@ -331,12 +340,14 @@ public:
+ 	[[nodiscard]] bool isReady() const;
+ 	[[nodiscard]] PwNodeType::Flags type() const;
+ 	[[nodiscard]] QVariantMap properties() const;
++	[[nodiscard]] QVariantMap clientProperties() const;
+ 	[[nodiscard]] PwNodeAudioIface* audio() const;
+ 
+ 	static PwNodeIface* instance(PwNode* node);
+ 
+ signals:
+ 	void propertiesChanged();
++	void clientPropertiesChanged();
+ 	void readyChanged();
+ 
+ private:
+diff --git a/src/services/pipewire/registry.cpp b/src/services/pipewire/registry.cpp
+index 4b670b1..40bb5b5 100644
+--- a/src/services/pipewire/registry.cpp
++++ b/src/services/pipewire/registry.cpp
+@@ -16,6 +16,7 @@
+ #include <qtypes.h>
+ 
+ #include "../../core/logcat.hpp"
++#include "client.hpp"
+ #include "core.hpp"
+ #include "device.hpp"
+ #include "link.hpp"
+@@ -166,6 +167,11 @@ void PwRegistry::reset() {
+ 	}
+ 	this->devices.clear();
+ 
++	for (auto* client: this->clients.values()) {
++		client->safeDestroy();
++	}
++	this->clients.clear();
++
+ 	this->linkGroups.clear();
+ 	this->initState = InitState::SendingObjects;
+ 	this->coreSyncSeq = 0;
+@@ -208,7 +214,13 @@ void PwRegistry::onGlobal(
+ ) {
+ 	auto* self = static_cast<PwRegistry*>(data);
+ 
+-	if (strcmp(type, PW_TYPE_INTERFACE_Metadata) == 0) {
++	if (strcmp(type, PW_TYPE_INTERFACE_Client) == 0) {
++		auto* client = new PwClient();
++		client->init(self, id, permissions);
++		client->initProps(props);
++
++		self->clients.emplace(id, client);
++	} else if (strcmp(type, PW_TYPE_INTERFACE_Metadata) == 0) {
+ 		auto* meta = new PwMetadata();
+ 		meta->init(self, id, permissions);
+ 		meta->initProps(props);
+@@ -251,6 +263,9 @@ void PwRegistry::onGlobalRemoved(void* data, quint32 id) {
+ 	} else if (auto* node = self->nodes.value(id)) {
+ 		self->nodes.remove(id);
+ 		node->safeDestroy();
++	} else if (auto* client = self->clients.value(id)) {
++		self->clients.remove(id);
++		client->safeDestroy();
+ 	}
+ }
+ 
+diff --git a/src/services/pipewire/registry.hpp b/src/services/pipewire/registry.hpp
+index bb2db8c..43a0444 100644
+--- a/src/services/pipewire/registry.hpp
++++ b/src/services/pipewire/registry.hpp
+@@ -25,6 +25,7 @@ class PwMetadata;
+ class PwNode;
+ class PwLink;
+ class PwDevice;
++class PwClient;
+ class PwLinkGroup;
+ 
+ class PwBindableObject: public QObject {
+@@ -120,7 +121,7 @@ public:
+ 
+ 	[[nodiscard]] bool isInitialized() const { return this->initState == InitState::Done; }
+ 
+-	//QHash<quint32, PwClient*> clients;
++	QHash<quint32, PwClient*> clients;
+ 	QHash<quint32, PwMetadata*> metadata;
+ 	QHash<quint32, PwNode*> nodes;
+ 	QHash<quint32, PwDevice*> devices;

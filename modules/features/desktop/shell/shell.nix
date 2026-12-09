@@ -7,7 +7,12 @@ _: {
         pkgs:
         pkgs.symlinkJoin {
           name = "quickshell-with-imageformats";
-          paths = [ pkgs.quickshell ];
+          paths = [
+            # Quickshell 0.3.2 has no PipeWire clients, and native streams name their application only on their client.
+            (pkgs.quickshell.overrideAttrs (previous: {
+              patches = previous.patches or [ ] ++ [ ./quickshell-node-client-properties.patch ];
+            }))
+          ];
           nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
           postBuild = ''
             for binary in "$out"/bin/*; do
