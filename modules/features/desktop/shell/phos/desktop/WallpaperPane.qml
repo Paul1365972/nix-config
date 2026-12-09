@@ -1,0 +1,67 @@
+import QtQuick
+import Quickshell
+import qs.theme
+import qs.services
+
+Item {
+    id: root
+
+    required property ShellScreen screen
+    required property string path
+    required property string motion
+    required property color beam
+    property bool covered: false
+    property bool playing: true
+
+    readonly property bool moving: Wallpapers.animated(path)
+    readonly property string source: covered || path === "" ? "" : `file://${path}`
+    readonly property bool ready: path === "" || (moving ? movingImage.status === AnimatedImage.Ready : stillImage.status === Image.Ready)
+    readonly property bool settled: ready && progress === 1
+    property real progress: motion === "cut" ? 1 : 0
+
+    visible: ready && !covered
+    opacity: motion === "fade" ? progress : 1
+
+    NumberAnimation on progress {
+        running: root.ready && root.motion !== "cut"
+        to: 1
+        duration: root.motion === "scan" ? 650 : 180
+        easing.type: root.motion === "scan" ? Easing.InOutCubic : Easing.OutCubic
+    }
+
+    Item {
+        anchors.fill: parent
+        layer.enabled: root.motion === "scan" && root.progress < 1
+        layer.smooth: true
+        layer.effect: ShaderEffect {
+            property var source
+            property real progress: root.progress
+            property real viewWidth: root.width
+            property real viewHeight: root.height
+            property real shear: Math.tan((Theme.look.ribbonSkew || -12) * Math.PI / 180)
+            property color beam: root.beam
+            fragmentShader: Qt.resolvedUrl("../shaders/scan.frag.qsb")
+        }
+
+        Image {
+            id: stillImage
+            anchors.fill: parent
+            visible: !root.moving
+            source: root.moving ? "" : root.source
+            sourceSize.width: root.screen.width * root.screen.devicePixelRatio
+            sourceSize.height: root.screen.height * root.screen.devicePixelRatio
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+
+        AnimatedImage {
+            id: movingImage
+            anchors.fill: parent
+            visible: root.moving
+            source: root.moving ? root.source : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            playing: root.visible && root.playing && !Shell.powerSaving
+        }
+    }
+}

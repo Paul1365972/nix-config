@@ -20,7 +20,6 @@ Singleton {
     property bool previewing: false
     property string previewPath: ""
     readonly property string shownPath: previewing ? previewPath : path
-    readonly property url shownSource: shownPath !== "" ? `file://${shownPath}` : ""
 
     signal committed
 

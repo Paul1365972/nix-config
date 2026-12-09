@@ -7,7 +7,6 @@ import Quickshell.Io
 Singleton {
     readonly property bool isGreeter: Boolean(Quickshell.env("GREETER_USER"))
 
-    property alias wallpaperTransition: settings.wallpaperTransition
     property alias showWidgets: settings.showWidgets
     property alias doNotDisturb: settings.doNotDisturb
     property alias launchCounts: settings.launchCounts
@@ -27,7 +26,6 @@ Singleton {
 
         JsonAdapter {
             id: settings
-            property string wallpaperTransition: "auto"
             property bool showWidgets: true
             property bool doNotDisturb: false
             property var launchCounts: ({})

@@ -78,43 +78,22 @@ WidgetCard {
             }
         }
 
-        RowLayout {
+        Clickable {
+            id: tint
             Layout.fillWidth: true
-            spacing: 6
+            implicitHeight: 28
+            radius: 999
+            restColor: Theme.surfaceHigh
+            highlighted: Look.accentFromWallpaper && Wallpapers.usingImage
+            showBorder: true
+            onClicked: Look.setAccentFromWallpaper(!Look.accentFromWallpaper)
 
-            Clickable {
-                id: tint
-                Layout.fillWidth: true
-                implicitHeight: 28
-                radius: 999
-                restColor: Theme.surfaceHigh
-                highlighted: Look.accentFromWallpaper && Wallpapers.usingImage
-                showBorder: true
-                onClicked: Look.setAccentFromWallpaper(!Look.accentFromWallpaper)
-
-                Txt {
-                    anchors.centerIn: parent
-                    text: Look.accentFromWallpaper ? "Wall Tint: On" : "Wall Tint: Off"
-                    font.pixelSize: 10
-                    font.weight: Font.ExtraBold
-                    color: tint.highlighted ? Theme.accentText : Theme.text
-                }
-            }
-
-            Clickable {
-                implicitWidth: 96
-                implicitHeight: 28
-                radius: 999
-                restColor: root.pillFill
-                onClicked: Settings.wallpaperTransition = Settings.wallpaperTransition === "scan" ? "contagion" : "scan"
-
-                Txt {
-                    anchors.centerIn: parent
-                    text: `FX: ${Settings.wallpaperTransition === "scan" ? "Scan" : "Colony"}`
-                    font.pixelSize: 10
-                    font.weight: Font.ExtraBold
-                    color: root.pillInk
-                }
+            Txt {
+                anchors.centerIn: parent
+                text: Look.accentFromWallpaper ? "Wall Tint: On" : "Wall Tint: Off"
+                font.pixelSize: 10
+                font.weight: Font.ExtraBold
+                color: tint.highlighted ? Theme.accentText : Theme.text
             }
         }
     }
