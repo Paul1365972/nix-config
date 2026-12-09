@@ -27,13 +27,14 @@ _: {
           meta.mainProgram = "quickshell";
         };
       buildShell =
-        pkgs:
+        pkgs: source:
         pkgs.runCommand "phos-shell"
           {
             nativeBuildInputs = [ pkgs.qt6.qtshadertools ];
+            passthru.fromSource = buildShell pkgs;
           }
           ''
-            cp -r ${./phos} $out
+            cp -r ${source} $out
             chmod -R u+w $out
             mkdir $out/data
             ln -s ${pkgs.cldr-annotations}/share/unicode/cldr/common/annotations/en.xml $out/data/emoji.xml
@@ -48,7 +49,7 @@ _: {
       nixos =
         { lib, pkgs, ... }:
         let
-          phosShell = buildShell pkgs;
+          phosShell = buildShell pkgs ./phos;
           quickshell = wrapQuickshell pkgs;
         in
         {
@@ -89,7 +90,7 @@ _: {
       homeManager =
         { lib, pkgs, ... }:
         let
-          phosShell = buildShell pkgs;
+          phosShell = buildShell pkgs ./phos;
           wallpaperThumbnails = pkgs.writeShellApplication {
             name = "phos-wallpaper-thumbs";
             runtimeInputs = with pkgs; [

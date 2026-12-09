@@ -21,4 +21,4 @@ comin deploys `main` to every host, so a push is a deploy.
 ## Checks
 
 Run `nix fmt` and `nix flake check --all-systems` before a push; Nix only sees tracked files, so `git add` new ones first.
-Try desktop changes in a headless compositor first, and send no synthetic input to the live session.
+Try desktop changes in `scripts/shell-sandbox.sh` first, and send no synthetic input to the live session.
