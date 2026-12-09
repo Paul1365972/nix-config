@@ -1,6 +1,5 @@
+description=${1:?usage: phos-fetch-card <card description as JSON>}
 state="${XDG_STATE_HOME:-$HOME/.local/state}/phos"
-look="$state/look.json"
-terminal_theme="${XDG_CONFIG_HOME:-$HOME/.config}/kitty/phos-theme.conf"
 card="$state/fetch-card.png"
 
 canvas_width=560
@@ -8,17 +7,6 @@ canvas_height=588
 margin=24
 card_width=$((canvas_width - 2 * margin))
 card_height=$((canvas_height - 2 * margin))
-
-theme_color() {
-  sed --quiet "s/^$1 \(#[0-9a-fA-F]\{6\}\)$/\1/p" "$terminal_theme" 2>/dev/null || true
-}
-
-terminal_colors=()
-for index in 1 2 3 4 5 6; do
-  color=$(theme_color "color$index")
-  if [[ -n $color ]]; then terminal_colors+=("$color"); fi
-done
-foreground=$(theme_color foreground)
 
 {
   read -r wallpaper
@@ -30,21 +18,8 @@ foreground=$(theme_color foreground)
   read -r shadow_color
   read -r -a stripes
 } < <(
-  jq --raw-output \
-    --argjson look "$(cat "$look" 2>/dev/null || echo null)" \
-    --arg foreground "${foreground:-#e8e8e8}" \
-    --args '
-      .wallpaper // $look.current.wallpaper // "",
-      .skew // 0.2,
-      .border // 3,
-      .frame // $foreground,
-      .shadow.x // 0,
-      .shadow.y // 0,
-      .shadow.color // "#000000",
-      (.stripes // $ARGS.positional | join(" "))
-    ' "${terminal_colors[@]}" <<< "${1:-null}"
+  jq --raw-output '.wallpaper, .skew, .border, .frame, .shadow.x, .shadow.y, .shadow.color, (.stripes | join(" "))' <<< "$description"
 )
-if ((${#stripes[@]} == 0)); then stripes=("#d77757" "#8fb573" "#e0b25c" "#6e9fd8" "#b78fd8" "#5fb8b0"); fi
 
 slant=$(jq --null-input --argjson skew "$skew" "[0, ([\$skew * $card_height, $card_width / 2] | min)] | max | round")
 body_width=$((card_width - slant))

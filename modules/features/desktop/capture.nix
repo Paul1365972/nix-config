@@ -7,17 +7,14 @@ _: {
         name = "capture-region";
         runtimeInputs = with pkgs; [
           hyprland
+          util-linux
           wayfreeze
           slurp
           grim
           jq
         ];
         text = ''
-          exec {frozen}< <(exec wayfreeze --hide-cursor --after-freeze-cmd echo)
-          freezer=$!
-          trap 'kill "$freezer" 2>/dev/null || true' EXIT
-          trap 'exit 1' INT TERM HUP
-          read -r -t 5 -u "$frozen" || exit 1
+          read -r < <(exec setpriv --pdeathsig TERM wayfreeze --hide-cursor --after-freeze-cmd echo)
 
           windows=$({ hyprctl -j monitors; hyprctl -j clients; } | jq --raw-output --slurp '
             (.[0] | map(.activeWorkspace.name, .specialWorkspace.name)) as $visible
@@ -87,7 +84,7 @@ _: {
             })
           ];
           text = ''
-            text=$(capture-region -s 3 - | tesseract - - --psm 6 -l deu+eng+jpn -c preserve_interword_spaces=1 2>/dev/null) || exit 0
+            text=$(capture-region -s 3 - | tesseract - - --psm 6 -l deu+eng+jpn -c preserve_interword_spaces=1) || exit 0
 
             if [[ -z ''${text//[[:space:]]/} ]]; then
               notify-send --app-name "Text recognition" --icon edit-find "No text found" "Nothing readable in that region."

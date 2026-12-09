@@ -139,63 +139,43 @@ _: {
             zenity
             slurp
             wl-screenrec
-            wtype
             (writeShellApplication {
               name = "camera-watch";
               runtimeInputs = [
                 inotify-tools
-                findutils
-                coreutils
-                procps
+                util-linux
               ];
               text = ''
                 shopt -s nullglob
 
                 report() {
-                  local holders=() process
-                  while read -r process; do
-                    if [[ -r /proc/$process/comm ]]; then
-                      holders+=("$(< "/proc/$process/comm")")
-                    fi
-                  done < <(find /proc/[0-9]*/fd -lname "/dev/video*" -printf "%h\n" 2> /dev/null | cut --delimiter=/ --fields=3 | sort --unique)
-                  (IFS=$'\t' && echo "''${holders[*]}")
-                }
-
-                watch() {
-                  inotifywait --quiet --monitor --event create --event delete --format changed --include 'video[0-9]+$' /dev &
-                  if (($# > 0)); then
-                    inotifywait --quiet --monitor --event open --event close --format used "$@" &
-                  fi
-                  wait
-                }
-
-                watcher=
-                trap 'if [[ -n $watcher ]]; then pkill --parent "$watcher" || true; fi' EXIT
-                trap 'exit 0' TERM INT HUP
-
-                while true; do
-                  cameras=(/dev/video*)
-                  exec {events}< <(watch "''${cameras[@]}")
-                  watcher=$!
-                  report
-                  event=
-                  while read -r event <&"$events"; do
-                    while read -r -t 0.3 later <&"$events"; do
-                      if [[ $later == changed ]]; then
-                        event=changed
+                  local cameras=(/dev/video*) descriptor camera process name names=()
+                  local -A holders=()
+                  for descriptor in /proc/[0-9]*/fd/*; do
+                    for camera in "''${cameras[@]}"; do
+                      if [[ $descriptor -ef $camera ]]; then
+                        process=''${descriptor#/proc/}
+                        holders[''${process%%/*}]=
                       fi
                     done
-                    if [[ $event == changed ]]; then
-                      break
-                    fi
-                    report
                   done
-                  pkill --parent "$watcher" || true
-                  exec {events}<&-
-                  if [[ $event != changed ]]; then
-                    exit 1
+                  for process in "''${!holders[@]}"; do
+                    if read -r name < "/proc/$process/comm"; then
+                      names+=("$name")
+                    fi
+                  done
+                  (IFS=$'\t' && echo "''${names[*]}")
+                }
+
+                exec {events}< <(exec setpriv --pdeathsig TERM inotifywait --monitor --event open --event close --include '/video[0-9]+$' --format used /dev 2>&1)
+                watcher=$!
+                while read -r event <&"$events"; do
+                  if [[ $event != used ]]; then
+                    echo "$event" >&2
                   fi
+                  report
                 done
+                wait "$watcher"
               '';
             })
             (writeShellApplication {
@@ -238,6 +218,8 @@ _: {
           };
 
           systemd.user.services.quickshell.Unit.PartOf = [ "graphical-session.target" ];
+
+          systemd.user.tmpfiles.rules = [ "d %C/phos/wallpapers - - - -" ];
 
           systemd.user.paths.phos-wallpaper-thumbs = {
             Unit.Description = "Watch the wallpaper folder for thumbnails to refresh";

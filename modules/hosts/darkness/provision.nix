@@ -20,15 +20,13 @@
           out="''${1:-result-darkness.img}"
           zstd -d -f ${image}/sd-image/*.img.zst -o "$out"
           chmod 600 "$out"
-          read -r off len < <(sfdisk -J "$out" | jq -r '.partitiontable.partitions[1] | "\(.start * 512) \(.size * 512)"')
-          loop=$(sudo losetup -f --show -o "$off" --sizelimit "$len" "$out")
-          trap 'sudo umount "$loop" 2>/dev/null || true; sudo losetup -d "$loop"' EXIT
-          mnt=$(mktemp -d)
-          sudo mount "$loop" "$mnt"
-          sudo install -d -m 0700 "$mnt/var/lib/sops-nix"
-          host-key darkness | sudo install -m 0600 /dev/stdin "$mnt/var/lib/sops-nix/key.txt"
-          sudo umount "$mnt"
-          rmdir "$mnt"
+          read -r offset length < <(sfdisk -J "$out" | jq -r '.partitiontable.partitions[1] | "\(.start * 512) \(.size * 512)"')
+          mount_point=$(mktemp -d)
+          trap 'rmdir "$mount_point"' EXIT
+          sudo mount -o "loop,offset=$offset,sizelimit=$length" "$out" "$mount_point"
+          trap 'sudo umount "$mount_point"; rmdir "$mount_point"' EXIT
+          sudo install -d -m 0700 "$mount_point/var/lib/sops-nix"
+          host-key darkness | sudo install -m 0600 /dev/stdin "$mount_point/var/lib/sops-nix/key.txt"
           echo "-> $out"
         '';
       };

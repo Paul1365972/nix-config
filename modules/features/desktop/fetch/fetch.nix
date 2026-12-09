@@ -19,7 +19,6 @@ _: {
             imagemagick
             jq
             coreutils
-            gnused
           ];
           text = builtins.readFile ./fetch-card.sh;
         })
