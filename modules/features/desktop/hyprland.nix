@@ -96,13 +96,6 @@ in
 
       xdg.configFile."hypr/keybinds.lua".source = ./keybinds.lua;
 
-      # Chromium previews a source and then starts the stream from it; the token lets the second request skip the picker.
-      xdg.configFile."hypr/xdph.conf".text = ''
-        screencopy {
-          allow_token_by_default = true
-        }
-      '';
-
       programs.kitty = {
         enable = true;
         font = {
