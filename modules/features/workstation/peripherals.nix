@@ -1,7 +1,3 @@
 _: {
-  den.aspects.workstation.nixos =
-    { pkgs, ... }:
-    {
-      services.udev.packages = [ pkgs.wooting-udev-rules ];
-    };
+  den.aspects.workstation.nixos.hardware.wooting.enable = true;
 }
