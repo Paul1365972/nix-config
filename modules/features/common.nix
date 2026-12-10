@@ -1,7 +1,10 @@
 { den, ... }:
 {
   den.aspects.common = {
-    includes = [ den.aspects.sops ];
+    includes = with den.aspects; [
+      sops
+      mutable-settings
+    ];
 
     nixos =
       { pkgs, lib, ... }:
