@@ -81,7 +81,7 @@ index ee0c966..5101839 100644
          void                       updateTraits(bool emitEvent);
          void                       onAck(uint32_t serial);
 diff --git a/src/desktop/view/window/Window.cpp b/src/desktop/view/window/Window.cpp
-index 0c96988..84faa55 100644
+index 0c96988..f1dcf32 100644
 --- a/src/desktop/view/window/Window.cpp
 +++ b/src/desktop/view/window/Window.cpp
 @@ -142,6 +142,7 @@ void CWindow::attachBackendListeners() {
@@ -92,13 +92,22 @@ index 0c96988..84faa55 100644
      m_backendListeners.activationRequest = m_backend->m_events.activationRequest.listen([this] { onActivationRequest(); });
      m_backendListeners.moveRequest       = m_backend->m_events.moveRequest.listen([this] { onMoveRequest(); });
      m_backendListeners.resizeRequest     = m_backend->m_events.resizeRequest.listen([this](eBackendResizeEdge edge) { onResizeRequest(edge); });
-@@ -1455,8 +1456,13 @@ void CWindow::mapWindow() {
+@@ -1443,6 +1444,8 @@ void CWindow::mapWindow() {
+     IPC::Socket2::sock()->postEvent({"openwindow", std::format("{:x},{},{},{}", m_self.lock(), PWORKSPACE->addressableName(), m_metadata->appID(), m_metadata->title())});
+     Event::bus()->m_events.window.openEarly.emit(m_self.lock());
+ 
++    updateWindowData();
++
+     if (m_swallowing->activate()) {
+         ;
+     } else if (*PAUTOGROUP                                                                          // auto_group enabled
+@@ -1455,14 +1458,17 @@ void CWindow::mapWindow() {
      ) {
          // add to group if we are focused on one
          Desktop::focusState()->window()->grouping().group()->add(m_self.lock());
 -    } else
 +    } else {
-+        // a window no arrangement of its workspace can tile at its minimum size opens floating, like one whose max size is smaller than its tile
++        // a window opens floating when no arrangement of its workspace can tile it within its size limits
 +        if (const auto SPACE = m_workspace->space(); SPACE && !m_target->floating() && !SPACE->fitsNewTiledTarget(m_target))
 +            m_target->setFloating(true);
 +
@@ -107,6 +116,12 @@ index 0c96988..84faa55 100644
  
      if (!m_grouping->group() && (m_grouping->rules() & GROUP_SET))
          CGroup::create({m_self});
+ 
+-    updateWindowData();
+-
+     if (m_target->floating()) {
+         // all new floating windows are allowed over existing FS windows.
+         m_fullscreenPolicy->setAllowedOverFullscreen(true);
 @@ -1891,6 +1897,14 @@ void CWindow::onGeometryChanged(const CBox& box) {
          unmanagedSetGeometry(box);
  }
@@ -203,7 +218,7 @@ index 9b0d6b9..dcb8e0c 100644
              CHyprSignalListener setGeometry;
              CHyprSignalListener activate;
 diff --git a/src/layout/algorithm/Algorithm.cpp b/src/layout/algorithm/Algorithm.cpp
-index 0247f1b..f7f411e 100644
+index 0247f1b..e757c5f 100644
 --- a/src/layout/algorithm/Algorithm.cpp
 +++ b/src/layout/algorithm/Algorithm.cpp
 @@ -121,6 +121,10 @@ std::optional<Vector2D> CAlgorithm::predictSizeForNewTiledTarget() {
@@ -217,6 +232,15 @@ index 0247f1b..f7f411e 100644
  void CAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRectCorner corner) {
      if (target->floating())
          m_floating->resizeTarget(Δ, target, corner);
+@@ -199,7 +203,7 @@ void CAlgorithm::updateTiledAlgo(UP<ITiledAlgorithm>&& algo) {
+     const auto FOCUSED_WINDOW = Desktop::focusState()->window();
+     const auto FOCUSED_TARGET = FOCUSED_WINDOW ? FOCUSED_WINDOW->layoutTarget() : nullptr;
+ 
+-    for (const auto& t : m_tiledTargets) {
++    for (const auto& t : std::vector{m_tiledTargets}) {
+         const auto TARGET = t.lock();
+         if (!TARGET)
+             continue;
 diff --git a/src/layout/algorithm/Algorithm.hpp b/src/layout/algorithm/Algorithm.hpp
 index 57d824a..bc0c648 100644
 --- a/src/layout/algorithm/Algorithm.hpp
@@ -230,14 +254,14 @@ index 57d824a..bc0c648 100644
          void                          recalculate(eRecalculateReason reason = RECALCULATE_REASON_UNKNOWN);
          void                          recenter(SP<ITarget> t);
 diff --git a/src/layout/algorithm/TiledAlgorithm.hpp b/src/layout/algorithm/TiledAlgorithm.hpp
-index 75977c4..2c850c8 100644
+index 75977c4..7836da2 100644
 --- a/src/layout/algorithm/TiledAlgorithm.hpp
 +++ b/src/layout/algorithm/TiledAlgorithm.hpp
 @@ -19,6 +19,11 @@ namespace Layout {
  
          virtual SP<ITarget> getNextCandidate(SP<ITarget> old) = 0;
  
-+        // whether a new target can be tiled without leaving any target less than its tiled minimum size
++        // whether a new target can be tiled within its max size without leaving any target less than its tiled minimum size
 +        virtual bool fitsNewTarget(SP<ITarget> target) {
 +            return true;
 +        }
@@ -246,10 +270,10 @@ index 75977c4..2c850c8 100644
          // typeid alone cannot identify the selected layout instance.
          virtual std::optional<std::string> layoutName() const {
 diff --git a/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.cpp b/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.cpp
-index 8a79798..9ee3046 100644
+index 8a79798..79f31c6 100644
 --- a/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.cpp
 +++ b/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.cpp
-@@ -25,60 +25,149 @@ using namespace Layout::Tiled;
+@@ -25,60 +25,159 @@ using namespace Layout::Tiled;
  
  using namespace Hyprutils::String;
  
@@ -407,9 +431,19 @@ index 8a79798..9ee3046 100644
 +    const double SECOND_MIN      = minExtentAlongSplit(SECOND, SPLITTOP, SPLITTOP ? AVAILABLE.w : AVAILABLE.h);
 +    const double PREFERRED_SIZE  = START + SIZE / 2.0 * node->splitRatio - AVAILABLE_START;
 +
-+    // when no split leaves both children their minimum size, both fall short in proportion to what they need
-+    const double FIRST_SIZE = FIRST_MIN + SECOND_MIN <= AVAILABLE_SIZE ? std::clamp(PREFERRED_SIZE, FIRST_MIN, AVAILABLE_SIZE - SECOND_MIN) :
-+                                                                         AVAILABLE_SIZE * FIRST_MIN / (FIRST_MIN + SECOND_MIN);
++    const double FIRST_SIZE = [&] {
++        if (FIRST_MIN + SECOND_MIN <= AVAILABLE_SIZE)
++            return std::clamp(PREFERRED_SIZE, FIRST_MIN, AVAILABLE_SIZE - SECOND_MIN);
++
++        // a child too big for the whole split overflows on its own and leaves the other its minimum size
++        if (FIRST_MIN > AVAILABLE_SIZE && SECOND_MIN <= AVAILABLE_SIZE)
++            return AVAILABLE_SIZE - SECOND_MIN;
++        if (SECOND_MIN > AVAILABLE_SIZE && FIRST_MIN <= AVAILABLE_SIZE)
++            return FIRST_MIN;
++
++        // children that each fit alone but not together fall short in proportion to what they need
++        return AVAILABLE_SIZE * FIRST_MIN / (FIRST_MIN + SECOND_MIN);
++    }();
 +    const double SPLIT      = std::clamp(AVAILABLE_START + FIRST_SIZE, START, START + SIZE);
 +
 +    if (SPLITTOP) {
@@ -423,11 +457,11 @@ index 8a79798..9ee3046 100644
 +    recalcSizePosRecursive(node->children[0]);
 +    recalcSizePosRecursive(node->children[1]);
 +}
- 
++
 +void CDwindleAlgorithm::newTarget(SP<ITarget> target) {
 +    addTarget(target);
 +}
-+
+ 
 +SP<SDwindleNodeData> CDwindleAlgorithm::openingNode(SP<ITarget> target) {
      const auto  PMONITOR   = m_parent->space()->workspace()->m_monitor;
      const auto  PWORKSPACE = m_parent->space()->workspace();
@@ -442,7 +476,7 @@ index 8a79798..9ee3046 100644
  
      SP<SDwindleNodeData> OPENINGON;
  
-@@ -106,17 +195,8 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
+@@ -106,17 +205,8 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
      } else
          OPENINGON = getFirstNode();
  
@@ -461,7 +495,7 @@ index 8a79798..9ee3046 100644
          for (auto& node : m_dwindleNodesData) {
              auto locked = node->pTarget.lock();
              if (locked && locked != target) {
-@@ -126,6 +206,47 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
+@@ -126,6 +216,42 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
          }
      }
  
@@ -469,8 +503,14 @@ index 8a79798..9ee3046 100644
 +}
 +
 +bool CDwindleAlgorithm::fitsNewTarget(SP<ITarget> target) {
++    const auto OPENINGON = openingNode(target);
++
++    const auto PREDSIZEMAX = OPENINGON ? Vector2D(OPENINGON->box.w, OPENINGON->box.h) : m_parent->space()->workspace()->m_monitor->m_size;
++    if (const auto MAXSIZE = target->maxSize().value_or(Math::VECTOR2D_MAX); MAXSIZE.x < PREDSIZEMAX.x || MAXSIZE.y < PREDSIZEMAX.y)
++        return false;
++
 +    auto minSizesWithTarget = minSizes(target);
-+    if (const auto OPENINGON = openingNode(target)) {
++    if (OPENINGON) {
 +        minSizesWithTarget = anySplitMinSizes(minSizes(OPENINGON), minSizesWithTarget);
 +        for (auto child = OPENINGON, parent = OPENINGON->pParent.lock(); parent; child = parent, parent = parent->pParent.lock()) {
 +            minSizesWithTarget = anySplitMinSizes(minSizesWithTarget, minSizes(parent->children[0] == child ? parent->children[1].lock() : parent->children[0].lock()));
@@ -486,8 +526,6 @@ index 8a79798..9ee3046 100644
 +    const auto PNODE = m_dwindleNodesData.emplace_back(makeShared<SDwindleNodeData>());
 +    PNODE->self      = PNODE;
 +
-+    const auto  PMONITOR = m_parent->space()->workspace()->m_monitor;
-+
 +    static auto PDEFAULTSPLIT = CConfigValue<Config::FLOAT>("dwindle:default_split_ratio");
 +
 +    // Populate the node with our window's data
@@ -497,19 +535,10 @@ index 8a79798..9ee3046 100644
 +    const auto MOUSECOORDS = m_overrideFocalPoint.value_or(g_pInputManager->getMouseCoordsInternal());
 +    auto       OPENINGON   = openingNode(target);
 +
-+    // first, check if OPENINGON isn't too big.
-+    const auto PREDSIZEMAX = OPENINGON ? Vector2D(OPENINGON->box.w, OPENINGON->box.h) : PMONITOR->m_size;
-+    if (const auto MAXSIZE = target->maxSize().value_or(Math::VECTOR2D_MAX); MAXSIZE.x < PREDSIZEMAX.x || MAXSIZE.y < PREDSIZEMAX.y) {
-+        // we can't continue. make it floating.
-+        std::erase(m_dwindleNodesData, PNODE);
-+        m_parent->setFloating(target, true, true);
-+        return;
-+    }
-+
      // if it's the first, it's easy. Make it maximise-sized.
      if (!OPENINGON || OPENINGON->pTarget.lock() == target) {
          PNODE->box = WORK_AREA;
-@@ -254,7 +375,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
+@@ -254,7 +380,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
      OPENINGON->pParent = NEWPARENT;
      PNODE->pParent     = NEWPARENT;
  
@@ -518,7 +547,7 @@ index 8a79798..9ee3046 100644
  
      calculateWorkspace();
  }
-@@ -315,10 +436,9 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+@@ -315,10 +441,9 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
  
      const auto PNODE = getNodeFromTarget(target);
  
@@ -530,7 +559,7 @@ index 8a79798..9ee3046 100644
      static auto PSMARTRESIZING = CConfigValue<Config::INTEGER>("dwindle:smart_resizing");
  
      // get some data about our window
-@@ -354,13 +474,13 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+@@ -354,13 +479,13 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
          for (auto PCURRENT = PNODE; PCURRENT && PCURRENT->pParent; PCURRENT = PCURRENT->pParent.lock()) {
              const auto PPARENT = PCURRENT->pParent;
  
@@ -548,7 +577,7 @@ index 8a79798..9ee3046 100644
                  PHINNER = PCURRENT;
  
              if (PVOUTER && PHOUTER)
-@@ -368,33 +488,33 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+@@ -368,33 +493,33 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
          }
  
          if (PHOUTER) {
@@ -598,7 +627,7 @@ index 8a79798..9ee3046 100644
          }
      } else {
          // get the correct containers to apply splitratio to
-@@ -403,7 +523,7 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+@@ -403,7 +528,7 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
          if (!PPARENT)
              return; // the only window on a workspace, ignore
  
@@ -607,7 +636,7 @@ index 8a79798..9ee3046 100644
  
          // Get the parent's parent
          auto                          PPARENT2 = PPARENT->pParent;
-@@ -424,31 +544,31 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+@@ -424,31 +549,31 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
          if (!PPARENT2) {
              if (PARENTSIDEBYSIDE) {
                  allowedMovement.x *= 2.f / PPARENT->box.w;
@@ -648,7 +677,7 @@ index 8a79798..9ee3046 100644
              }
  
              return;
-@@ -461,10 +581,10 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+@@ -461,10 +586,10 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
          allowedMovement.x *= 2.f / SIDECONTAINER->box.w;
          allowedMovement.y *= 2.f / TOPCONTAINER->box.h;
  
@@ -663,7 +692,7 @@ index 8a79798..9ee3046 100644
      }
  
      // snap all windows, don't animate resizes if they are manual
-@@ -577,10 +697,10 @@ void CDwindleAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection di
+@@ -577,10 +702,10 @@ void CDwindleAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection di
      const auto PARENT = PNODE->pParent;
      if (PARENT) {
          // clang-format off
@@ -678,7 +707,7 @@ index 8a79798..9ee3046 100644
          ) {
              // clang-format on
              m_overrideDirection = dir;
-@@ -622,7 +742,7 @@ void CDwindleAlgorithm::calculateWorkspace() {
+@@ -622,7 +747,7 @@ void CDwindleAlgorithm::calculateWorkspace() {
  
      if (TOPNODE) {
          TOPNODE->box = m_parent->space()->workArea();
@@ -687,7 +716,7 @@ index 8a79798..9ee3046 100644
      }
  }
  
-@@ -761,10 +881,10 @@ Config::ErrorResult CDwindleAlgorithm::layoutMsg(const std::string_view& sv) {
+@@ -761,10 +886,10 @@ Config::ErrorResult CDwindleAlgorithm::layoutMsg(const std::string_view& sv) {
          if (!delta)
              return Config::configError(std::format("failed to parse \"{}\" as a delta", ratio), Config::eConfigErrorLevel::ERROR, Config::eConfigErrorCode::INVALID_ARGUMENT);
  
@@ -700,7 +729,7 @@ index 8a79798..9ee3046 100644
      } else
          return Config::configError(std::format("Unknown dwindle layoutmsg: {}", sv), Config::eConfigErrorLevel::ERROR, Config::eConfigErrorCode::INVALID_ARGUMENT);
  
-@@ -780,7 +900,7 @@ bool CDwindleAlgorithm::toggleSplit(SP<SDwindleNodeData> x) {
+@@ -780,7 +905,7 @@ bool CDwindleAlgorithm::toggleSplit(SP<SDwindleNodeData> x) {
  
      x->pParent->splitTop = !x->pParent->splitTop;
  
@@ -709,7 +738,7 @@ index 8a79798..9ee3046 100644
  
      return true;
  }
-@@ -791,7 +911,7 @@ bool CDwindleAlgorithm::swapSplit(SP<SDwindleNodeData> x) {
+@@ -791,7 +916,7 @@ bool CDwindleAlgorithm::swapSplit(SP<SDwindleNodeData> x) {
  
      std::swap(x->pParent->children[0], x->pParent->children[1]);
  
@@ -718,7 +747,7 @@ index 8a79798..9ee3046 100644
  
      return true;
  }
-@@ -830,7 +950,7 @@ void CDwindleAlgorithm::rotateSplit(SP<SDwindleNodeData> x, int angle) {
+@@ -830,7 +955,7 @@ void CDwindleAlgorithm::rotateSplit(SP<SDwindleNodeData> x, int angle) {
      if (shouldSwap)
          std::swap(pParent->children[0], pParent->children[1]);
  
@@ -727,7 +756,7 @@ index 8a79798..9ee3046 100644
  }
  
  bool CDwindleAlgorithm::moveToRoot(SP<SDwindleNodeData> x, bool stable) {
-@@ -862,7 +982,7 @@ bool CDwindleAlgorithm::moveToRoot(SP<SDwindleNodeData> x, bool stable) {
+@@ -862,7 +987,7 @@ bool CDwindleAlgorithm::moveToRoot(SP<SDwindleNodeData> x, bool stable) {
      if (stable)
          std::swap(pRoot->children[0], pRoot->children[1]);
  
@@ -782,10 +811,18 @@ index cf54408..90d1c97 100644
          SP<SDwindleNodeData>    getNodeFromTarget(SP<ITarget>);
          int                     getNodes();
 diff --git a/src/layout/algorithm/tiled/scrolling/ScrollTapeController.cpp b/src/layout/algorithm/tiled/scrolling/ScrollTapeController.cpp
-index 36ca95c..91e462b 100644
+index 36ca95c..92063e5 100644
 --- a/src/layout/algorithm/tiled/scrolling/ScrollTapeController.cpp
 +++ b/src/layout/algorithm/tiled/scrolling/ScrollTapeController.cpp
-@@ -118,11 +118,9 @@ double CScrollTapeController::calculateMaxExtent(const CBox& usableArea, bool fu
+@@ -3,6 +3,7 @@
+ #include "../../../../config/ConfigValue.hpp"
+ #include <algorithm>
+ #include <cmath>
++#include <ranges>
+ 
+ using namespace Layout::Tiled;
+ 
+@@ -118,11 +119,9 @@ double CScrollTapeController::calculateMaxExtent(const CBox& usableArea, bool fu
      if (fullscreenOnOne && m_strips.size() == 1)
          return getPrimary(usableArea.size());
  
@@ -800,7 +837,7 @@ index 36ca95c..91e462b 100644
      }
  
      return total;
-@@ -132,12 +130,9 @@ double CScrollTapeController::calculateStripStart(size_t stripIndex, const CBox&
+@@ -132,12 +131,9 @@ double CScrollTapeController::calculateStripStart(size_t stripIndex, const CBox&
      if (stripIndex >= m_strips.size())
          return 0.0;
  
@@ -815,7 +852,7 @@ index 36ca95c..91e462b 100644
      }
  
      return current;
-@@ -152,7 +147,76 @@ double CScrollTapeController::calculateStripSize(size_t stripIndex, const CBox&
+@@ -152,7 +148,83 @@ double CScrollTapeController::calculateStripSize(size_t stripIndex, const CBox&
      if (fullscreenOnOne && m_strips.size() == 1)
          return usablePrimary;
  
@@ -855,9 +892,16 @@ index 36ca95c..91e462b 100644
 +
 +    const double minTotal = std::ranges::fold_left(minSizes, 0.0, std::plus{});
 +    if (minTotal > usableSecondary) {
-+        // every target falls short in proportion to what it needs
++        // targets too big for the whole strip overflow on their own and leave the others their minimum size;
++        // targets that each fit alone but not together fall short in proportion to what they need
++        const auto   oversized      = [usableSecondary](double minSize) { return minSize > usableSecondary; };
++        const double oversizedTotal = std::ranges::fold_left(minSizes | std::views::filter(oversized), 0.0, std::plus{});
++        const double fittingTotal   = minTotal - oversizedTotal;
 +        for (size_t i = 0; i < sizes.size(); ++i) {
-+            sizes[i] = usableSecondary * minSizes[i] / minTotal;
++            if (fittingTotal > usableSecondary)
++                sizes[i] = oversized(minSizes[i]) ? 0.0 : usableSecondary * minSizes[i] / fittingTotal;
++            else
++                sizes[i] = oversized(minSizes[i]) ? (usableSecondary - fittingTotal) * minSizes[i] / oversizedTotal : minSizes[i];
 +        }
 +        return sizes;
 +    }
@@ -893,7 +937,7 @@ index 36ca95c..91e462b 100644
  }
  
  CBox CScrollTapeController::calculateStripBox(size_t stripIndex, const CBox& usableArea, const Vector2D& workspaceOffset, bool fullscreenOnOne) {
-@@ -199,15 +263,15 @@ CBox CScrollTapeController::calculateTargetBox(size_t stripIndex, size_t targetI
+@@ -199,15 +271,15 @@ CBox CScrollTapeController::calculateTargetBox(size_t stripIndex, size_t targetI
      if (targetIndex >= strip.targetSizes.size())
          return {};
  
@@ -934,10 +978,27 @@ index 6b4b35f..efd2ba3 100644
          Vector2D                makeVector(double primary, double secondary) const;
      };
 diff --git a/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp b/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp
-index 16fb15e..ad01c0d 100644
+index 16fb15e..64ac771 100644
 --- a/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp
 +++ b/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp
-@@ -71,6 +71,14 @@ void SColumnData::setColumnWidth(float width) {
+@@ -30,6 +30,8 @@
+ #include <hyprutils/string/ConstVarList.hpp>
+ #include <hyprutils/utils/ScopeGuard.hpp>
+ 
++#include <ranges>
++
+ using namespace Hyprutils::String;
+ using namespace Hyprutils::Utils;
+ using namespace Layout;
+@@ -38,7 +40,6 @@ using namespace Layout::Tiled;
+ constexpr float MIN_COLUMN_WIDTH = 0.05F;
+ constexpr float MAX_COLUMN_WIDTH = 1.F;
+ constexpr float MIN_ROW_HEIGHT   = 0.1F;
+-constexpr float MAX_ROW_HEIGHT   = 1.F;
+ 
+ //
+ float SColumnData::getColumnWidth() const {
+@@ -71,6 +72,14 @@ void SColumnData::setColumnWidth(float width) {
      sd->controller->getStrip(idx).size = width;
  }
  
@@ -952,7 +1013,7 @@ index 16fb15e..ad01c0d 100644
  float SColumnData::getTargetSize(size_t idx) const {
      if (!scrollingData || !scrollingData->controller)
          return 1.F;
-@@ -801,10 +809,7 @@ void CScrollingAlgorithm::removeTarget(SP<ITarget> target) {
+@@ -801,10 +810,7 @@ void CScrollingAlgorithm::removeTarget(SP<ITarget> target) {
  
      if (!m_scrollingData->next(DATA->column.lock()) && DATA->column->targetDatas.size() <= 1) {
          // move the view if this is the last column
@@ -964,7 +1025,7 @@ index 16fb15e..ad01c0d 100644
      }
  
      DATA->column->remove(target);
-@@ -870,7 +875,7 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
+@@ -870,7 +876,7 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
  
      if (RESIZING_LEFT) {
          // resize from left edge (inner edge) - grow/shrink column width and adjust offset to keep RIGHT edge stationary
@@ -973,7 +1034,7 @@ index 16fb15e..ad01c0d 100644
          const float requestedDelta = -(float)DELTA_AS_PERC.x; // negative delta means grow when dragging left
          float       actualDelta    = requestedDelta;
  
-@@ -891,7 +896,7 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
+@@ -891,7 +897,7 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
  
      } else {
          // resize from right edge (outer edge) - adjust column width only, keep left edge fixed
@@ -982,55 +1043,63 @@ index 16fb15e..ad01c0d 100644
          const float requestedDelta = (float)DELTA_AS_PERC.x;
          float       actualDelta    = requestedDelta;
  
-@@ -912,6 +917,13 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
+@@ -908,10 +914,11 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
+             CURR_COLUMN->setColumnWidth(oldWidth + actualDelta);
+     }
+ 
+-    if (DATA->column->targetDatas.size() > 1) {
++    if (DATA->column->targetDatas.size() > 1 && modDelta.y != 0) {
          const auto& CURR_TD = DATA;
          const auto  NEXT_TD = DATA->column->next(DATA);
          const auto  PREV_TD = DATA->column->prev(DATA);
-+        const auto  SHOWN   = m_scrollingData->controller->calculateTargetSizes(COL_IDX, USABLE);
-+
-+        // rows resize from the sizes they show, which minimum sizes can make differ from the sizes they were given
-+        for (size_t i = 0; i < SHOWN.size(); ++i) {
-+            CURR_COLUMN->setTargetSize(i, SHOWN[i] / (isPrimaryHoriz ? USABLE.h : USABLE.w));
-+        }
 +
          if (corner == CORNER_NONE) {
              if (!PREV_TD)
                  corner = CORNER_BOTTOMRIGHT;
-@@ -922,21 +934,25 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
+@@ -921,26 +928,27 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
+             }
          }
  
-         if (edgeBottom(corner) && NEXT_TD) {
+-        if (edgeBottom(corner) && NEXT_TD) {
 -            float nextSize = CURR_COLUMN->getTargetSize(NEXT_TD);
 -            float currSize = CURR_COLUMN->getTargetSize(CURR_TD);
-+            float       nextSize = CURR_COLUMN->getTargetSize(NEXT_TD);
-+            float       currSize = CURR_COLUMN->getTargetSize(CURR_TD);
-+            const float LOWEST   = -currSize + MIN_ROW_HEIGHT;
-+            const float HIGHEST  = nextSize - MIN_ROW_HEIGHT;
++        const auto UPPER_TD = edgeBottom(corner) ? CURR_TD : PREV_TD;
++        const auto LOWER_TD = edgeBottom(corner) ? NEXT_TD : CURR_TD;
  
 -            if (!(nextSize <= MIN_ROW_HEIGHT && modDelta.y >= 0)) {
 -                float adjust = std::clamp((float)(modDelta.y / USABLE.h), (-currSize + MIN_ROW_HEIGHT), (nextSize - MIN_ROW_HEIGHT));
-+            if (!(nextSize <= MIN_ROW_HEIGHT && modDelta.y >= 0) && LOWEST <= HIGHEST) {
-+                float adjust = std::clamp((float)(modDelta.y / USABLE.h), LOWEST, HIGHEST);
++        if (UPPER_TD && LOWER_TD) {
++            const auto   SHOWN     = m_scrollingData->controller->calculateTargetSizes(COL_IDX, USABLE);
++            const double SECONDARY = isPrimaryHoriz ? USABLE.h : USABLE.w;
  
-                 CURR_COLUMN->setTargetSize(NEXT_TD, std::clamp(nextSize - adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
-                 CURR_COLUMN->setTargetSize(CURR_TD, std::clamp(currSize + adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
+-                CURR_COLUMN->setTargetSize(NEXT_TD, std::clamp(nextSize - adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
+-                CURR_COLUMN->setTargetSize(CURR_TD, std::clamp(currSize + adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
++            // rows resize from the sizes they show, which minimum sizes can make differ from the sizes they were given
++            if (std::ranges::any_of(std::views::iota(size_t{0}, SHOWN.size()), [&](size_t i) { return SHOWN[i] != CURR_COLUMN->getTargetSize(i) * SECONDARY; })) {
++                for (size_t i = 0; i < SHOWN.size(); ++i) {
++                    CURR_COLUMN->setTargetSize(i, SHOWN[i] / SECONDARY);
++                }
              }
-         } else if (edgeTop(corner) && PREV_TD) {
+-        } else if (edgeTop(corner) && PREV_TD) {
 -            float prevSize = CURR_COLUMN->getTargetSize(PREV_TD);
 -            float currSize = CURR_COLUMN->getTargetSize(CURR_TD);
-+            float       prevSize = CURR_COLUMN->getTargetSize(PREV_TD);
-+            float       currSize = CURR_COLUMN->getTargetSize(CURR_TD);
-+            const float LOWEST   = -(prevSize - MIN_ROW_HEIGHT);
-+            const float HIGHEST  = currSize - MIN_ROW_HEIGHT;
  
 -            if (!((prevSize <= MIN_ROW_HEIGHT && modDelta.y <= 0) || (currSize <= MIN_ROW_HEIGHT && delta.y >= 0))) {
 -                float adjust = std::clamp((float)(modDelta.y / USABLE.h), -(prevSize - MIN_ROW_HEIGHT), (currSize - MIN_ROW_HEIGHT));
-+            if (!((prevSize <= MIN_ROW_HEIGHT && modDelta.y <= 0) || (currSize <= MIN_ROW_HEIGHT && delta.y >= 0)) && LOWEST <= HIGHEST) {
-+                float adjust = std::clamp((float)(modDelta.y / USABLE.h), LOWEST, HIGHEST);
++            // a drag moves the edge between two rows its own way only, never pushing a row under the minimum row height it is not already under
++            const float UPPER_SIZE = CURR_COLUMN->getTargetSize(UPPER_TD);
++            const float LOWER_SIZE = CURR_COLUMN->getTargetSize(LOWER_TD);
++            const float ADJUST     = std::clamp((float)(modDelta.y / USABLE.h), std::min(MIN_ROW_HEIGHT - UPPER_SIZE, 0.F), std::max(LOWER_SIZE - MIN_ROW_HEIGHT, 0.F));
  
-                 CURR_COLUMN->setTargetSize(PREV_TD, std::clamp(prevSize + adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
-                 CURR_COLUMN->setTargetSize(CURR_TD, std::clamp(currSize - adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
-@@ -1329,15 +1345,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
+-                CURR_COLUMN->setTargetSize(PREV_TD, std::clamp(prevSize + adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
+-                CURR_COLUMN->setTargetSize(CURR_TD, std::clamp(currSize - adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
+-            }
++            CURR_COLUMN->setTargetSize(UPPER_TD, UPPER_SIZE + ADJUST);
++            CURR_COLUMN->setTargetSize(LOWER_TD, LOWER_SIZE - ADJUST);
+         }
+     }
+ 
+@@ -1329,15 +1337,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
  
              WDATA->column->setColumnWidth(1.F);
  
@@ -1047,7 +1116,7 @@ index 16fb15e..ad01c0d 100644
              m_scrollingData->recalculate();
          } else if (ARGS[1] == "expand") {
              // fit active column to take up as much space as it can without pushing others offscreen
-@@ -1345,7 +1353,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
+@@ -1345,7 +1345,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
              SP<SColumnData> USED_COL;
              for (const auto& COL : m_scrollingData->columns) {
                  if (COL != WDATA->column && m_scrollingData->visible(COL))
@@ -1056,7 +1125,7 @@ index 16fb15e..ad01c0d 100644
                  else
                      USED_COL = COL;
              }
-@@ -1387,14 +1395,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
+@@ -1387,14 +1387,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
              if (!begun)
                  return notFound("couldn't find beginning");
  
@@ -1072,7 +1141,7 @@ index 16fb15e..ad01c0d 100644
              m_scrollingData->recalculate();
          } else if (ARGS[1] == "tobeg") {
              // fit all columns on screen that start from the current and end on the last
-@@ -1441,21 +1442,13 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
+@@ -1441,21 +1434,13 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
              if (!begun)
                  return {};
  
@@ -1096,7 +1165,7 @@ index 16fb15e..ad01c0d 100644
              m_scrollingData->recalculate();
          }
      } else if (ARGS[0] == "focus") {
-@@ -1970,6 +1963,14 @@ eScrollDirection CScrollingAlgorithm::getDynamicDirection() {
+@@ -1970,6 +1955,14 @@ eScrollDirection CScrollingAlgorithm::getDynamicDirection() {
          return SCROLL_DIR_RIGHT; // default
  }
  
@@ -1230,7 +1299,7 @@ index ab0894f..bcc2e18 100644
          virtual void                                                warpPositionSize();
          virtual void                                                onUpdateSpace();
 diff --git a/src/layout/target/WindowTarget.cpp b/src/layout/target/WindowTarget.cpp
-index f987135..a9227ab 100644
+index f987135..d37b8e7 100644
 --- a/src/layout/target/WindowTarget.cpp
 +++ b/src/layout/target/WindowTarget.cpp
 @@ -113,7 +113,7 @@ void CWindowTarget::updatePos(uint8_t flags) {
@@ -1275,7 +1344,7 @@ index f987135..a9227ab 100644
      wb.round(); // avoid rounding mess
  
      m_window->setBox(wb);
-@@ -418,6 +405,42 @@ std::optional<Vector2D> CWindowTarget::maxSize() {
+@@ -418,6 +405,44 @@ std::optional<Vector2D> CWindowTarget::maxSize() {
      return m_window->backend().geometryHints(Desktop::View::eBackendState::BACKEND_STATE_CURRENT).maxSize;
  }
  
@@ -1295,8 +1364,10 @@ index f987135..a9227ab 100644
 +
 +    static const Vector2D MIN_TILED_WINDOW_SIZE = {200, 100};
 +
++    // decorations reserve their area once they are first positioned, after a window is placed, so the border counts up front
++    const Vector2D        BORDER   = {sc<double>(m_window->presentation().borderSize()), sc<double>(m_window->presentation().borderSize())};
 +    const auto            RESERVED = m_window->getFullWindowReservedArea();
-+    return clientMinSize().getComponentMax(MIN_TILED_WINDOW_SIZE) + RESERVED.topLeft + RESERVED.bottomRight;
++    return clientMinSize().getComponentMax(MIN_TILED_WINDOW_SIZE) + RESERVED.topLeft.getComponentMax(BORDER) + RESERVED.bottomRight.getComponentMax(BORDER);
 +}
 +
 +// a client never draws below its minimum size, so a box too small for it is overflowed rather than cropping the client
