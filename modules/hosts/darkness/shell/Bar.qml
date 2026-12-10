@@ -3,28 +3,16 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 
 PanelWindow {
     id: root
-
-    readonly property PwNodeAudio audio: Pipewire.defaultAudioSink?.audio ?? null
-
-    function setVolume(volume: real): void {
-        root.audio.muted = false;
-        root.audio.volume = Math.max(0, Math.min(1, volume));
-    }
 
     anchors { bottom: true; left: true; right: true }
     implicitHeight: 40
     color: Theme.deep
     WlrLayershell.namespace: "darkness-bar"
     WlrLayershell.layer: Desk.homeActive ? WlrLayer.Overlay : WlrLayer.Top
-
-    PwObjectTracker {
-        objects: [Pipewire.defaultAudioSink]
-    }
 
     SystemClock {
         id: clock
@@ -64,41 +52,35 @@ PanelWindow {
         }
 
         BarButton {
-            visible: root.audio !== null
-            icon: root.audio?.muted ? "volume_off" : "volume_up"
-            onClicked: root.audio.muted = !root.audio.muted
+            visible: Sound.audio !== null
+            icon: Sound.icon
+            onClicked: Sound.toggleMuted()
         }
 
         Item {
-            id: slider
-
-            visible: root.audio !== null
+            visible: Sound.audio !== null
             implicitWidth: 180
             implicitHeight: 32
 
-            Rectangle {
-                id: track
-
+            Meter {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
-                height: 10
-                radius: 5
-                color: Theme.raised
-
-                Rectangle {
-                    width: (root.audio?.volume ?? 0) * parent.width
-                    height: parent.height
-                    radius: parent.radius
-                    color: root.audio?.muted ? Theme.muted : Theme.gold
-                }
             }
 
             MouseArea {
                 anchors.fill: parent
-                onPressed: mouse => root.setVolume(mouse.x / width)
-                onPositionChanged: mouse => root.setVolume(mouse.x / width)
-                onWheel: wheel => root.setVolume(root.audio.volume + Math.sign(wheel.angleDelta.y) * 0.05)
+                onPressed: mouse => Sound.setVolume(mouse.x / width)
+                onPositionChanged: mouse => Sound.setVolume(mouse.x / width)
+                onWheel: wheel => Sound.setVolume(Sound.volume + Math.sign(wheel.angleDelta.y) * 0.05)
             }
+        }
+
+        Label {
+            visible: Sound.audio !== null
+            Layout.preferredWidth: 50
+            horizontalAlignment: Text.AlignRight
+            text: Sound.percent
+            font.pixelSize: 17
         }
 
         Label {

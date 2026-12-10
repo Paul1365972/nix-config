@@ -6,6 +6,7 @@ import Quickshell.Io
 ShellRoot {
     Home {}
     Bar {}
+    VolumeOverlay {}
 
     IpcHandler {
         target: "home"
