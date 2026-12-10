@@ -57,7 +57,7 @@ Singleton {
             return { description: id.slice(0, cut), standard: id.slice(cut + separator.length), chord: keys ? Board.chord(keys.mask, keys.key) : "", met: false };
         });
         const bound = binds.filter(bind => bind.has_description && bind.submap === "").map(bind => {
-            const chord = Board.chord(bind.modmask & Board.modifierMask, bind.key !== "" ? bind.key : `code:${bind.keycode}`);
+            const chord = Board.chord(bind.modmask & Board.modifierMask, bind.key !== "" ? bind.key : Keymap.symbolAt(bind.keycode) || `code:${bind.keycode}`);
             const override = wanted.find(candidate => !candidate.met && candidate.chord === chord && candidate.description === bind.description);
             if (override)
                 override.met = true;
@@ -131,10 +131,36 @@ Singleton {
 
     function refresh(): void {
         reader.running = true;
+        Keymap.refresh();
+    }
+
+    function renamed(chosen: var): var {
+        const next = {};
+        for (const id of Object.keys(chosen)) {
+            const keys = Board.parsed(chosen[id]);
+            const code = /^code:(\d+)$/.exec(keys.key);
+            const key = code === null ? "" : Keymap.symbolAt(Number(code[1]));
+            const standard = Board.parsed(id.slice(id.lastIndexOf(separator) + separator.length));
+            if (key === "")
+                next[id] = chosen[id];
+            else if (Board.chord(keys.mask, key) !== Board.chord(standard.mask, standard.key))
+                next[id] = Board.written(keys.mask, key);
+        }
+        return next;
     }
 
     function evaluate(code: string, done: var): void {
         job.createObject(root, { command: ["hyprctl", "eval", code], done: done });
+    }
+
+    Connections {
+        target: Keymap
+
+        function onSymbolsChanged(): void {
+            const next = root.renamed(root.overrides);
+            if (JSON.stringify(next) !== JSON.stringify(root.overrides))
+                root.store(next);
+        }
     }
 
     FileView {
@@ -144,7 +170,7 @@ Singleton {
         printErrors: false
         onSaved: root.evaluate("require(\"keybinds\").apply()", (exitCode, output) => {
             root.failure = exitCode === 0 && output === "ok" ? "" : output.split("\n")[0] || "Hyprland did not answer";
-            root.refresh();
+            reader.running = true;
         })
     }
 

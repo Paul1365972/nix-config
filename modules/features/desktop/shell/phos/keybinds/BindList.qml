@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.services
 import qs.components
 import "KeyboardLayout.js" as Board
 
@@ -94,7 +95,7 @@ ListView {
                             id: chord
                             visible: !choice.modelData.unbound
                             anchors.centerIn: parent
-                            caps: choice.modelData.unbound ? [] : Board.caps(choice.modelData.mask, choice.modelData.key)
+                            caps: choice.modelData.unbound ? [] : Board.caps(choice.modelData.mask, choice.modelData.key, Keymap.spellings)
                         }
 
                         Txt {

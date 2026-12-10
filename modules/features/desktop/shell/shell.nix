@@ -189,6 +189,31 @@ _: {
               '';
             })
             (writeShellApplication {
+              name = "phos-keymap";
+              runtimeInputs = [
+                jq
+                libxkbcommon
+              ];
+              text = ''
+                setting() {
+                  hyprctl -j getoption "input:kb_$1" | jq --raw-output 'select(.str != "[[EMPTY]]").str'
+                }
+
+                file=$(setting file)
+                if [[ -n $file ]]; then
+                  exec xkbcli compile-keymap --keymap "$file"
+                fi
+                arguments=()
+                for name in rules model layout variant options; do
+                  value=$(setting "$name")
+                  if [[ -n $value ]]; then
+                    arguments+=("--$name" "$value")
+                  fi
+                done
+                exec xkbcli compile-keymap "''${arguments[@]}"
+              '';
+            })
+            (writeShellApplication {
               name = "brightness-step";
               runtimeInputs = [
                 brightnessctl

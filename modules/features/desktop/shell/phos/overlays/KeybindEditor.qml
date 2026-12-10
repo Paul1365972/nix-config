@@ -35,11 +35,7 @@ Overlay {
     }
 
     function nameOf(event: var): string {
-        const drawn = Board.keyAt(event.nativeScanCode);
-        if (drawn)
-            return drawn.modifier > 0 ? "" : drawn.name;
-        const media = Object.keys(Board.mediaKeys).find(name => Qt[`Key_${name}`] === event.key);
-        return media ? Board.mediaKeys[media] : event.nativeScanCode > 0 ? `code:${event.nativeScanCode}` : "";
+        return modifierKeys[event.key] === undefined ? Keymap.symbolAt(event.nativeScanCode) : "";
     }
 
     function select(bind: var): void {
@@ -121,6 +117,7 @@ Overlay {
                     Layout.fillWidth: true
                     Layout.leftMargin: 8
                     text: Keybinds.failure !== "" ? `Hyprland did not apply the change: ${Keybinds.failure}`
+                        : Keymap.failure !== "" ? `Recording keys needs the keyboard map, which failed: ${Keymap.failure}`
                         : Keybinds.unapplied ? "Some changes are saved but not loaded by Hyprland yet" : ""
                     color: Theme.warning
                     font.pixelSize: Theme.fontSmall

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.services
 import qs.components
 import "KeyboardLayout.js" as Board
 
@@ -65,7 +66,7 @@ ColumnLayout {
         KeyChord {
             visible: root.bind !== null && !root.bind.unbound
             opacity: root.candidate !== null ? 0.45 : 1
-            caps: root.bind !== null && !root.bind.unbound ? Board.caps(root.bind.mask, root.bind.key) : []
+            caps: root.bind !== null && !root.bind.unbound ? Board.caps(root.bind.mask, root.bind.key, Keymap.spellings) : []
         }
 
         Txt {
@@ -83,7 +84,7 @@ ColumnLayout {
 
         KeyChord {
             visible: root.candidate !== null
-            caps: root.candidate !== null ? Board.caps(root.candidate.mask, root.candidate.key) : []
+            caps: root.candidate !== null ? Board.caps(root.candidate.mask, root.candidate.key, Keymap.spellings) : []
         }
     }
 

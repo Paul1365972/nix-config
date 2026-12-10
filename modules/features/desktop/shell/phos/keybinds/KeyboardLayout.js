@@ -40,7 +40,7 @@ var rows = [
     [key(50, "shift_l", "Shift", 2.25, { modifier: 1 })].concat(letters("zxcvbnm", 52), [key(59, "comma", ","), key(60, "period", "."), key(61, "slash", "/"), key(62, "shift_r", "Shift", 2.75, { modifier: 1 })]),
     [
         key(37, "control_l", "Ctrl", 1.25, { modifier: 4 }),
-        key(0, "", "Fn"),
+        key(null, null, "Fn"),
         key(133, "super_l", "Super", 1.25, { modifier: 64 }),
         key(64, "alt_l", "Alt", 1.25, { modifier: 8 }),
         key(65, "space", "", 3.75),
@@ -71,46 +71,29 @@ var legends = [
     { name: "xf86audioplay", icon: "play_arrow" },
     { name: "xf86audiopause", icon: "pause" },
     { name: "xf86audioprev", icon: "skip_previous" },
-    { name: "xf86audionext", icon: "skip_next" }
+    { name: "xf86audionext", icon: "skip_next" },
+    { name: "xf86display", icon: "tv_displays" },
+    { name: "prior", label: "Page Up" },
+    { name: "next", label: "Page Down" }
 ];
-
-var mediaKeys = {
-    VolumeUp: "XF86AudioRaiseVolume",
-    VolumeDown: "XF86AudioLowerVolume",
-    VolumeMute: "XF86AudioMute",
-    MicMute: "XF86AudioMicMute",
-    MonBrightnessUp: "XF86MonBrightnessUp",
-    MonBrightnessDown: "XF86MonBrightnessDown",
-    MediaPlay: "XF86AudioPlay",
-    MediaPause: "XF86AudioPause",
-    MediaTogglePlayPause: "XF86AudioPlay",
-    MediaPrevious: "XF86AudioPrev",
-    MediaNext: "XF86AudioNext",
-    Print: "Print"
-};
 
 function canonicalKey(name) {
     return String(name).toLowerCase();
 }
 
-function keyAt(code) {
-    return keys.find(candidate => candidate.code === code && candidate.code !== 0) || null;
-}
-
 function carries(drawn, name) {
-    return drawn.name === name || drawn.aliases.indexOf(name) >= 0 || name === "code:" + drawn.code;
+    return drawn.name === name || drawn.aliases.indexOf(name) >= 0;
 }
 
-function cap(name) {
+function cap(name, spellings) {
     const lowered = canonicalKey(name);
     const legend = legends.find(candidate => candidate.name === lowered);
     if (legend)
         return { label: legend.label || "", icons: legend.icon ? [legend.icon] : [] };
-    const coded = /^code:(\d+)$/.exec(lowered);
-    const drawn = coded ? keyAt(Number(coded[1])) : keys.find(candidate => candidate.name === lowered);
+    const drawn = keys.find(candidate => candidate.name === lowered);
     if (drawn)
         return { label: drawn.label, icons: drawn.icon ? [drawn.icon] : [] };
-    return { label: /^(.|f\d+)$/.test(lowered) ? lowered.toUpperCase() : name, icons: [] };
+    return { label: /^.$/.test(lowered) ? lowered.toUpperCase() : spellings[lowered] || name, icons: [] };
 }
 
 function held(mask) {
@@ -139,6 +122,6 @@ function parsed(text) {
     return { mask: mask, key: canonicalKey(name) };
 }
 
-function caps(mask, name) {
-    return held(mask).map(modifier => ({ label: modifier.label, accented: Boolean(modifier.accented) })).concat([cap(name)]);
+function caps(mask, name, spellings) {
+    return held(mask).map(modifier => ({ label: modifier.label, accented: Boolean(modifier.accented) })).concat([cap(name, spellings)]);
 }

@@ -47,7 +47,7 @@ Column {
 
                     width: Math.round(modelData.width * root.unit) - root.gap
                     height: Math.round(root.unit) - root.gap
-                    enabled: modelData.code !== 0
+                    enabled: modelData.name !== null
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: modifier ? root.modifierToggled(modelData.modifier) : root.keyPicked(modelData, bind)
