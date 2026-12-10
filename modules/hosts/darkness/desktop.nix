@@ -7,7 +7,6 @@ _: {
         programs.dconf.enable = true;
         programs.labwc.enable = true;
         services.greetd.enable = true;
-        services.blueman.enable = true;
 
         security.polkit.extraConfig = ''
           polkit.addRule(function(action, subject) {
@@ -28,20 +27,35 @@ _: {
         ];
 
         fonts.packages = with pkgs; [
+          nunito
+          material-symbols
           noto-fonts
           noto-fonts-cjk-sans
-          font-awesome
         ];
       };
 
     homeManager =
-      { pkgs, lib, ... }:
+      {
+        config,
+        pkgs,
+        lib,
+        ...
+      }:
       let
-        moonlight = lib.getExe pkgs.moonlight-qt;
-        graphicalSession = {
-          PartOf = [ "graphical-session.target" ];
-          After = [ "graphical-session.target" ];
+        cursor = {
+          name = "Bibata-Modern-Classic";
+          size = 32;
         };
+        bind = key: action: {
+          "@key" = key;
+          inherit action;
+        };
+        execute = command: {
+          "@name" = "Execute";
+          "@command" = command;
+        };
+        wpctl = lib.getExe' pkgs.wireplumber "wpctl";
+        volume = change: execute "${wpctl} set-volume --limit 1 @DEFAULT_AUDIO_SINK@ ${change}";
       in
       {
         xdg.enable = true;
@@ -57,6 +71,21 @@ _: {
           platformTheme.name = "qtct";
         };
 
+        home.pointerCursor = cursor // {
+          enable = true;
+          package = pkgs.bibata-cursors;
+          gtk.enable = true;
+        };
+
+        programs.quickshell = {
+          enable = true;
+          configs.darkness = ./shell;
+          activeConfig = "darkness";
+          systemd.enable = true;
+        };
+
+        systemd.user.services.quickshell.Unit.PartOf = [ "graphical-session.target" ];
+
         wayland.windowManager.labwc = {
           enable = true;
           rc = {
@@ -65,27 +94,38 @@ _: {
               raiseOnFocus = "yes";
             };
             theme = {
-              name = "Clearlooks";
               cornerRadius = 0;
+              titlebar.layout = ":close";
+              font = {
+                name = "Nunito";
+                size = 16;
+                weight = "bold";
+              };
             };
-            cursor.theme = "default";
             keyboard = {
               repeatRate = 25;
               repeatDelay = 300;
               keybind = [
-                {
-                  "@key" = "A-Tab";
-                  action."@name" = "NextWindow";
-                }
-                {
-                  "@key" = "A-S-Tab";
-                  action."@name" = "PreviousWindow";
-                }
-                {
-                  "@key" = "A-F4";
-                  action."@name" = "Close";
-                }
+                (
+                  bind "Super_L" (
+                    execute "${lib.getExe config.programs.quickshell.package} --config darkness ipc call home toggle"
+                  )
+                  // {
+                    "@onRelease" = "yes";
+                  }
+                )
+                (bind "A-Tab" { "@name" = "NextWindow"; })
+                (bind "A-S-Tab" { "@name" = "PreviousWindow"; })
+                (bind "A-F4" { "@name" = "Close"; })
+                (bind "XF86AudioRaiseVolume" (volume "5%+"))
+                (bind "XF86AudioLowerVolume" (volume "5%-"))
+                (bind "XF86AudioMute" (execute "${wpctl} set-mute @DEFAULT_AUDIO_SINK@ toggle"))
               ];
+            };
+            windowRules.windowRule = {
+              "@identifier" = "*";
+              "@type" = "normal";
+              action."@name" = "Maximize";
             };
             resistance.screenEdgeStrength = 20;
             placement.policy = "center";
@@ -105,79 +145,32 @@ _: {
             "QT_WAYLAND_DISABLE_WINDOWDECORATION=1"
             "QT_AUTO_SCREEN_SCALE_FACTOR=1"
             "GDK_BACKEND=wayland"
-            "XCURSOR_SIZE=24"
-            "XCURSOR_THEME=default"
+            "XCURSOR_SIZE=${toString cursor.size}"
+            "XCURSOR_THEME=${cursor.name}"
           ];
         };
 
-        # wlshm avoids the GBM fd-leak on Pi-class GPUs.
-        programs.mpv = {
-          enable = true;
-          config.vo = "wlshm";
-        };
-
-        systemd.user.services = {
-          swaybg = {
-            Unit = graphicalSession // {
-              Description = "Wallpaper";
-            };
-            Service = {
-              ExecStart = "${lib.getExe pkgs.swaybg} -i ${./assets/megumin_wallpaper.png} -m fill";
-              Restart = "on-failure";
-            };
-            Install.WantedBy = [ "graphical-session.target" ];
-          };
-
-          chromium = {
-            Unit = graphicalSession // {
-              Description = "Kiosk browser";
-            };
-            Service = {
-              ExecStart = "${lib.getExe pkgs.chromium} --restore-last-session --disable-session-crashed-bubble --password-store=basic";
-              Restart = "on-failure";
-              RestartSec = 2;
-            };
-            Install.WantedBy = [ "graphical-session.target" ];
-          };
-
-          moonlight = {
-            Unit = graphicalSession // {
-              Description = "Moonlight";
-            };
-            Service.ExecStart = moonlight;
-          };
-
-          # Both instances rewrite the shared host list, pairing certificates included.
-          moonlight-stream = {
-            Unit = graphicalSession // {
-              Description = "Stream phos";
-              Conflicts = [ "moonlight.service" ];
-              After = graphicalSession.After ++ [ "moonlight.service" ];
-            };
-            Service.ExecStart = lib.concatStringsSep " " [
-              "${moonlight} stream phos.echidna-ghost.ts.net Desktop"
-              "--resolution 1280x800 --fps 60 --bitrate 20000"
-              # The Pi 5 has no hardware H.264 decoder; probing for one stalls the stream start.
-              "--video-codec H.264 --video-decoder software"
-              "--display-mode fullscreen --absolute-mouse --capture-system-keys fullscreen"
-            ];
-          };
-
-          gamecube = {
-            Unit = graphicalSession // {
-              Description = "GameCube";
-              Wants = [ "gamecube-sound.service" ];
-            };
-            Service.ExecStart = lib.concatStringsSep " " [
-              "${lib.getExe pkgs.mpv} av://v4l2:/dev/v4l/by-id/usb-MACROSILICON_USB_Video-video-index0"
-              "--demuxer-lavf-o=input_format=mjpeg,video_size=1280x720,framerate=60"
-              # Presenting on the projector's frame callbacks queues captured frames, up to 0.9 s behind.
-              "--profile=low-latency --untimed --wayland-internal-vsync=no"
-              # The SCART converter stretches the 4:3 picture to 16:9.
-              "--video-aspect-override=4:3 --fullscreen --title=GameCube --quiet"
-            ];
-          };
-        };
+        xdg.configFile."labwc/themerc-override".text = ''
+          border.width: 2
+          window.titlebar.padding.width: 12
+          window.titlebar.padding.height: 8
+          window.button.width: 40
+          window.button.height: 32
+          window.label.text.justify: left
+          window.active.border.color: #2a2224
+          window.active.title.bg.color: #2a2224
+          window.active.label.text.color: #f4ece1
+          window.active.button.unpressed.image.color: #f4ece1
+          window.inactive.border.color: #2a2224
+          window.inactive.title.bg.color: #2a2224
+          window.inactive.label.text.color: #bcaba1
+          window.inactive.button.unpressed.image.color: #bcaba1
+          osd.bg.color: #2a2224
+          osd.border.color: #5a4a4e
+          osd.label.text.color: #f4ece1
+          osd.window-switcher.style-classic.item.active.border.color: #c8473f
+          osd.window-switcher.style-classic.item.active.bg.color: #c8473f
+        '';
       };
   };
 }
