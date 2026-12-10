@@ -24,6 +24,7 @@ _: {
           "google_translate"
           "mqtt"
           "esphome"
+          "switchbot"
         ];
 
         config = {
