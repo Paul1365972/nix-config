@@ -1,16 +1,15 @@
 ---
 name: leaving-pr-comments
-description: Leave GitHub comments on the user's behalf. Use only when explicitly invoked.
-disable-model-invocation: true
+description: Attribution note for GitHub comments carrying findings the user has not examined.
 metadata:
   source: https://raw.githubusercontent.com/t3dotgg/tstack/main/skills/leaving-pr-comments/SKILL.md
-  vendored: body verbatim except the @mention, frontmatter local
+  vendored: adapted
 ---
 
 # Leaving PR Comments
 
-Prefix every agent-authored comment left on the user's behalf with this GitHub
-note callout:
+Add this note when the user invokes this skill, or when the comment's findings or judgement are yours and the user approved posting without examining them, so readers do not credit the user with the check.
+Work the user directed and decided is theirs and goes without the note.
 
 ```md
 > [!NOTE]
@@ -19,30 +18,16 @@ note callout:
 Actual comment starts here.
 ```
 
-Use the verified public name of the model that wrote the comment, and the
-user's GitHub login.
+Use the verified public name of the model that wrote the comment, and the user's GitHub login.
+If the harness does not expose a model name, use the harness name.
+The note is the only attribution.
+Leave it off PR descriptions and commit messages.
 
-If the harness does not expose a model name, use the harness name. Do not guess.
-
-Before posting, check the entire comment, including quoted text and
-attachments, for secrets and private details.
-
-Keep the attribution inside the note and the actual reply outside it. The
-context line must start with the robot emoji. Do not add a horizontal rule,
-Setext underline, heading, signature footer, or a second attribution.
-
-Apply this format to top-level PR comments, inline review comments, replies to
-bots or reviewers, and written explanations used before resolving or
-dismissing feedback. Do not add it to PR descriptions, commit messages, or text
-the user explicitly asked to post verbatim without attribution.
-
-Write the comment itself in a direct style:
+Write the comment for a reader who knows the project but not the user's setup:
 
 - Lead with the conclusion.
-- Cite the relevant code, behavior, check, or reproduction.
-- Keep it concise and avoid filler, canned thanks, or status narration.
-- Distinguish verified facts from judgment.
+- Leave out setup details, exact counts and internal names that would not help that reader.
+- Skip canned thanks and status narration.
+- Distinguish verified facts from judgement.
 
-Preview the final Markdown before posting so quoting and blank lines render as
-shown. After posting, verify that GitHub returned the comment or review URL.
-Resolve a review thread only after its response was posted successfully.
+Show the user the final Markdown as a draft and post it only after they approve that text.
