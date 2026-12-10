@@ -1,0 +1,1370 @@
+diff --git a/src/desktop/view/window/WaylandBackend.cpp b/src/desktop/view/window/WaylandBackend.cpp
+index ab58a48..542c7df 100644
+--- a/src/desktop/view/window/WaylandBackend.cpp
++++ b/src/desktop/view/window/WaylandBackend.cpp
+@@ -117,14 +117,14 @@ CWaylandBackend::CWaylandBackend(SP<CXDGSurfaceResource> resource) : m_resource(
+     }
+ 
+     updateGeometry(false);
+-    updateGeometryHints();
++    updateGeometryHints(false);
+     updateMetadata(false);
+     updateTraits(false);
+ 
+     m_listeners.map     = resource->m_events.map.listen([this] {
+         m_mapped = true;
+         updateGeometry(true);
+-        updateGeometryHints();
++        updateGeometryHints(false);
+         updateTraits(true);
+         m_events.map.emit();
+     });
+@@ -138,7 +138,7 @@ CWaylandBackend::CWaylandBackend(SP<CXDGSurfaceResource> resource) : m_resource(
+         const bool INITIAL = m_initialCommit;
+ 
+         updateGeometry(true);
+-        updateGeometryHints();
++        updateGeometryHints(true);
+         updateMetadata(true);
+         updateTraits(true);
+ 
+@@ -150,7 +150,7 @@ CWaylandBackend::CWaylandBackend(SP<CXDGSurfaceResource> resource) : m_resource(
+     });
+     m_listeners.destroy = resource->m_events.destroy.listen([this] {
+         updateGeometry(false);
+-        updateGeometryHints();
++        updateGeometryHints(false);
+         updateMetadata(false);
+         updateTraits(false);
+ 
+@@ -188,7 +188,7 @@ CWaylandBackend::CWaylandBackend(SP<CXDGSurfaceResource> resource) : m_resource(
+             });
+         });
+         m_listeners.sizeLimits = TOPLEVEL->m_events.sizeLimitsChanged.listen([this] {
+-            updateGeometryHints();
++            updateGeometryHints(false);
+             updateTraits(true);
+         });
+         m_listeners.move       = TOPLEVEL->m_events.requestMove.listen([this](const SXDGToplevelMoveRequest&) { m_events.moveRequest.emit(); });
+@@ -400,13 +400,18 @@ void CWaylandBackend::updateGeometry(bool emitEvent) {
+         m_events.geometryChanged.emit(m_geometry.box);
+ }
+ 
+-void CWaylandBackend::updateGeometryHints() {
++void CWaylandBackend::updateGeometryHints(bool emitEvent) {
+     const auto RESOURCE = m_resource.lock();
+     if (!RESOURCE)
+         return;
+ 
+-    m_currentGeometryHints = geometryHintsFrom(RESOURCE, eBackendState::BACKEND_STATE_CURRENT);
++    const auto CURRENT     = geometryHintsFrom(RESOURCE, eBackendState::BACKEND_STATE_CURRENT);
++    const bool CHANGED     = CURRENT != m_currentGeometryHints;
++    m_currentGeometryHints = CURRENT;
+     m_pendingGeometryHints = geometryHintsFrom(RESOURCE, eBackendState::BACKEND_STATE_PENDING);
++
++    if (CHANGED && emitEvent)
++        m_events.geometryHintsChanged.emit();
+ }
+ 
+ void CWaylandBackend::updateMetadata(bool emitEvent) {
+diff --git a/src/desktop/view/window/WaylandBackend.hpp b/src/desktop/view/window/WaylandBackend.hpp
+index ee0c966..5101839 100644
+--- a/src/desktop/view/window/WaylandBackend.hpp
++++ b/src/desktop/view/window/WaylandBackend.hpp
+@@ -46,7 +46,7 @@ namespace Desktop::View {
+       private:
+         void                       attach(PHLWINDOWREF window) override;
+         void                       updateGeometry(bool emitEvent);
+-        void                       updateGeometryHints();
++        void                       updateGeometryHints(bool emitEvent);
+         void                       updateMetadata(bool emitEvent);
+         void                       updateTraits(bool emitEvent);
+         void                       onAck(uint32_t serial);
+diff --git a/src/desktop/view/window/Window.cpp b/src/desktop/view/window/Window.cpp
+index 0c96988..84faa55 100644
+--- a/src/desktop/view/window/Window.cpp
++++ b/src/desktop/view/window/Window.cpp
+@@ -142,6 +142,7 @@ void CWindow::attachBackendListeners() {
+     m_backendListeners.stateRequest      = m_backend->m_events.stateRequest.listen([this](const auto& request) { onUpdateState(request); });
+     m_backendListeners.configureRequest  = m_backend->m_events.configureRequest.listen([this](const auto& box) { onConfigureRequest(box); });
+     m_backendListeners.geometryChanged   = m_backend->m_events.geometryChanged.listen([this](const auto& box) { onGeometryChanged(box); });
++    m_backendListeners.geometryHintsChanged = m_backend->m_events.geometryHintsChanged.listen([this] { onGeometryHintsChanged(); });
+     m_backendListeners.activationRequest = m_backend->m_events.activationRequest.listen([this] { onActivationRequest(); });
+     m_backendListeners.moveRequest       = m_backend->m_events.moveRequest.listen([this] { onMoveRequest(); });
+     m_backendListeners.resizeRequest     = m_backend->m_events.resizeRequest.listen([this](eBackendResizeEdge edge) { onResizeRequest(edge); });
+@@ -1455,8 +1456,13 @@ void CWindow::mapWindow() {
+     ) {
+         // add to group if we are focused on one
+         Desktop::focusState()->window()->grouping().group()->add(m_self.lock());
+-    } else
++    } else {
++        // a window no arrangement of its workspace can tile at its minimum size opens floating, like one whose max size is smaller than its tile
++        if (const auto SPACE = m_workspace->space(); SPACE && !m_target->floating() && !SPACE->fitsNewTiledTarget(m_target))
++            m_target->setFloating(true);
++
+         g_layoutManager->newTarget(m_target, m_workspace->space());
++    }
+ 
+     if (!m_grouping->group() && (m_grouping->rules() & GROUP_SET))
+         CGroup::create({m_self});
+@@ -1891,6 +1897,14 @@ void CWindow::onGeometryChanged(const CBox& box) {
+         unmanagedSetGeometry(box);
+ }
+ 
++void CWindow::onGeometryHintsChanged() {
++    const auto TARGET = layoutTarget();
++    if (!m_isMapped || !TARGET || TARGET->floating() || !TARGET->space())
++        return;
++
++    TARGET->space()->recalculate();
++}
++
+ void CWindow::unmanagedSetGeometry(const CBox& box) {
+     if (!m_isMapped || !m_backend->traits().overrideRedirect)
+         return;
+diff --git a/src/desktop/view/window/Window.hpp b/src/desktop/view/window/Window.hpp
+index d0cf6bf..991a1b2 100644
+--- a/src/desktop/view/window/Window.hpp
++++ b/src/desktop/view/window/Window.hpp
+@@ -276,6 +276,7 @@ namespace Desktop::View {
+         void         onSurfaceChanged(SP<CWLSurfaceResource> surface);
+         void         onConfigureRequest(const CBox& box);
+         void         onGeometryChanged(const CBox& box);
++        void         onGeometryHintsChanged();
+         void         onActivationRequest();
+         void         onMoveRequest();
+         void         onResizeRequest(eBackendResizeEdge edge);
+@@ -314,6 +315,7 @@ namespace Desktop::View {
+             CHyprSignalListener stateRequest;
+             CHyprSignalListener configureRequest;
+             CHyprSignalListener geometryChanged;
++            CHyprSignalListener geometryHintsChanged;
+             CHyprSignalListener activationRequest;
+             CHyprSignalListener moveRequest;
+             CHyprSignalListener resizeRequest;
+diff --git a/src/desktop/view/window/WindowBackend.hpp b/src/desktop/view/window/WindowBackend.hpp
+index d8f60ad..79df28b 100644
+--- a/src/desktop/view/window/WindowBackend.hpp
++++ b/src/desktop/view/window/WindowBackend.hpp
+@@ -49,6 +49,8 @@ namespace Desktop::View {
+     struct SGeometryHints {
+         std::optional<Vector2D> minSize;
+         std::optional<Vector2D> maxSize;
++
++        bool                    operator==(const SGeometryHints&) const = default;
+     };
+ 
+     struct SBackendMetadata {
+@@ -141,6 +143,7 @@ namespace Desktop::View {
+             CSignalT<SP<CWLSurfaceResource>> surfaceChanged;
+             CSignalT<SBackendMetadata>       metadataChanged;
+             CSignalT<SBackendTraits>         traitsChanged;
++            CSignalT<>                       geometryHintsChanged;
+             CSignalT<SBackendStateRequest>   stateRequest;
+             CSignalT<CBox>                   configureRequest;
+             CSignalT<CBox>                   geometryChanged;
+diff --git a/src/desktop/view/window/X11Backend.cpp b/src/desktop/view/window/X11Backend.cpp
+index 2dcbf18..420b287 100644
+--- a/src/desktop/view/window/X11Backend.cpp
++++ b/src/desktop/view/window/X11Backend.cpp
+@@ -207,6 +207,7 @@ CX11Backend::CX11Backend(SP<CXWaylandSurface> surface) : m_xwaylandSurface(surfa
+         updateMetadata(true);
+         updateTraits(true);
+     });
++    m_listeners.sizeHints      = surface->m_events.sizeHintsChanged.listen([this] { updateTraits(true); });
+     m_listeners.configureRequest =
+         surface->m_events.configureRequest.listen([this](const CBox& box) { m_events.configureRequest.emit(clientToLogical(box, preferredMonitor(nullptr))); });
+     m_listeners.setGeometry = surface->m_events.setGeometry.listen([this] {
+@@ -442,7 +443,13 @@ void CX11Backend::updateTraits(bool emitEvent) {
+     if (!SURFACE)
+         return;
+ 
+-    m_geometryHints   = geometryHintsFrom(SURFACE, surfaceScale());
++    const auto HINTS = geometryHintsFrom(SURFACE, surfaceScale());
++    if (HINTS != m_geometryHints) {
++        m_geometryHints = HINTS;
++        if (emitEvent)
++            m_events.geometryHintsChanged.emit();
++    }
++
+     const auto TRAITS = traitsFrom(SURFACE);
+     if (traitsEqual(TRAITS, m_traits))
+         return;
+diff --git a/src/desktop/view/window/X11Backend.hpp b/src/desktop/view/window/X11Backend.hpp
+index 9b0d6b9..dcb8e0c 100644
+--- a/src/desktop/view/window/X11Backend.hpp
++++ b/src/desktop/view/window/X11Backend.hpp
+@@ -78,6 +78,7 @@ namespace Desktop::View {
+             CHyprSignalListener resourceChange;
+             CHyprSignalListener state;
+             CHyprSignalListener metadata;
++            CHyprSignalListener sizeHints;
+             CHyprSignalListener configureRequest;
+             CHyprSignalListener setGeometry;
+             CHyprSignalListener activate;
+diff --git a/src/layout/algorithm/Algorithm.cpp b/src/layout/algorithm/Algorithm.cpp
+index 0247f1b..f7f411e 100644
+--- a/src/layout/algorithm/Algorithm.cpp
++++ b/src/layout/algorithm/Algorithm.cpp
+@@ -121,6 +121,10 @@ std::optional<Vector2D> CAlgorithm::predictSizeForNewTiledTarget() {
+     return m_tiled->predictSizeForNewTarget();
+ }
+ 
++bool CAlgorithm::fitsNewTiledTarget(SP<ITarget> target) {
++    return m_tiled->fitsNewTarget(target);
++}
++
+ void CAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRectCorner corner) {
+     if (target->floating())
+         m_floating->resizeTarget(Δ, target, corner);
+diff --git a/src/layout/algorithm/Algorithm.hpp b/src/layout/algorithm/Algorithm.hpp
+index 57d824a..bc0c648 100644
+--- a/src/layout/algorithm/Algorithm.hpp
++++ b/src/layout/algorithm/Algorithm.hpp
+@@ -34,6 +34,7 @@ namespace Layout {
+ 
+         Config::ErrorResult           layoutMsg(const std::string_view& sv);
+         std::optional<Vector2D>       predictSizeForNewTiledTarget();
++        bool                          fitsNewTiledTarget(SP<ITarget> target);
+ 
+         void                          recalculate(eRecalculateReason reason = RECALCULATE_REASON_UNKNOWN);
+         void                          recenter(SP<ITarget> t);
+diff --git a/src/layout/algorithm/TiledAlgorithm.hpp b/src/layout/algorithm/TiledAlgorithm.hpp
+index 75977c4..2c850c8 100644
+--- a/src/layout/algorithm/TiledAlgorithm.hpp
++++ b/src/layout/algorithm/TiledAlgorithm.hpp
+@@ -19,6 +19,11 @@ namespace Layout {
+ 
+         virtual SP<ITarget> getNextCandidate(SP<ITarget> old) = 0;
+ 
++        // whether a new target can be tiled without leaving any target less than its tiled minimum size
++        virtual bool fitsNewTarget(SP<ITarget> target) {
++            return true;
++        }
++
+         // Optional runtime layout name. Useful for generic adapter classes where
+         // typeid alone cannot identify the selected layout instance.
+         virtual std::optional<std::string> layoutName() const {
+diff --git a/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.cpp b/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.cpp
+index 8a79798..9ee3046 100644
+--- a/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.cpp
++++ b/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.cpp
+@@ -25,60 +25,149 @@ using namespace Layout::Tiled;
+ 
+ using namespace Hyprutils::String;
+ 
+-void SDwindleNodeData::recalcSizePosRecursive(bool force, bool horizontalOverride, bool verticalOverride) {
+-    if (children[0]) {
+-        static auto PSMARTSPLIT       = CConfigValue<Config::INTEGER>("dwindle:smart_split");
+-        static auto PPRESERVESPLIT    = CConfigValue<Config::INTEGER>("dwindle:preserve_split");
+-        static auto PFLMULT           = CConfigValue<Config::FLOAT>("dwindle:split_width_multiplier");
+-        static auto PPRECISEMOUSEMOVE = CConfigValue<Config::INTEGER>("dwindle:precise_mouse_move");
+-
+-        if (*PPRESERVESPLIT == 0 && *PSMARTSPLIT == 0 && *PPRECISEMOUSEMOVE == 0)
+-            splitTop = box.h * *PFLMULT > box.w;
+-
+-        if (verticalOverride)
+-            splitTop = true;
+-        else if (horizontalOverride)
+-            splitTop = false;
+-
+-        const auto SPLITSIDE = !splitTop;
+-
+-        if (SPLITSIDE) {
+-            // split left/right
+-            const float FIRSTSIZE = box.w / 2.0 * splitRatio;
+-            children[0]->box      = CBox{box.x, box.y, FIRSTSIZE, box.h}.noNegativeSize();
+-            children[1]->box      = CBox{box.x + FIRSTSIZE, box.y, box.w - FIRSTSIZE, box.h}.noNegativeSize();
+-        } else {
+-            // split top/bottom
+-            const float FIRSTSIZE = box.h / 2.0 * splitRatio;
+-            children[0]->box      = CBox{box.x, box.y, box.w, FIRSTSIZE}.noNegativeSize();
+-            children[1]->box      = CBox{box.x, box.y + FIRSTSIZE, box.w, box.h - FIRSTSIZE}.noNegativeSize();
++// every arrangement of a subtree that no other arrangement beats on both axes, as the node box it needs with gaps on all of its edges
++static std::vector<Vector2D> withoutDominated(std::vector<Vector2D> sizes) {
++    std::ranges::sort(sizes, [](const Vector2D& a, const Vector2D& b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
++
++    std::vector<Vector2D> result;
++    for (const auto& size : sizes) {
++        if (result.empty() || size.y < result.back().y)
++            result.emplace_back(size);
++    }
++
++    return result;
++}
++
++static std::vector<Vector2D> splitMinSizes(const std::vector<Vector2D>& first, const std::vector<Vector2D>& second, bool splitTop) {
++    std::vector<Vector2D> sizes;
++    for (const auto& a : first) {
++        for (const auto& b : second) {
++            sizes.emplace_back(splitTop ? Vector2D{std::max(a.x, b.x), a.y + b.y} : Vector2D{a.x + b.x, std::max(a.y, b.y)});
+         }
++    }
+ 
+-        children[0]->recalcSizePosRecursive(force);
+-        children[1]->recalcSizePosRecursive(force);
+-    } else if (!pTarget.expired())
+-        pTarget->setPositionGlobal(box);
++    return withoutDominated(std::move(sizes));
+ }
+ 
+-void CDwindleAlgorithm::newTarget(SP<ITarget> target) {
+-    addTarget(target);
++static std::vector<Vector2D> anySplitMinSizes(const std::vector<Vector2D>& first, const std::vector<Vector2D>& second) {
++    auto sizes = splitMinSizes(first, second, true);
++    std::ranges::copy(splitMinSizes(first, second, false), std::back_inserter(sizes));
++    return withoutDominated(std::move(sizes));
+ }
+ 
+-void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
+-    const auto WORK_AREA = m_parent->space()->workArea();
++static bool fitsIn(const std::vector<Vector2D>& minSizes, const Vector2D& available) {
++    return std::ranges::any_of(minSizes, [&available](const Vector2D& size) { return size.x <= available.x && size.y <= available.y; });
++}
+ 
+-    const auto PNODE = m_dwindleNodesData.emplace_back(makeShared<SDwindleNodeData>());
+-    PNODE->self      = PNODE;
++static double minExtentAlongSplit(const std::vector<Vector2D>& minSizes, bool splitTop, double extentAcrossSplit) {
++    double fitting = INFINITY;
++    double any     = INFINITY;
++    for (const auto& size : minSizes) {
++        const double ALONG = splitTop ? size.y : size.x;
++        any                = std::min(any, ALONG);
++        if ((splitTop ? size.x : size.y) <= extentAcrossSplit)
++            fitting = std::min(fitting, ALONG);
++    }
++
++    return std::isfinite(fitting) ? fitting : any;
++}
++
++float SDwindleNodeData::effectiveSplitRatio() const {
++    if (!children[0] || box.w <= 0 || box.h <= 0)
++        return splitRatio;
++
++    return effectiveSplitTop() ? children[0]->box.h / (box.h / 2.0) : children[0]->box.w / (box.w / 2.0);
++}
++
++std::vector<Vector2D> CDwindleAlgorithm::minSizes(SP<ITarget> target) {
++    const auto GAPS = m_parent->space()->gapsIn();
++    return {target->tiledMinSize() + Vector2D{sc<double>(GAPS.m_left + GAPS.m_right), sc<double>(GAPS.m_top + GAPS.m_bottom)}};
++}
++
++std::vector<Vector2D> CDwindleAlgorithm::minSizes(SP<SDwindleNodeData> node) {
++    if (!node->children[0]) {
++        const auto TARGET = node->pTarget.lock();
++        return TARGET ? minSizes(TARGET) : std::vector<Vector2D>{Vector2D{}};
++    }
++
++    return anySplitMinSizes(minSizes(node->children[0].lock()), minSizes(node->children[1].lock()));
++}
++
++CBox CDwindleAlgorithm::availableBox(const CBox& box) {
++    const auto   WORK_AREA = m_parent->space()->workArea();
++    const auto   GAPS      = m_parent->space()->gapsIn();
++    const double LEFT      = STICKS(box.x, WORK_AREA.x) ? GAPS.m_left : 0;
++    const double TOP       = STICKS(box.y, WORK_AREA.y) ? GAPS.m_top : 0;
++    const double RIGHT     = STICKS(box.x + box.w, WORK_AREA.x + WORK_AREA.w) ? GAPS.m_right : 0;
++    const double BOTTOM    = STICKS(box.y + box.h, WORK_AREA.y + WORK_AREA.h) ? GAPS.m_bottom : 0;
++    return {box.x - LEFT, box.y - TOP, box.w + LEFT + RIGHT, box.h + TOP + BOTTOM};
++}
++
++void CDwindleAlgorithm::recalcSizePosRecursive(const WP<SDwindleNodeData>& weakNode, bool horizontalOverride, bool verticalOverride) {
++    const auto node = weakNode.lock();
++    if (!node)
++        return;
++
++    if (!node->children[0]) {
++        if (!node->pTarget.expired())
++            node->pTarget->setPositionGlobal(node->box);
++        return;
++    }
++
++    static auto PSMARTSPLIT       = CConfigValue<Config::INTEGER>("dwindle:smart_split");
++    static auto PPRESERVESPLIT    = CConfigValue<Config::INTEGER>("dwindle:preserve_split");
++    static auto PFLMULT           = CConfigValue<Config::FLOAT>("dwindle:split_width_multiplier");
++    static auto PPRECISEMOUSEMOVE = CConfigValue<Config::INTEGER>("dwindle:precise_mouse_move");
++
++    if (*PPRESERVESPLIT == 0 && *PSMARTSPLIT == 0 && *PPRECISEMOUSEMOVE == 0)
++        node->splitTop = node->box.h * *PFLMULT > node->box.w;
++
++    if (verticalOverride)
++        node->splitTop = true;
++    else if (horizontalOverride)
++        node->splitTop = false;
++
++    const auto FIRST     = minSizes(node->children[0].lock());
++    const auto SECOND    = minSizes(node->children[1].lock());
++    const auto AVAILABLE = availableBox(node->box);
++
++    node->splitFlipped = !fitsIn(splitMinSizes(FIRST, SECOND, node->splitTop), AVAILABLE.size()) && fitsIn(splitMinSizes(FIRST, SECOND, !node->splitTop), AVAILABLE.size());
++
++    const bool   SPLITTOP        = node->effectiveSplitTop();
++    const double START           = SPLITTOP ? node->box.y : node->box.x;
++    const double SIZE            = SPLITTOP ? node->box.h : node->box.w;
++    const double AVAILABLE_START = SPLITTOP ? AVAILABLE.y : AVAILABLE.x;
++    const double AVAILABLE_SIZE  = SPLITTOP ? AVAILABLE.h : AVAILABLE.w;
++    const double FIRST_MIN       = minExtentAlongSplit(FIRST, SPLITTOP, SPLITTOP ? AVAILABLE.w : AVAILABLE.h);
++    const double SECOND_MIN      = minExtentAlongSplit(SECOND, SPLITTOP, SPLITTOP ? AVAILABLE.w : AVAILABLE.h);
++    const double PREFERRED_SIZE  = START + SIZE / 2.0 * node->splitRatio - AVAILABLE_START;
++
++    // when no split leaves both children their minimum size, both fall short in proportion to what they need
++    const double FIRST_SIZE = FIRST_MIN + SECOND_MIN <= AVAILABLE_SIZE ? std::clamp(PREFERRED_SIZE, FIRST_MIN, AVAILABLE_SIZE - SECOND_MIN) :
++                                                                         AVAILABLE_SIZE * FIRST_MIN / (FIRST_MIN + SECOND_MIN);
++    const double SPLIT      = std::clamp(AVAILABLE_START + FIRST_SIZE, START, START + SIZE);
++
++    if (SPLITTOP) {
++        node->children[0]->box = CBox{node->box.x, node->box.y, node->box.w, SPLIT - node->box.y}.noNegativeSize();
++        node->children[1]->box = CBox{node->box.x, SPLIT, node->box.w, node->box.y + node->box.h - SPLIT}.noNegativeSize();
++    } else {
++        node->children[0]->box = CBox{node->box.x, node->box.y, SPLIT - node->box.x, node->box.h}.noNegativeSize();
++        node->children[1]->box = CBox{SPLIT, node->box.y, node->box.x + node->box.w - SPLIT, node->box.h}.noNegativeSize();
++    }
++
++    recalcSizePosRecursive(node->children[0]);
++    recalcSizePosRecursive(node->children[1]);
++}
+ 
++void CDwindleAlgorithm::newTarget(SP<ITarget> target) {
++    addTarget(target);
++}
++
++SP<SDwindleNodeData> CDwindleAlgorithm::openingNode(SP<ITarget> target) {
+     const auto  PMONITOR   = m_parent->space()->workspace()->m_monitor;
+     const auto  PWORKSPACE = m_parent->space()->workspace();
+ 
+-    static auto PUSEACTIVE    = CConfigValue<Config::INTEGER>("dwindle:use_active_for_splits");
+-    static auto PDEFAULTSPLIT = CConfigValue<Config::FLOAT>("dwindle:default_split_ratio");
+-
+-    // Populate the node with our window's data
+-    PNODE->pTarget = target;
+-    PNODE->isNode  = false;
++    static auto PUSEACTIVE = CConfigValue<Config::INTEGER>("dwindle:use_active_for_splits");
+ 
+     SP<SDwindleNodeData> OPENINGON;
+ 
+@@ -106,17 +195,8 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
+     } else
+         OPENINGON = getFirstNode();
+ 
+-    // first, check if OPENINGON isn't too big.
+-    const auto PREDSIZEMAX = OPENINGON ? Vector2D(OPENINGON->box.w, OPENINGON->box.h) : PMONITOR->m_size;
+-    if (const auto MAXSIZE = target->maxSize().value_or(Math::VECTOR2D_MAX); MAXSIZE.x < PREDSIZEMAX.x || MAXSIZE.y < PREDSIZEMAX.y) {
+-        // we can't continue. make it floating.
+-        std::erase(m_dwindleNodesData, PNODE);
+-        m_parent->setFloating(target, true, true);
+-        return;
+-    }
+-
+     // last fail-safe to avoid duplicate fullscreens
+-    if ((!OPENINGON || OPENINGON->pTarget.lock() == target) && getNodes() > 1) {
++    if (!OPENINGON || OPENINGON->pTarget.lock() == target) {
+         for (auto& node : m_dwindleNodesData) {
+             auto locked = node->pTarget.lock();
+             if (locked && locked != target) {
+@@ -126,6 +206,47 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
+         }
+     }
+ 
++    return OPENINGON;
++}
++
++bool CDwindleAlgorithm::fitsNewTarget(SP<ITarget> target) {
++    auto minSizesWithTarget = minSizes(target);
++    if (const auto OPENINGON = openingNode(target)) {
++        minSizesWithTarget = anySplitMinSizes(minSizes(OPENINGON), minSizesWithTarget);
++        for (auto child = OPENINGON, parent = OPENINGON->pParent.lock(); parent; child = parent, parent = parent->pParent.lock()) {
++            minSizesWithTarget = anySplitMinSizes(minSizesWithTarget, minSizes(parent->children[0] == child ? parent->children[1].lock() : parent->children[0].lock()));
++        }
++    }
++
++    return fitsIn(minSizesWithTarget, availableBox(m_parent->space()->workArea()).size());
++}
++
++void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
++    const auto WORK_AREA = m_parent->space()->workArea();
++
++    const auto PNODE = m_dwindleNodesData.emplace_back(makeShared<SDwindleNodeData>());
++    PNODE->self      = PNODE;
++
++    const auto  PMONITOR = m_parent->space()->workspace()->m_monitor;
++
++    static auto PDEFAULTSPLIT = CConfigValue<Config::FLOAT>("dwindle:default_split_ratio");
++
++    // Populate the node with our window's data
++    PNODE->pTarget = target;
++    PNODE->isNode  = false;
++
++    const auto MOUSECOORDS = m_overrideFocalPoint.value_or(g_pInputManager->getMouseCoordsInternal());
++    auto       OPENINGON   = openingNode(target);
++
++    // first, check if OPENINGON isn't too big.
++    const auto PREDSIZEMAX = OPENINGON ? Vector2D(OPENINGON->box.w, OPENINGON->box.h) : PMONITOR->m_size;
++    if (const auto MAXSIZE = target->maxSize().value_or(Math::VECTOR2D_MAX); MAXSIZE.x < PREDSIZEMAX.x || MAXSIZE.y < PREDSIZEMAX.y) {
++        // we can't continue. make it floating.
++        std::erase(m_dwindleNodesData, PNODE);
++        m_parent->setFloating(target, true, true);
++        return;
++    }
++
+     // if it's the first, it's easy. Make it maximise-sized.
+     if (!OPENINGON || OPENINGON->pTarget.lock() == target) {
+         PNODE->box = WORK_AREA;
+@@ -254,7 +375,7 @@ void CDwindleAlgorithm::addTarget(SP<ITarget> target) {
+     OPENINGON->pParent = NEWPARENT;
+     PNODE->pParent     = NEWPARENT;
+ 
+-    NEWPARENT->recalcSizePosRecursive(false, horizontalOverride, verticalOverride);
++    recalcSizePosRecursive(NEWPARENT, horizontalOverride, verticalOverride);
+ 
+     calculateWorkspace();
+ }
+@@ -315,10 +436,9 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+ 
+     const auto PNODE = getNodeFromTarget(target);
+ 
+-    if (!PNODE)
++    if (!PNODE || PNODE->box.w <= 0 || PNODE->box.h <= 0)
+         return;
+ 
+-    static auto PANIMATE       = CConfigValue<Config::INTEGER>("misc:animate_manual_resizes");
+     static auto PSMARTRESIZING = CConfigValue<Config::INTEGER>("dwindle:smart_resizing");
+ 
+     // get some data about our window
+@@ -354,13 +474,13 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+         for (auto PCURRENT = PNODE; PCURRENT && PCURRENT->pParent; PCURRENT = PCURRENT->pParent.lock()) {
+             const auto PPARENT = PCURRENT->pParent;
+ 
+-            if (!PVOUTER && PPARENT->splitTop && (NONE || (TOP && PPARENT->children[1] == PCURRENT) || (BOTTOM && PPARENT->children[0] == PCURRENT)))
++            if (!PVOUTER && PPARENT->effectiveSplitTop() && (NONE || (TOP && PPARENT->children[1] == PCURRENT) || (BOTTOM && PPARENT->children[0] == PCURRENT)))
+                 PVOUTER = PCURRENT;
+-            else if (!PVOUTER && !PVINNER && PPARENT->splitTop)
++            else if (!PVOUTER && !PVINNER && PPARENT->effectiveSplitTop())
+                 PVINNER = PCURRENT;
+-            else if (!PHOUTER && !PPARENT->splitTop && (NONE || (LEFT && PPARENT->children[1] == PCURRENT) || (RIGHT && PPARENT->children[0] == PCURRENT)))
++            else if (!PHOUTER && !PPARENT->effectiveSplitTop() && (NONE || (LEFT && PPARENT->children[1] == PCURRENT) || (RIGHT && PPARENT->children[0] == PCURRENT)))
+                 PHOUTER = PCURRENT;
+-            else if (!PHOUTER && !PHINNER && !PPARENT->splitTop)
++            else if (!PHOUTER && !PHINNER && !PPARENT->effectiveSplitTop())
+                 PHINNER = PCURRENT;
+ 
+             if (PVOUTER && PHOUTER)
+@@ -368,33 +488,33 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+         }
+ 
+         if (PHOUTER) {
+-            PHOUTER->pParent->splitRatio = std::clamp(PHOUTER->pParent->splitRatio + allowedMovement.x * 2.f / PHOUTER->pParent->box.w, 0.1, 1.9);
++            PHOUTER->pParent->splitRatio = std::clamp(PHOUTER->pParent->effectiveSplitRatio() + allowedMovement.x * 2.f / PHOUTER->pParent->box.w, 0.1, 1.9);
+ 
+             if (PHINNER) {
+                 const auto ORIGINAL = PHINNER->box.w;
+-                PHOUTER->pParent->recalcSizePosRecursive(*PANIMATE == 0);
+-                if (PHINNER->pParent->children[0] == PHINNER)
+-                    PHINNER->pParent->splitRatio = std::clamp((ORIGINAL - allowedMovement.x) / PHINNER->pParent->box.w * 2.f, 0.1, 1.9);
+-                else
+-                    PHINNER->pParent->splitRatio = std::clamp(2 - (ORIGINAL + allowedMovement.x) / PHINNER->pParent->box.w * 2.f, 0.1, 1.9);
+-                PHINNER->pParent->recalcSizePosRecursive(*PANIMATE == 0);
++                recalcSizePosRecursive(PHOUTER->pParent);
++                if (PHINNER->pParent->box.w > 0) {
++                    const double FIRST_SIZE      = PHINNER->pParent->children[0] == PHINNER ? ORIGINAL - allowedMovement.x : PHINNER->pParent->box.w - ORIGINAL - allowedMovement.x;
++                    PHINNER->pParent->splitRatio = std::clamp(FIRST_SIZE / PHINNER->pParent->box.w * 2.f, 0.1, 1.9);
++                }
++                recalcSizePosRecursive(PHINNER->pParent);
+             } else
+-                PHOUTER->pParent->recalcSizePosRecursive(*PANIMATE == 0);
++                recalcSizePosRecursive(PHOUTER->pParent);
+         }
+ 
+         if (PVOUTER) {
+-            PVOUTER->pParent->splitRatio = std::clamp(PVOUTER->pParent->splitRatio + allowedMovement.y * 2.f / PVOUTER->pParent->box.h, 0.1, 1.9);
++            PVOUTER->pParent->splitRatio = std::clamp(PVOUTER->pParent->effectiveSplitRatio() + allowedMovement.y * 2.f / PVOUTER->pParent->box.h, 0.1, 1.9);
+ 
+             if (PVINNER) {
+                 const auto ORIGINAL = PVINNER->box.h;
+-                PVOUTER->pParent->recalcSizePosRecursive(*PANIMATE == 0);
+-                if (PVINNER->pParent->children[0] == PVINNER)
+-                    PVINNER->pParent->splitRatio = std::clamp((ORIGINAL - allowedMovement.y) / PVINNER->pParent->box.h * 2.f, 0.1, 1.9);
+-                else
+-                    PVINNER->pParent->splitRatio = std::clamp(2 - (ORIGINAL + allowedMovement.y) / PVINNER->pParent->box.h * 2.f, 0.1, 1.9);
+-                PVINNER->pParent->recalcSizePosRecursive(*PANIMATE == 0);
++                recalcSizePosRecursive(PVOUTER->pParent);
++                if (PVINNER->pParent->box.h > 0) {
++                    const double FIRST_SIZE      = PVINNER->pParent->children[0] == PVINNER ? ORIGINAL - allowedMovement.y : PVINNER->pParent->box.h - ORIGINAL - allowedMovement.y;
++                    PVINNER->pParent->splitRatio = std::clamp(FIRST_SIZE / PVINNER->pParent->box.h * 2.f, 0.1, 1.9);
++                }
++                recalcSizePosRecursive(PVINNER->pParent);
+             } else
+-                PVOUTER->pParent->recalcSizePosRecursive(*PANIMATE == 0);
++                recalcSizePosRecursive(PVOUTER->pParent);
+         }
+     } else {
+         // get the correct containers to apply splitratio to
+@@ -403,7 +523,7 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+         if (!PPARENT)
+             return; // the only window on a workspace, ignore
+ 
+-        const bool PARENTSIDEBYSIDE = !PPARENT->splitTop;
++        const bool PARENTSIDEBYSIDE = !PPARENT->effectiveSplitTop();
+ 
+         // Get the parent's parent
+         auto                          PPARENT2 = PPARENT->pParent;
+@@ -424,31 +544,31 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+         if (!PPARENT2) {
+             if (PARENTSIDEBYSIDE) {
+                 allowedMovement.x *= 2.f / PPARENT->box.w;
+-                PPARENT->splitRatio = std::clamp(PPARENT->splitRatio + allowedMovement.x, 0.1, 1.9);
+-                PPARENT->recalcSizePosRecursive(*PANIMATE == 0);
++                PPARENT->splitRatio = std::clamp(PPARENT->effectiveSplitRatio() + allowedMovement.x, 0.1, 1.9);
++                recalcSizePosRecursive(PPARENT);
+             } else {
+                 allowedMovement.y *= 2.f / PPARENT->box.h;
+-                PPARENT->splitRatio = std::clamp(PPARENT->splitRatio + allowedMovement.y, 0.1, 1.9);
+-                PPARENT->recalcSizePosRecursive(*PANIMATE == 0);
++                PPARENT->splitRatio = std::clamp(PPARENT->effectiveSplitRatio() + allowedMovement.y, 0.1, 1.9);
++                recalcSizePosRecursive(PPARENT);
+             }
+ 
+             return;
+         }
+ 
+         // Get first parent with other split
+-        while (PPARENT2 && PPARENT2->splitTop == !PARENTSIDEBYSIDE)
++        while (PPARENT2 && PPARENT2->effectiveSplitTop() == !PARENTSIDEBYSIDE)
+             PPARENT2 = PPARENT2->pParent;
+ 
+         // no parent, one axis of freedom
+         if (!PPARENT2) {
+             if (PARENTSIDEBYSIDE) {
+                 allowedMovement.x *= 2.f / PPARENT->box.w;
+-                PPARENT->splitRatio = std::clamp(PPARENT->splitRatio + allowedMovement.x, 0.1, 1.9);
+-                PPARENT->recalcSizePosRecursive(*PANIMATE == 0);
++                PPARENT->splitRatio = std::clamp(PPARENT->effectiveSplitRatio() + allowedMovement.x, 0.1, 1.9);
++                recalcSizePosRecursive(PPARENT);
+             } else {
+                 allowedMovement.y *= 2.f / PPARENT->box.h;
+-                PPARENT->splitRatio = std::clamp(PPARENT->splitRatio + allowedMovement.y, 0.1, 1.9);
+-                PPARENT->recalcSizePosRecursive(*PANIMATE == 0);
++                PPARENT->splitRatio = std::clamp(PPARENT->effectiveSplitRatio() + allowedMovement.y, 0.1, 1.9);
++                recalcSizePosRecursive(PPARENT);
+             }
+ 
+             return;
+@@ -461,10 +581,10 @@ void CDwindleAlgorithm::resizeTarget(const Vector2D& Δ, SP<ITarget> target, eRe
+         allowedMovement.x *= 2.f / SIDECONTAINER->box.w;
+         allowedMovement.y *= 2.f / TOPCONTAINER->box.h;
+ 
+-        SIDECONTAINER->splitRatio = std::clamp(SIDECONTAINER->splitRatio + allowedMovement.x, 0.1, 1.9);
+-        TOPCONTAINER->splitRatio  = std::clamp(TOPCONTAINER->splitRatio + allowedMovement.y, 0.1, 1.9);
+-        SIDECONTAINER->recalcSizePosRecursive(*PANIMATE == 0);
+-        TOPCONTAINER->recalcSizePosRecursive(*PANIMATE == 0);
++        SIDECONTAINER->splitRatio = std::clamp(SIDECONTAINER->effectiveSplitRatio() + allowedMovement.x, 0.1, 1.9);
++        TOPCONTAINER->splitRatio  = std::clamp(TOPCONTAINER->effectiveSplitRatio() + allowedMovement.y, 0.1, 1.9);
++        recalcSizePosRecursive(SIDECONTAINER);
++        recalcSizePosRecursive(TOPCONTAINER);
+     }
+ 
+     // snap all windows, don't animate resizes if they are manual
+@@ -577,10 +697,10 @@ void CDwindleAlgorithm::moveTargetInDirection(SP<ITarget> t, Math::eDirection di
+     const auto PARENT = PNODE->pParent;
+     if (PARENT) {
+         // clang-format off
+-        if (((dir == Math::DIRECTION_UP)    &&  PARENT->splitTop && (PARENT->children[1] == PNODE) && !PARENT->children[0]->isNode)  // moving up and we're on the bottom
+-         || ((dir == Math::DIRECTION_DOWN)  &&  PARENT->splitTop && (PARENT->children[0] == PNODE) && !PARENT->children[1]->isNode)  // moving down and we're on the top
+-         || ((dir == Math::DIRECTION_LEFT)  && !PARENT->splitTop && (PARENT->children[1] == PNODE) && !PARENT->children[0]->isNode)  // moving left and we're on the right
+-         || ((dir == Math::DIRECTION_RIGHT) && !PARENT->splitTop && (PARENT->children[0] == PNODE) && !PARENT->children[1]->isNode)  // moving right and we're on the left
++        if (((dir == Math::DIRECTION_UP)    &&  PARENT->effectiveSplitTop() && (PARENT->children[1] == PNODE) && !PARENT->children[0]->isNode)  // moving up and we're on the bottom
++         || ((dir == Math::DIRECTION_DOWN)  &&  PARENT->effectiveSplitTop() && (PARENT->children[0] == PNODE) && !PARENT->children[1]->isNode)  // moving down and we're on the top
++         || ((dir == Math::DIRECTION_LEFT)  && !PARENT->effectiveSplitTop() && (PARENT->children[1] == PNODE) && !PARENT->children[0]->isNode)  // moving left and we're on the right
++         || ((dir == Math::DIRECTION_RIGHT) && !PARENT->effectiveSplitTop() && (PARENT->children[0] == PNODE) && !PARENT->children[1]->isNode)  // moving right and we're on the left
+         ) {
+             // clang-format on
+             m_overrideDirection = dir;
+@@ -622,7 +742,7 @@ void CDwindleAlgorithm::calculateWorkspace() {
+ 
+     if (TOPNODE) {
+         TOPNODE->box = m_parent->space()->workArea();
+-        TOPNODE->recalcSizePosRecursive();
++        recalcSizePosRecursive(TOPNODE);
+     }
+ }
+ 
+@@ -761,10 +881,10 @@ Config::ErrorResult CDwindleAlgorithm::layoutMsg(const std::string_view& sv) {
+         if (!delta)
+             return Config::configError(std::format("failed to parse \"{}\" as a delta", ratio), Config::eConfigErrorLevel::ERROR, Config::eConfigErrorCode::INVALID_ARGUMENT);
+ 
+-        const float newRatio              = exact ? *delta : CURRENT_NODE->pParent->splitRatio + *delta;
++        const float newRatio              = exact ? *delta : CURRENT_NODE->pParent->effectiveSplitRatio() + *delta;
+         CURRENT_NODE->pParent->splitRatio = std::clamp(newRatio, 0.1F, 1.9F);
+ 
+-        CURRENT_NODE->pParent->recalcSizePosRecursive();
++        recalcSizePosRecursive(CURRENT_NODE->pParent);
+     } else
+         return Config::configError(std::format("Unknown dwindle layoutmsg: {}", sv), Config::eConfigErrorLevel::ERROR, Config::eConfigErrorCode::INVALID_ARGUMENT);
+ 
+@@ -780,7 +900,7 @@ bool CDwindleAlgorithm::toggleSplit(SP<SDwindleNodeData> x) {
+ 
+     x->pParent->splitTop = !x->pParent->splitTop;
+ 
+-    x->pParent->recalcSizePosRecursive();
++    recalcSizePosRecursive(x->pParent);
+ 
+     return true;
+ }
+@@ -791,7 +911,7 @@ bool CDwindleAlgorithm::swapSplit(SP<SDwindleNodeData> x) {
+ 
+     std::swap(x->pParent->children[0], x->pParent->children[1]);
+ 
+-    x->pParent->recalcSizePosRecursive();
++    recalcSizePosRecursive(x->pParent);
+ 
+     return true;
+ }
+@@ -830,7 +950,7 @@ void CDwindleAlgorithm::rotateSplit(SP<SDwindleNodeData> x, int angle) {
+     if (shouldSwap)
+         std::swap(pParent->children[0], pParent->children[1]);
+ 
+-    pParent->recalcSizePosRecursive();
++    recalcSizePosRecursive(pParent);
+ }
+ 
+ bool CDwindleAlgorithm::moveToRoot(SP<SDwindleNodeData> x, bool stable) {
+@@ -862,7 +982,7 @@ bool CDwindleAlgorithm::moveToRoot(SP<SDwindleNodeData> x, bool stable) {
+     if (stable)
+         std::swap(pRoot->children[0], pRoot->children[1]);
+ 
+-    pRoot->recalcSizePosRecursive();
++    recalcSizePosRecursive(pRoot);
+ 
+     return true;
+ }
+diff --git a/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.hpp b/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.hpp
+index cf54408..90d1c97 100644
+--- a/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.hpp
++++ b/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.hpp
+@@ -12,6 +12,7 @@ namespace Layout::Tiled {
+         std::array<WP<SDwindleNodeData>, 2> children = {};
+         WP<SDwindleNodeData>                self;
+         bool                                splitTop               = false; // for preserve_split
++        bool                                splitFlipped           = false; // the children's minimum sizes fit only the other split
+         CBox                                box                    = {0};
+         float                               splitRatio             = 1.f;
+         bool                                valid                  = true;
+@@ -22,7 +23,11 @@ namespace Layout::Tiled {
+             return pTarget.lock() == rhs.pTarget.lock() && box == rhs.box && pParent == rhs.pParent && children[0] == rhs.children[0] && children[1] == rhs.children[1];
+         }
+ 
+-        void recalcSizePosRecursive(bool force = false, bool horizontalOverride = false, bool verticalOverride = false);
++        bool effectiveSplitTop() const {
++            return splitTop != splitFlipped;
++        }
++
++        float effectiveSplitRatio() const;
+     };
+ 
+     class CDwindleAlgorithm : public ITiledAlgorithm {
+@@ -41,6 +46,7 @@ namespace Layout::Tiled {
+ 
+         virtual Config::ErrorResult     layoutMsg(const std::string_view& sv);
+         virtual std::optional<Vector2D> predictSizeForNewTarget();
++        virtual bool                    fitsNewTarget(SP<ITarget> target);
+ 
+         virtual void                    swapTargets(SP<ITarget> a, SP<ITarget> b);
+         virtual void                    moveTargetInDirection(SP<ITarget> t, Math::eDirection dir, bool silent);
+@@ -60,6 +66,11 @@ namespace Layout::Tiled {
+         std::optional<Vector2D> m_overrideFocalPoint; // for onWindowCreatedTiling.
+ 
+         void                    addTarget(SP<ITarget> target);
++        SP<SDwindleNodeData>    openingNode(SP<ITarget> target);
++        void                    recalcSizePosRecursive(const WP<SDwindleNodeData>& node, bool horizontalOverride = false, bool verticalOverride = false);
++        std::vector<Vector2D>   minSizes(SP<ITarget> target);
++        std::vector<Vector2D>   minSizes(SP<SDwindleNodeData> node);
++        CBox                    availableBox(const CBox& box);
+         void                    calculateWorkspace();
+         SP<SDwindleNodeData>    getNodeFromTarget(SP<ITarget>);
+         int                     getNodes();
+diff --git a/src/layout/algorithm/tiled/scrolling/ScrollTapeController.cpp b/src/layout/algorithm/tiled/scrolling/ScrollTapeController.cpp
+index 36ca95c..91e462b 100644
+--- a/src/layout/algorithm/tiled/scrolling/ScrollTapeController.cpp
++++ b/src/layout/algorithm/tiled/scrolling/ScrollTapeController.cpp
+@@ -118,11 +118,9 @@ double CScrollTapeController::calculateMaxExtent(const CBox& usableArea, bool fu
+     if (fullscreenOnOne && m_strips.size() == 1)
+         return getPrimary(usableArea.size());
+ 
+-    double       total         = 0.0;
+-    const double usablePrimary = getPrimary(usableArea.size());
+-
+-    for (const auto& strip : m_strips) {
+-        total += usablePrimary * strip.size;
++    double total = 0.0;
++    for (size_t i = 0; i < m_strips.size(); ++i) {
++        total += calculateStripSize(i, usableArea, fullscreenOnOne);
+     }
+ 
+     return total;
+@@ -132,12 +130,9 @@ double CScrollTapeController::calculateStripStart(size_t stripIndex, const CBox&
+     if (stripIndex >= m_strips.size())
+         return 0.0;
+ 
+-    const double usablePrimary = getPrimary(usableArea.size());
+-    double       current       = 0.0;
+-
++    double current = 0.0;
+     for (size_t i = 0; i < stripIndex; ++i) {
+-        const double stripSize = (fullscreenOnOne && m_strips.size() == 1) ? usablePrimary : usablePrimary * m_strips[i].size;
+-        current += stripSize;
++        current += calculateStripSize(i, usableArea, fullscreenOnOne);
+     }
+ 
+     return current;
+@@ -152,7 +147,76 @@ double CScrollTapeController::calculateStripSize(size_t stripIndex, const CBox&
+     if (fullscreenOnOne && m_strips.size() == 1)
+         return usablePrimary;
+ 
+-    return usablePrimary * m_strips[stripIndex].size;
++    return std::max(usablePrimary * m_strips[stripIndex].size, minStripSize(stripIndex));
++}
++
++double CScrollTapeController::minStripSize(size_t stripIndex) const {
++    const auto& strip = m_strips[stripIndex];
++    if (!strip.userData)
++        return 0.0;
++
++    double minSize = 0.0;
++    for (size_t i = 0; i < strip.userData->targetDatas.size(); ++i) {
++        minSize = std::max(minSize, getPrimary(strip.userData->minLayoutSize(i)));
++    }
++
++    return minSize;
++}
++
++std::vector<double> CScrollTapeController::calculateTargetSizes(size_t stripIndex, const CBox& usableArea) const {
++    if (stripIndex >= m_strips.size())
++        return {};
++
++    const auto&         strip           = m_strips[stripIndex];
++    const double        usableSecondary = getSecondary(usableArea.size());
++
++    std::vector<double> sizes;
++    std::vector<double> minSizes;
++    for (size_t i = 0; i < strip.targetSizes.size(); ++i) {
++        sizes.emplace_back(strip.targetSizes[i] * usableSecondary);
++        minSizes.emplace_back(strip.userData ? getSecondary(strip.userData->minLayoutSize(i)) : 0.0);
++    }
++
++    if (std::ranges::equal(sizes, minSizes, std::ranges::greater_equal{}))
++        return sizes;
++
++    const double minTotal = std::ranges::fold_left(minSizes, 0.0, std::plus{});
++    if (minTotal > usableSecondary) {
++        // every target falls short in proportion to what it needs
++        for (size_t i = 0; i < sizes.size(); ++i) {
++            sizes[i] = usableSecondary * minSizes[i] / minTotal;
++        }
++        return sizes;
++    }
++
++    // targets that would fall below their minimum size get it, the rest share what remains in their configured proportions
++    std::vector<bool> atMinSize(sizes.size(), false);
++    for (bool settled = false; !settled;) {
++        settled             = true;
++        double remaining    = usableSecondary;
++        double sharedWeight = 0.0;
++        for (size_t i = 0; i < sizes.size(); ++i) {
++            if (atMinSize[i])
++                remaining -= minSizes[i];
++            else
++                sharedWeight += strip.targetSizes[i];
++        }
++
++        for (size_t i = 0; i < sizes.size(); ++i) {
++            if (atMinSize[i]) {
++                sizes[i] = minSizes[i];
++                continue;
++            }
++
++            sizes[i] = sharedWeight > 0 ? remaining * strip.targetSizes[i] / sharedWeight : 0.0;
++            if (sizes[i] < minSizes[i]) {
++                atMinSize[i] = true;
++                settled      = false;
++            }
++        }
++    }
++
++    return sizes;
+ }
+ 
+ CBox CScrollTapeController::calculateStripBox(size_t stripIndex, const CBox& usableArea, const Vector2D& workspaceOffset, bool fullscreenOnOne) {
+@@ -199,15 +263,15 @@ CBox CScrollTapeController::calculateTargetBox(size_t stripIndex, size_t targetI
+     if (targetIndex >= strip.targetSizes.size())
+         return {};
+ 
+-    CBox         stripBox        = calculateStripBox(stripIndex, usableArea, workspaceOffset, fullscreenOnOne);
+-    const double usableSecondary = getSecondary(usableArea.size());
++    CBox         stripBox = calculateStripBox(stripIndex, usableArea, workspaceOffset, fullscreenOnOne);
++    const auto   sizes    = calculateTargetSizes(stripIndex, usableArea);
+ 
+     double       secondaryPos = 0.0;
+     for (size_t i = 0; i < targetIndex; ++i) {
+-        secondaryPos += strip.targetSizes[i] * usableSecondary;
++        secondaryPos += sizes[i];
+     }
+ 
+-    const double secondarySize = strip.targetSizes[targetIndex] * usableSecondary;
++    const double secondarySize = sizes[targetIndex];
+ 
+     if (isPrimaryHorizontal()) {
+         stripBox.y = workspaceOffset.y + secondaryPos;
+diff --git a/src/layout/algorithm/tiled/scrolling/ScrollTapeController.hpp b/src/layout/algorithm/tiled/scrolling/ScrollTapeController.hpp
+index 6b4b35f..efd2ba3 100644
+--- a/src/layout/algorithm/tiled/scrolling/ScrollTapeController.hpp
++++ b/src/layout/algorithm/tiled/scrolling/ScrollTapeController.hpp
+@@ -63,6 +63,7 @@ namespace Layout::Tiled {
+ 
+         CBox                     calculateStripBox(size_t stripIndex, const CBox& usableArea, const Vector2D& workspaceOffset, bool fullscreenOnOne = false);
+         CBox                     calculateTargetBox(size_t stripIndex, size_t targetIndex, const CBox& usableArea, const Vector2D& workspaceOffset, bool fullscreenOnOne = false);
++        std::vector<double>      calculateTargetSizes(size_t stripIndex, const CBox& usableArea) const;
+ 
+         double                   calculateCameraOffset(const CBox& usableArea, bool fullscreenOnOne = false);
+         Vector2D                 getCameraTranslation(const CBox& usableArea, bool fullscreenOnOne = false);
+@@ -85,6 +86,7 @@ namespace Layout::Tiled {
+         void                    setPrimary(Vector2D& v, double val) const;
+         void                    setSecondary(Vector2D& v, double val) const;
+         bool                    isBeingDragged() const;
++        double                  minStripSize(size_t stripIndex) const;
+ 
+         Vector2D                makeVector(double primary, double secondary) const;
+     };
+diff --git a/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp b/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp
+index 16fb15e..ad01c0d 100644
+--- a/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp
++++ b/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp
+@@ -71,6 +71,14 @@ void SColumnData::setColumnWidth(float width) {
+     sd->controller->getStrip(idx).size = width;
+ }
+ 
++Vector2D SColumnData::minLayoutSize(size_t idx) const {
++    const auto SCROLLING_DATA = scrollingData.lock();
++    if (!SCROLLING_DATA || idx >= targetDatas.size() || !targetDatas[idx]->target)
++        return {};
++
++    return SCROLLING_DATA->algorithm->minLayoutSize(targetDatas[idx]->target.lock());
++}
++
+ float SColumnData::getTargetSize(size_t idx) const {
+     if (!scrollingData || !scrollingData->controller)
+         return 1.F;
+@@ -801,10 +809,7 @@ void CScrollingAlgorithm::removeTarget(SP<ITarget> target) {
+ 
+     if (!m_scrollingData->next(DATA->column.lock()) && DATA->column->targetDatas.size() <= 1) {
+         // move the view if this is the last column
+-        const auto   USABLE         = usableArea();
+-        const bool   isPrimaryHoriz = m_scrollingData->controller->isPrimaryHorizontal();
+-        const double usablePrimary  = isPrimaryHoriz ? USABLE.w : USABLE.h;
+-        m_scrollingData->controller->adjustOffset(-(usablePrimary * DATA->column->getColumnWidth()));
++        m_scrollingData->controller->adjustOffset(-m_scrollingData->controller->calculateStripSize(m_scrollingData->idx(DATA->column.lock()), usableArea()));
+     }
+ 
+     DATA->column->remove(target);
+@@ -870,7 +875,7 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
+ 
+     if (RESIZING_LEFT) {
+         // resize from left edge (inner edge) - grow/shrink column width and adjust offset to keep RIGHT edge stationary
+-        const float oldWidth       = CURR_COLUMN->getColumnWidth();
++        const float oldWidth       = currentSize / usablePrimary;
+         const float requestedDelta = -(float)DELTA_AS_PERC.x; // negative delta means grow when dragging left
+         float       actualDelta    = requestedDelta;
+ 
+@@ -891,7 +896,7 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
+ 
+     } else {
+         // resize from right edge (outer edge) - adjust column width only, keep left edge fixed
+-        const float oldWidth       = CURR_COLUMN->getColumnWidth();
++        const float oldWidth       = currentSize / usablePrimary;
+         const float requestedDelta = (float)DELTA_AS_PERC.x;
+         float       actualDelta    = requestedDelta;
+ 
+@@ -912,6 +917,13 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
+         const auto& CURR_TD = DATA;
+         const auto  NEXT_TD = DATA->column->next(DATA);
+         const auto  PREV_TD = DATA->column->prev(DATA);
++        const auto  SHOWN   = m_scrollingData->controller->calculateTargetSizes(COL_IDX, USABLE);
++
++        // rows resize from the sizes they show, which minimum sizes can make differ from the sizes they were given
++        for (size_t i = 0; i < SHOWN.size(); ++i) {
++            CURR_COLUMN->setTargetSize(i, SHOWN[i] / (isPrimaryHoriz ? USABLE.h : USABLE.w));
++        }
++
+         if (corner == CORNER_NONE) {
+             if (!PREV_TD)
+                 corner = CORNER_BOTTOMRIGHT;
+@@ -922,21 +934,25 @@ void CScrollingAlgorithm::resizeTarget(const Vector2D& delta, SP<ITarget> target
+         }
+ 
+         if (edgeBottom(corner) && NEXT_TD) {
+-            float nextSize = CURR_COLUMN->getTargetSize(NEXT_TD);
+-            float currSize = CURR_COLUMN->getTargetSize(CURR_TD);
++            float       nextSize = CURR_COLUMN->getTargetSize(NEXT_TD);
++            float       currSize = CURR_COLUMN->getTargetSize(CURR_TD);
++            const float LOWEST   = -currSize + MIN_ROW_HEIGHT;
++            const float HIGHEST  = nextSize - MIN_ROW_HEIGHT;
+ 
+-            if (!(nextSize <= MIN_ROW_HEIGHT && modDelta.y >= 0)) {
+-                float adjust = std::clamp((float)(modDelta.y / USABLE.h), (-currSize + MIN_ROW_HEIGHT), (nextSize - MIN_ROW_HEIGHT));
++            if (!(nextSize <= MIN_ROW_HEIGHT && modDelta.y >= 0) && LOWEST <= HIGHEST) {
++                float adjust = std::clamp((float)(modDelta.y / USABLE.h), LOWEST, HIGHEST);
+ 
+                 CURR_COLUMN->setTargetSize(NEXT_TD, std::clamp(nextSize - adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
+                 CURR_COLUMN->setTargetSize(CURR_TD, std::clamp(currSize + adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
+             }
+         } else if (edgeTop(corner) && PREV_TD) {
+-            float prevSize = CURR_COLUMN->getTargetSize(PREV_TD);
+-            float currSize = CURR_COLUMN->getTargetSize(CURR_TD);
++            float       prevSize = CURR_COLUMN->getTargetSize(PREV_TD);
++            float       currSize = CURR_COLUMN->getTargetSize(CURR_TD);
++            const float LOWEST   = -(prevSize - MIN_ROW_HEIGHT);
++            const float HIGHEST  = currSize - MIN_ROW_HEIGHT;
+ 
+-            if (!((prevSize <= MIN_ROW_HEIGHT && modDelta.y <= 0) || (currSize <= MIN_ROW_HEIGHT && delta.y >= 0))) {
+-                float adjust = std::clamp((float)(modDelta.y / USABLE.h), -(prevSize - MIN_ROW_HEIGHT), (currSize - MIN_ROW_HEIGHT));
++            if (!((prevSize <= MIN_ROW_HEIGHT && modDelta.y <= 0) || (currSize <= MIN_ROW_HEIGHT && delta.y >= 0)) && LOWEST <= HIGHEST) {
++                float adjust = std::clamp((float)(modDelta.y / USABLE.h), LOWEST, HIGHEST);
+ 
+                 CURR_COLUMN->setTargetSize(PREV_TD, std::clamp(prevSize + adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
+                 CURR_COLUMN->setTargetSize(CURR_TD, std::clamp(currSize - adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
+@@ -1329,15 +1345,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
+ 
+             WDATA->column->setColumnWidth(1.F);
+ 
+-            double off = 0.F;
+-            for (size_t i = 0; i < m_scrollingData->columns.size(); ++i) {
+-                if (m_scrollingData->columns[i]->has(PWINDOW->layoutTarget()))
+-                    break;
+-
+-                off += USABLE.w * m_scrollingData->columns[i]->getColumnWidth();
+-            }
+-
+-            m_scrollingData->controller->setOffset(off);
++            m_scrollingData->controller->setOffset(m_scrollingData->controller->calculateStripStart(m_scrollingData->idx(WDATA->column.lock()), USABLE));
+             m_scrollingData->recalculate();
+         } else if (ARGS[1] == "expand") {
+             // fit active column to take up as much space as it can without pushing others offscreen
+@@ -1345,7 +1353,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
+             SP<SColumnData> USED_COL;
+             for (const auto& COL : m_scrollingData->columns) {
+                 if (COL != WDATA->column && m_scrollingData->visible(COL))
+-                    w += COL->getColumnWidth();
++                    w += m_scrollingData->controller->calculateStripSize(m_scrollingData->idx(COL), usableArea()) / primaryViewportSize();
+                 else
+                     USED_COL = COL;
+             }
+@@ -1387,14 +1395,7 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
+             if (!begun)
+                 return notFound("couldn't find beginning");
+ 
+-            const auto USABLE = usableArea();
+-
+-            double     off = 0;
+-            for (size_t i = 0; i < foundAt; ++i) {
+-                off += USABLE.w * m_scrollingData->columns[i]->getColumnWidth();
+-            }
+-
+-            m_scrollingData->controller->setOffset(off);
++            m_scrollingData->controller->setOffset(m_scrollingData->controller->calculateStripStart(foundAt, usableArea()));
+             m_scrollingData->recalculate();
+         } else if (ARGS[1] == "tobeg") {
+             // fit all columns on screen that start from the current and end on the last
+@@ -1441,21 +1442,13 @@ Config::ErrorResult CScrollingAlgorithm::layoutMsg(const std::string_view& sv) {
+             if (!begun)
+                 return {};
+ 
+-            double off = 0;
+-
+-            if (foundAt != 0) {
+-                const auto USABLE = usableArea();
+-
+-                for (size_t i = 0; i < foundAt; ++i) {
+-                    off += USABLE.w * m_scrollingData->columns[i]->getColumnWidth();
+-                }
+-            }
++            const double OFFSET = m_scrollingData->controller->calculateStripStart(foundAt, usableArea());
+ 
+             for (const auto& v : visible) {
+                 v->setColumnWidth(1.F / (float)visible.size());
+             }
+ 
+-            m_scrollingData->controller->setOffset(off);
++            m_scrollingData->controller->setOffset(OFFSET);
+             m_scrollingData->recalculate();
+         }
+     } else if (ARGS[0] == "focus") {
+@@ -1970,6 +1963,14 @@ eScrollDirection CScrollingAlgorithm::getDynamicDirection() {
+         return SCROLL_DIR_RIGHT; // default
+ }
+ 
++Vector2D CScrollingAlgorithm::minLayoutSize(SP<ITarget> target) const {
++    if (!target || !m_parent || !m_parent->space())
++        return {};
++
++    const auto GAPS = m_parent->space()->gapsIn();
++    return target->tiledMinSize() + Vector2D{sc<double>(GAPS.m_left + GAPS.m_right), sc<double>(GAPS.m_top + GAPS.m_bottom)};
++}
++
+ CBox CScrollingAlgorithm::usableArea() const {
+     if (!m_parent || !m_parent->space())
+         return {};
+diff --git a/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.hpp b/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.hpp
+index 98a43be..9f5ce3a 100644
+--- a/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.hpp
++++ b/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.hpp
+@@ -52,6 +52,8 @@ namespace Layout::Tiled {
+ 
+         WP<SColumnData>                       self;
+ 
++        Vector2D minLayoutSize(size_t idx) const;
++
+         // Helper methods to access controller-managed data
+         float getColumnWidth() const;
+         void  setColumnWidth(float width);
+@@ -123,6 +125,7 @@ namespace Layout::Tiled {
+         double                                     normalizedTapeOffset();
+ 
+         CBox                                       usableArea() const;
++        Vector2D                                   minLayoutSize(SP<ITarget> target) const;
+         SP<SScrollingTargetData>                   dataFor(SP<ITarget> t, bool stepIntoGroups = false) const;
+ 
+         void                                       inhibitScroll();
+diff --git a/src/layout/space/Space.cpp b/src/layout/space/Space.cpp
+index d7c6532..f413381 100644
+--- a/src/layout/space/Space.cpp
++++ b/src/layout/space/Space.cpp
+@@ -110,6 +110,14 @@ const CBox& CSpace::workArea(bool floating) const {
+     return floating ? m_floatingWorkArea : m_workArea;
+ }
+ 
++Config::CCssGapData CSpace::gapsIn() const {
++    static auto PGAPSINDATA   = CConfigValue<Config::IComplexConfigValue>("general:gaps_in");
++    auto* const PGAPSIN       = sc<Config::CCssGapData*>((PGAPSINDATA.ptr()));
++    const auto  WORKSPACE     = m_parent.lock();
++    const auto  WORKSPACERULE = WORKSPACE ? Config::workspaceRuleMgr()->getWorkspaceRuleFor(WORKSPACE) : std::nullopt;
++    return WORKSPACERULE && WORKSPACERULE->m_gapsIn.has_value() ? WORKSPACERULE->m_gapsIn.value() : *PGAPSIN;
++}
++
+ PHLWORKSPACE CSpace::workspace() const {
+     return m_parent.lock();
+ }
+@@ -160,6 +168,10 @@ Config::ErrorResult CSpace::layoutMsg(const std::string_view& sv) {
+     return {};
+ }
+ 
++bool CSpace::fitsNewTiledTarget(SP<ITarget> target) {
++    return !m_algorithm || m_algorithm->fitsNewTiledTarget(target);
++}
++
+ std::optional<Vector2D> CSpace::predictSizeForNewTiledTarget() {
+     if (m_algorithm)
+         return m_algorithm->predictSizeForNewTiledTarget();
+diff --git a/src/layout/space/Space.hpp b/src/layout/space/Space.hpp
+index 583cc53..c90de8b 100644
+--- a/src/layout/space/Space.hpp
++++ b/src/layout/space/Space.hpp
+@@ -5,6 +5,7 @@
+ #include "../../helpers/memory/Memory.hpp"
+ 
+ #include "../../desktop/DesktopTypes.hpp"
++#include "../../config/shared/complex/ComplexDataTypes.hpp"
+ 
+ #include "../LayoutManager.hpp"
+ 
+@@ -52,8 +53,10 @@ namespace Layout {
+ 
+         Config::ErrorResult             layoutMsg(const std::string_view& sv);
+         std::optional<Vector2D>         predictSizeForNewTiledTarget();
++        bool                            fitsNewTiledTarget(SP<ITarget> target);
+ 
+         const CBox&                     workArea(bool floating = false) const;
++        Config::CCssGapData             gapsIn() const;
+         PHLWORKSPACE                    workspace() const;
+         CBox                            targetPositionLocal(SP<ITarget> t) const;
+ 
+diff --git a/src/layout/target/Target.hpp b/src/layout/target/Target.hpp
+index d8c2f4b..b9b71fc 100644
+--- a/src/layout/target/Target.hpp
++++ b/src/layout/target/Target.hpp
+@@ -68,6 +68,8 @@ namespace Layout {
+         virtual std::expected<SGeometryRequested, eGeometryFailure> desiredGeometry()   = 0;
+         virtual std::optional<Vector2D>                             minSize()           = 0;
+         virtual std::optional<Vector2D>                             maxSize()           = 0;
++        // the smallest box a tile may give this target: its client's minimum size, never below a floor that keeps any tile usable, plus decorations
++        virtual Vector2D                                            tiledMinSize()      = 0;
+         virtual void                                                damageEntire()      = 0;
+         virtual void                                                warpPositionSize()  = 0;
+         virtual void                                                onUpdateSpace()     = 0;
+diff --git a/src/layout/target/WindowGroupTarget.cpp b/src/layout/target/WindowGroupTarget.cpp
+index feb5047..02cffaf 100644
+--- a/src/layout/target/WindowGroupTarget.cpp
++++ b/src/layout/target/WindowGroupTarget.cpp
+@@ -68,6 +68,14 @@ std::optional<Vector2D> CWindowGroupTarget::maxSize() {
+     return m_group->current()->maxSize();
+ }
+ 
++Vector2D CWindowGroupTarget::tiledMinSize() {
++    Vector2D minSize;
++    for (const auto& w : m_group->windows()) {
++        minSize = minSize.getComponentMax(w->windowTarget()->tiledMinSize());
++    }
++    return minSize;
++}
++
+ void CWindowGroupTarget::damageEntire() {
+     g_pHyprRenderer->damageWindow(m_group->current());
+ }
+diff --git a/src/layout/target/WindowGroupTarget.hpp b/src/layout/target/WindowGroupTarget.hpp
+index ab0894f..bcc2e18 100644
+--- a/src/layout/target/WindowGroupTarget.hpp
++++ b/src/layout/target/WindowGroupTarget.hpp
+@@ -23,6 +23,7 @@ namespace Layout {
+         virtual std::expected<SGeometryRequested, eGeometryFailure> desiredGeometry();
+         virtual std::optional<Vector2D>                             minSize();
+         virtual std::optional<Vector2D>                             maxSize();
++        virtual Vector2D                                            tiledMinSize();
+         virtual void                                                damageEntire();
+         virtual void                                                warpPositionSize();
+         virtual void                                                onUpdateSpace();
+diff --git a/src/layout/target/WindowTarget.cpp b/src/layout/target/WindowTarget.cpp
+index f987135..a9227ab 100644
+--- a/src/layout/target/WindowTarget.cpp
++++ b/src/layout/target/WindowTarget.cpp
+@@ -113,7 +113,7 @@ void CWindowTarget::updatePos(uint8_t flags) {
+             // Reserved area for all windows in a group are owned by the leading window. Other windows are hidden anyway so this simply ensures their sizes are uniform when FSed
+             const auto RESERVED = effectiveWindow()->getFullWindowReservedArea();
+ 
+-            m_window->setBox({visualBox.pos() + RESERVED.topLeft, visualBox.size() - (RESERVED.topLeft + RESERVED.bottomRight)});
++            m_window->setBox(boxWithinSizeLimits({visualBox.pos() + RESERVED.topLeft, visualBox.size() - (RESERVED.topLeft + RESERVED.bottomRight)}, {INFINITY, INFINITY}));
+         }
+ 
+         m_window->presentation().updateDecorations();
+@@ -137,7 +137,7 @@ void CWindowTarget::updatePos(uint8_t flags) {
+             // Reserved area must be updated before this is called
+             // Reserved area for all windows in a group are owned by the leading window. Other windows are hidden anyway so this simply ensures their sizes are uniform when FSed
+             const auto RESERVED = effectiveWindow()->getFullWindowReservedArea();
+-            m_window->setBox({visualBox.pos() + RESERVED.topLeft, visualBox.size() - (RESERVED.topLeft + RESERVED.bottomRight)});
++            m_window->setBox(boxWithinSizeLimits({visualBox.pos() + RESERVED.topLeft, visualBox.size() - (RESERVED.topLeft + RESERVED.bottomRight)}, {INFINITY, INFINITY}));
+         }
+ 
+         m_window->presentation().updateDecorations();
+@@ -232,22 +232,9 @@ void CWindowTarget::updatePos(uint8_t flags) {
+     calcPos             = calcPos + RESERVED.topLeft;
+     calcSize            = calcSize - (RESERVED.topLeft + RESERVED.bottomRight);
+ 
+-    Vector2D    availableSpace = calcSize;
+-
+     static auto PCLAMP_TILED = CConfigValue<Config::INTEGER>("misc:size_limits_tiled");
+ 
+-    if (*PCLAMP_TILED) {
+-        Vector2D minSize = m_window->m_ruleApplicator->minSize().valueOr(Vector2D{MIN_WINDOW_SIZE, MIN_WINDOW_SIZE});
+-        Vector2D maxSize = m_window->m_ruleApplicator->maxSize().valueOr(Vector2D{INFINITY, INFINITY});
+-        calcSize         = calcSize.clamp(minSize, maxSize);
+-
+-        calcPos += (availableSpace - calcSize) / 2.0;
+-
+-        calcPos.x = std::clamp(calcPos.x, MONITOR_WORKAREA.x, std::max(MONITOR_WORKAREA.x, MONITOR_WORKAREA.x + MONITOR_WORKAREA.w - calcSize.x));
+-        calcPos.y = std::clamp(calcPos.y, MONITOR_WORKAREA.y, std::max(MONITOR_WORKAREA.y, MONITOR_WORKAREA.y + MONITOR_WORKAREA.h - calcSize.y));
+-    }
+-
+-    CBox wb = {calcPos, calcSize};
++    CBox        wb = boxWithinSizeLimits({calcPos, calcSize}, *PCLAMP_TILED ? m_window->m_ruleApplicator->maxSize().valueOr(Vector2D{INFINITY, INFINITY}) : Vector2D{INFINITY, INFINITY});
+     wb.round(); // avoid rounding mess
+ 
+     m_window->setBox(wb);
+@@ -418,6 +405,42 @@ std::optional<Vector2D> CWindowTarget::maxSize() {
+     return m_window->backend().geometryHints(Desktop::View::eBackendState::BACKEND_STATE_CURRENT).maxSize;
+ }
+ 
++Vector2D CWindowTarget::clientMinSize() {
++    static auto PCLAMP_TILED = CConfigValue<Config::INTEGER>("misc:size_limits_tiled");
++
++    auto        minSize = m_window->backend().geometryHints(Desktop::View::eBackendState::BACKEND_STATE_CURRENT).minSize.value_or(Vector2D{});
++    if (*PCLAMP_TILED && m_window->m_ruleApplicator->minSize().hasValue())
++        minSize = minSize.getComponentMax(m_window->m_ruleApplicator->minSize().value());
++
++    return {std::ceil(minSize.x), std::ceil(minSize.y)};
++}
++
++Vector2D CWindowTarget::tiledMinSize() {
++    if (!m_window)
++        return {};
++
++    static const Vector2D MIN_TILED_WINDOW_SIZE = {200, 100};
++
++    const auto            RESERVED = m_window->getFullWindowReservedArea();
++    return clientMinSize().getComponentMax(MIN_TILED_WINDOW_SIZE) + RESERVED.topLeft + RESERVED.bottomRight;
++}
++
++// a client never draws below its minimum size, so a box too small for it is overflowed rather than cropping the client
++CBox CWindowTarget::boxWithinSizeLimits(const CBox& box, const Vector2D& maxSize) {
++    const auto RESERVED = m_window->getFullWindowReservedArea();
++    const CBox AREA     = {m_space->workArea().pos() + RESERVED.topLeft, m_space->workArea().size() - (RESERVED.topLeft + RESERVED.bottomRight)};
++    const auto SIZE     = box.size().clamp(clientMinSize(), maxSize);
++    CBox       result   = {box.pos(), SIZE};
++
++    if (SIZE.x != box.w)
++        result.x = std::clamp(box.x + (box.w - SIZE.x) / 2.0, AREA.x, std::max(AREA.x, AREA.x + AREA.w - SIZE.x));
++
++    if (SIZE.y != box.h)
++        result.y = std::clamp(box.y + (box.h - SIZE.y) / 2.0, AREA.y, std::max(AREA.y, AREA.y + AREA.h - SIZE.y));
++
++    return result;
++}
++
+ bool CWindowTarget::clampWindowSize(const std::optional<Vector2D> minSize, const std::optional<Vector2D> maxSize) {
+     const Vector2D REALSIZE = m_window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL);
+     const Vector2D MAX      = Fullscreen::controller()->isFullscreen(m_window.lock()) ? Vector2D{INFINITY, INFINITY} : maxSize.value_or(Vector2D{INFINITY, INFINITY});
+diff --git a/src/layout/target/WindowTarget.hpp b/src/layout/target/WindowTarget.hpp
+index 3b165dc..ab56d66 100644
+--- a/src/layout/target/WindowTarget.hpp
++++ b/src/layout/target/WindowTarget.hpp
+@@ -30,6 +30,7 @@ namespace Layout {
+         virtual std::expected<SGeometryRequested, eGeometryFailure> desiredGeometry();
+         virtual std::optional<Vector2D>                             minSize();
+         virtual std::optional<Vector2D>                             maxSize();
++        virtual Vector2D                                            tiledMinSize();
+         virtual void                                                damageEntire();
+         virtual void                                                warpPositionSize();
+         virtual void                                                onUpdateSpace();
+@@ -43,6 +44,8 @@ namespace Layout {
+ 
+         std::optional<double> calculateSingleExpr(const std::string& s);
+         Vector2D              clampSizeForDesired(const Vector2D& size);
++        Vector2D              clientMinSize();
++        CBox                  boxWithinSizeLimits(const CBox& box, const Vector2D& maxSize);
+ 
+         void                  updatePos(uint8_t flags = TARGET_UPDATE_NONE);
+ 
+diff --git a/src/xwayland/XSurface.hpp b/src/xwayland/XSurface.hpp
+index ee38a3c..8bd707b 100644
+--- a/src/xwayland/XSurface.hpp
++++ b/src/xwayland/XSurface.hpp
+@@ -47,6 +47,7 @@ class CXWaylandSurface {
+     struct {
+         CSignalT<>     stateChanged;    // maximized, fs, minimized, etc.
+         CSignalT<>     metadataChanged; // title, appid
++        CSignalT<>     sizeHintsChanged;
+         CSignalT<>     destroy;
+ 
+         CSignalT<>     resourceChange; // associated / dissociated
+diff --git a/src/xwayland/XWM.cpp b/src/xwayland/XWM.cpp
+index 9f081e5..063d1ab 100644
+--- a/src/xwayland/XWM.cpp
++++ b/src/xwayland/XWM.cpp
+@@ -358,9 +358,10 @@ void CXWM::readProp(SP<CXWaylandSurface> XSURF, uint32_t atom, xcb_get_property_
+         handleWMRole();
+     else if (atom == XCB_ATOM_WM_TRANSIENT_FOR)
+         handleTransientFor();
+-    else if (atom == HYPRATOMS["WM_NORMAL_HINTS"])
++    else if (atom == HYPRATOMS["WM_NORMAL_HINTS"]) {
+         handleSizeHints();
+-    else if (atom == HYPRATOMS["WM_PROTOCOLS"])
++        XSURF->m_events.sizeHintsChanged.emit();
++    } else if (atom == HYPRATOMS["WM_PROTOCOLS"])
+         handleWMProtocols();
+     else {
+         LOG(Log::TRACE, "[xwm] Unhandled prop {} -> {}", atom, propName);

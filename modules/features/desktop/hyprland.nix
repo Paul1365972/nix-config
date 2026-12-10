@@ -28,6 +28,10 @@ in
         programs.hyprland = {
           enable = true;
           withUWSM = true;
+          # Hyprland 0.57 tiles windows below the minimum size their app declares and crops what the app still draws; upstream has no fix yet.
+          package = pkgs.hyprland.overrideAttrs (previous: {
+            patches = previous.patches or [ ] ++ [ ./hyprland-tiles-respect-minimum-sizes.patch ];
+          });
           # Backported from xdph main: 1.5.0 leaves a share frozen when its output or window goes away; drop with the next release.
           portalPackage = pkgs.xdg-desktop-portal-hyprland.overrideAttrs (previous: {
             patches = previous.patches or [ ] ++ [ ./xdph-end-shares-with-their-source.patch ];
