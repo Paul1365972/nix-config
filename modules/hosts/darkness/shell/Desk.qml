@@ -9,9 +9,20 @@ Singleton {
 
     property bool homeRequested: true
     property string view: "apps"
+    property bool keyboard: true
+    property point pointer
 
     readonly property list<Toplevel> windows: ToplevelManager.toplevels.values
     readonly property bool homeActive: homeRequested || windows.length === 0
+
+    // Qt repeats hover events for a resting pointer whenever the scene changes.
+    function pointerMoved(position: point): bool {
+        if (position.x === pointer.x && position.y === pointer.y)
+            return false;
+        pointer = position;
+        keyboard = false;
+        return true;
+    }
 
     function toggleHome(): void {
         view = "apps";

@@ -17,7 +17,7 @@ PanelWindow {
     }
 
     anchors { bottom: true; left: true; right: true }
-    implicitHeight: 56
+    implicitHeight: 40
     color: Theme.deep
     WlrLayershell.namespace: "darkness-bar"
     WlrLayershell.layer: Desk.homeActive ? WlrLayer.Overlay : WlrLayer.Top
@@ -33,8 +33,8 @@ PanelWindow {
     }
 
     RowLayout {
-        anchors { fill: parent; leftMargin: 6; rightMargin: 16 }
-        spacing: 6
+        anchors { fill: parent; leftMargin: 4; rightMargin: 12 }
+        spacing: 4
 
         BarButton {
             icon: "home"
@@ -73,16 +73,16 @@ PanelWindow {
             id: slider
 
             visible: root.audio !== null
-            implicitWidth: 200
-            implicitHeight: 44
+            implicitWidth: 180
+            implicitHeight: 32
 
             Rectangle {
                 id: track
 
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
-                height: 12
-                radius: 6
+                height: 10
+                radius: 5
                 color: Theme.raised
 
                 Rectangle {
@@ -102,9 +102,9 @@ PanelWindow {
         }
 
         Label {
-            Layout.leftMargin: 12
+            Layout.leftMargin: 10
             text: Qt.formatTime(clock.date, "HH:mm")
-            font.pixelSize: 22
+            font.pixelSize: 19
         }
     }
 }

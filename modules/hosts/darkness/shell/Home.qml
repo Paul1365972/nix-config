@@ -67,6 +67,8 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
+        hoverEnabled: true
+        onPositionChanged: mouse => Desk.pointerMoved(Qt.point(mouse.x, mouse.y))
         onClicked: Desk.back()
     }
 
@@ -106,10 +108,6 @@ PanelWindow {
                     required property int index
                     readonly property BluetoothDevice device: modelData as BluetoothDevice
 
-                    function focusTile(offset: int): void {
-                        tiles.itemAt(index + offset)?.forceActiveFocus();
-                    }
-
                     icon: device ? (device.connected ? "bluetooth_connected" : "bluetooth") : modelData.icon
                     label: device ? device.name : modelData.label
                     detail: {
@@ -122,10 +120,7 @@ PanelWindow {
                         return device.paired ? "Verbinden" : "Koppeln";
                     }
                     onTriggered: device ? root.connect(device) : Desk.run(modelData)
-                    Keys.onLeftPressed: focusTile(-1)
-                    Keys.onRightPressed: focusTile(1)
-                    Keys.onUpPressed: focusTile(-root.columns)
-                    Keys.onDownPressed: focusTile(root.columns)
+                    onStepped: step => tiles.itemAt(index + step.x + step.y * root.columns)?.forceActiveFocus()
                 }
             }
         }

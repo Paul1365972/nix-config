@@ -4,7 +4,6 @@ _: {
     let
       mpv = lib.getExe pkgs.mpv;
       moonlight = lib.getExe pkgs.moonlight-qt;
-      projector = "${lib.getExe pkgs.wlr-randr} --output HDMI-A-1";
       application = description: command: {
         Unit = {
           Description = description;
@@ -66,6 +65,7 @@ _: {
             (application "GameCube" (
               lib.concatStringsSep " " [
                 "${mpv} av://v4l2:/dev/v4l/by-id/usb-MACROSILICON_USB_Video-video-index0"
+                # The SCART converter decodes the console's colours only in its 50 Hz mode.
                 "--demuxer-lavf-o=input_format=mjpeg,video_size=1280x720,framerate=50"
                 # Presenting on the projector's frame callbacks queues captured frames, up to 0.9 s behind.
                 "--profile=low-latency --untimed --wayland-internal-vsync=no"
@@ -76,11 +76,6 @@ _: {
             ))
             {
               Unit.Wants = [ "gamecube-sound.service" ];
-              # The SCART converter decodes the console's colours only in its 50 Hz mode, which stutters at the projector's 60 Hz.
-              Service = {
-                ExecStartPre = "${projector} --mode 1280x720@50Hz";
-                ExecStopPost = "${projector} --preferred";
-              };
             };
       };
     };
