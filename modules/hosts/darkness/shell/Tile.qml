@@ -19,7 +19,6 @@ Rectangle {
     signal triggered
     signal stepped(step: point)
 
-    implicitWidth: 176
     implicitHeight: 150
     radius: 12
     color: highlighted ? Theme.crimson : Theme.deep

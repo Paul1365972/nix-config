@@ -8,7 +8,8 @@ import Quickshell.Wayland
 PanelWindow {
     id: root
 
-    readonly property int columns: 4
+    readonly property int columns: 3
+    readonly property int tileWidth: 240
     readonly property var apps: [
         { icon: "public", label: "Browser", unit: "chromium", appId: "chromium-browser" },
         { icon: "folder", label: "Dateien", unit: "files", appId: "thunar" },
@@ -73,7 +74,7 @@ PanelWindow {
 
     Column {
         anchors { top: parent.top; right: parent.right; topMargin: 40; rightMargin: 48 }
-        width: grid.columns * 176 + (grid.columns - 1) * grid.spacing
+        width: root.columns * root.tileWidth + (root.columns - 1) * grid.spacing
         spacing: 16
         Keys.onEscapePressed: Desk.back()
 
@@ -106,6 +107,8 @@ PanelWindow {
                     required property var modelData
                     required property int index
                     readonly property BluetoothDevice device: modelData as BluetoothDevice
+
+                    width: root.tileWidth
 
                     icon: device ? (device.connected ? "bluetooth_connected" : "bluetooth") : modelData.icon
                     label: device ? device.name : modelData.label
