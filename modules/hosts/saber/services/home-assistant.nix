@@ -21,6 +21,7 @@ _: {
           "default_config"
           "met"
           "radio_browser"
+          "google_translate"
           "mqtt"
           "esphome"
         ];
@@ -28,21 +29,12 @@ _: {
         config = {
           default_config = { };
 
-          http = {
-            use_x_forwarded_for = true;
-            trusted_proxies = [
-              "127.0.0.1"
-              "::1"
-            ];
-          };
-
           homeassistant = {
             name = "Home";
             time_zone = "Europe/Berlin";
             country = "DE";
             unit_system = "metric";
             auth_providers = [
-              { type = "homeassistant"; }
               {
                 type = "trusted_networks";
                 trusted_networks = [
@@ -51,6 +43,7 @@ _: {
                 ];
                 allow_bypass_login = true;
               }
+              { type = "homeassistant"; }
             ];
           };
 
