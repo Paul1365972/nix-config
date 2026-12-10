@@ -18,6 +18,7 @@ PanelWindow {
     readonly property bool announcing: note !== ""
 
     function show(icon: string, level: real, muted: bool): void {
+        root.glyph = "";
         root.note = "";
         root.icon = icon;
         root.level = level;
@@ -29,6 +30,14 @@ PanelWindow {
         root.glyph = glyph;
         root.note = note;
         root.muted = false;
+        hideTimer.restart();
+    }
+
+    function report(icon: string, note: string, muted: bool): void {
+        root.glyph = "";
+        root.icon = icon;
+        root.note = note;
+        root.muted = muted;
         hideTimer.restart();
     }
 
@@ -69,6 +78,19 @@ PanelWindow {
         function onSwitched(): void { root.announce(InputMode.glyph, InputMode.label); }
     }
 
+    Connections {
+        target: Voice
+        function onMuteSwitched(): void {
+            if (Voice.deafened)
+                root.report("headset_off", "Deafened on Discord", true);
+            else if (Voice.muted)
+                root.report("mic_off", "Muted on Discord", true);
+            else
+                root.report("mic", "Unmuted on Discord", false);
+        }
+        function onUnreachable(): void { root.report("link_off", "Discord is not running", true); }
+    }
+
     Card {
         anchors.fill: parent
         radius: Theme.look.pills ? Theme.radiusFull : Theme.radiusLarge
@@ -78,7 +100,7 @@ PanelWindow {
             spacing: 14
 
             Icon {
-                visible: !root.announcing
+                visible: root.glyph === ""
                 name: root.icon
                 filled: true
                 size: 22
@@ -86,7 +108,7 @@ PanelWindow {
             }
 
             Txt {
-                visible: root.announcing
+                visible: root.glyph !== ""
                 Layout.preferredWidth: 24
                 horizontalAlignment: Text.AlignHCenter
                 text: root.glyph

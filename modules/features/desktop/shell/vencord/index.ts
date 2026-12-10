@@ -15,7 +15,12 @@ interface VoiceState {
 
 interface DiscordVoice {
     voiceStates: { getVoiceStatesForChannel(channelId: string): Record<string, VoiceState>; };
-    mediaEngine: { isSelfMute(): boolean; isSelfDeaf(): boolean; };
+    mediaEngine: {
+        isSelfMute(): boolean;
+        isSelfDeaf(): boolean;
+        addChangeListener(listener: () => void): void;
+        removeChangeListener(listener: () => void): void;
+    };
 }
 
 const Native = VencordNative.pluginHelpers.phosVoice as PluginNative<typeof import("./native")>;
@@ -24,6 +29,7 @@ const speakingUserIds = new Set<string>();
 
 let discord: DiscordVoice | null = null;
 let publishQueued = false;
+let publishedState = "";
 
 function hasMethods(candidate: unknown, methods: string[]): boolean {
     return candidate != null && methods.every(method => typeof (candidate as Record<string, unknown>)[method] === "function");
@@ -34,7 +40,7 @@ function resolveDiscord(): DiscordVoice | null {
         const voiceStates = findStore("VoiceStateStore");
         const mediaEngine = findStore("MediaEngineStore");
         const complete = hasMethods(voiceStates, ["getVoiceStatesForChannel"])
-            && hasMethods(mediaEngine, ["isSelfMute", "isSelfDeaf"]);
+            && hasMethods(mediaEngine, ["isSelfMute", "isSelfDeaf", "addChangeListener", "removeChangeListener"]);
         return complete ? { voiceStates, mediaEngine } : null;
     } catch (error) {
         logger.error("Discord voice modules could not be resolved", error);
@@ -47,9 +53,10 @@ function absoluteUrl(url: string): string {
 }
 
 function snapshot(voice: DiscordVoice): object {
+    const self = { muted: voice.mediaEngine.isSelfMute(), deafened: voice.mediaEngine.isSelfDeaf() };
     const channelId = SelectedChannelStore.getVoiceChannelId();
     const channel = channelId ? ChannelStore.getChannel(channelId) : null;
-    if (!channel) return { type: "state", inCall: false };
+    if (!channel) return { type: "state", inCall: false, ...self };
 
     const guildId: string | null = channel.guild_id ?? null;
     const guild = guildId ? GuildStore.getGuild(guildId) : null;
@@ -73,8 +80,7 @@ function snapshot(voice: DiscordVoice): object {
         guildName: guild?.name ?? "",
         guildIcon: guild?.icon ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=64` : "",
         selfId: UserStore.getCurrentUser()?.id ?? "",
-        muted: voice.mediaEngine.isSelfMute(),
-        deafened: voice.mediaEngine.isSelfDeaf(),
+        ...self,
         participants
     };
 }
@@ -83,7 +89,10 @@ function publishNow(): void {
     publishQueued = false;
     if (!discord) return;
     try {
-        Native.publish(`${JSON.stringify(snapshot(discord))}\n`);
+        const state = `${JSON.stringify(snapshot(discord))}\n`;
+        if (state === publishedState) return;
+        publishedState = state;
+        Native.publish(state);
     } catch (error) {
         logger.error("Voice state could not be published", error);
     }
@@ -97,13 +106,11 @@ function schedulePublish(): void {
 
 export default definePlugin({
     name: "phosVoice",
-    description: "Shares the current voice call with the phos desktop shell.",
+    description: "Shares Discord's voice call and self mute with the phos desktop shell.",
     authors: [{ name: "phos", id: 0n }],
 
     flux: {
         VOICE_STATE_UPDATES: schedulePublish,
-        AUDIO_TOGGLE_SELF_MUTE: schedulePublish,
-        AUDIO_TOGGLE_SELF_DEAF: schedulePublish,
         RTC_CONNECTION_STATE: schedulePublish,
         VOICE_CHANNEL_SELECT() {
             speakingUserIds.clear();
@@ -122,13 +129,16 @@ export default definePlugin({
             logger.error("Voice bridge stays off: Discord voice modules were not found");
             return;
         }
+        discord.mediaEngine.addChangeListener(schedulePublish);
         Native.connect();
         schedulePublish();
     },
 
     stop() {
+        discord?.mediaEngine.removeChangeListener(schedulePublish);
         discord = null;
         publishQueued = false;
+        publishedState = "";
         speakingUserIds.clear();
         Native.disconnect();
     }

@@ -12,14 +12,14 @@ Singleton {
     property Socket peer: null
     property var snapshot: null
 
-    readonly property bool inCall: peer !== null && snapshot !== null
-        && Boolean(snapshot.inCall ?? (snapshot.channel || (snapshot.participants ?? []).length > 0))
+    readonly property bool linked: snapshot !== null
+    readonly property bool inCall: linked && Boolean(snapshot.inCall)
     readonly property string channel: inCall ? (snapshot.channel ?? "") : ""
     readonly property string guildName: inCall ? (snapshot.guildName ?? "") : ""
     readonly property string guildIcon: inCall ? (snapshot.guildIcon ?? "") : ""
     readonly property string selfId: inCall ? String(snapshot.selfId ?? "") : ""
-    readonly property bool muted: inCall && Boolean(snapshot.muted)
-    readonly property bool deafened: inCall && Boolean(snapshot.deafened)
+    readonly property bool muted: linked && Boolean(snapshot.muted)
+    readonly property bool deafened: linked && Boolean(snapshot.deafened)
     readonly property var participants: {
         if (!inCall)
             return [];
@@ -39,6 +39,9 @@ Singleton {
     }
     readonly property int count: participants.length
 
+    signal muteSwitched
+    signal unreachable
+
     function receive(connection: Socket, line: string): void {
         let message = null;
         try {
@@ -48,8 +51,13 @@ Singleton {
         }
         if (message === null || typeof message !== "object" || (message.type !== undefined && message.type !== "state"))
             return;
+        const wasLinked = linked;
+        const wasMuted = muted;
+        const wasDeafened = deafened;
         peer = connection;
         snapshot = message;
+        if (wasLinked && (muted !== wasMuted || deafened !== wasDeafened))
+            muteSwitched();
     }
 
     function drop(connection: Socket): void {
@@ -60,8 +68,10 @@ Singleton {
     }
 
     function runShortcut(action: string): void {
-        if (!inCall)
+        if (!vesktop.connected) {
+            unreachable();
             return;
+        }
         vesktop.write(`run-shortcut ${action}\n`);
         vesktop.flush();
     }
