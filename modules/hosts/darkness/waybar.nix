@@ -26,6 +26,7 @@ _: {
             "custom/chromium"
             "custom/mpv"
             "custom/moonlight"
+            "custom/gamecube"
             "custom/bluetooth"
           ];
           modules-center = [ "wlr/taskbar" ];
@@ -40,6 +41,7 @@ _: {
             // {
               on-click-right = "systemctl --user start moonlight.service";
             };
+          "custom/gamecube" = button "GameCube" "systemctl --user start gamecube.service";
           "custom/bluetooth" = button "Bluetooth" "blueman-manager";
 
           "wlr/taskbar" = {
@@ -103,6 +105,7 @@ _: {
           #custom-chromium { background-image: url("${icons}/apps/chromium-browser.svg"); }
           #custom-mpv { background-image: url("${icons}/apps/mpv.svg"); }
           #custom-moonlight { background-image: url("${icons}/apps/moonlight.svg"); }
+          #custom-gamecube { background-image: url("${icons}/devices/input-gaming.svg"); }
           #custom-bluetooth { background-image: url("${icons}/devices/bluetooth.svg"); }
 
           #taskbar button.active {

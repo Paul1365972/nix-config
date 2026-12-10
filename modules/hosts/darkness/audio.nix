@@ -4,7 +4,7 @@
     includes = [ den.aspects.audio ];
 
     nixos =
-      { pkgs, ... }:
+      { config, pkgs, ... }:
       let
         pinSoundCardMixer = pkgs.writeShellScript "pin-sound-card-mixer" ''
           ${pkgs.alsa-utils}/bin/amixer -q -c "$1" -s <<'EOF'
@@ -24,11 +24,64 @@
           "channelmix.upmix" = true;
           "channelmix.upmix-method" = "simple";
         };
+        gamecubeSound = pkgs.writers.writeJSON "gamecube-sound.conf" {
+          "context.spa-libs" = {
+            "audio.convert.*" = "audioconvert/libspa-audioconvert";
+            "support.*" = "support/libspa-support";
+          };
+          "context.modules" = [
+            {
+              name = "libpipewire-module-rt";
+              flags = [
+                "ifexists"
+                "nofail"
+              ];
+            }
+            { name = "libpipewire-module-protocol-native"; }
+            { name = "libpipewire-module-client-node"; }
+            { name = "libpipewire-module-adapter"; }
+            {
+              name = "libpipewire-module-filter-chain";
+              args = {
+                "node.description" = "GameCube";
+                "audio.channels" = 2;
+                "audio.position" = [
+                  "FL"
+                  "FR"
+                ];
+                "filter.graph".nodes = [
+                  {
+                    type = "builtin";
+                    label = "linear";
+                    control.Mult = 0.35;
+                  }
+                ];
+                "capture.props" = {
+                  "node.name" = "gamecube.capture";
+                  "target.object" = "alsa_input.usb-MACROSILICON_USB_Video-02.analog-stereo";
+                  "state.restore-props" = false;
+                };
+                "playback.props" = {
+                  "node.name" = "gamecube.playback";
+                  "state.restore-props" = false;
+                };
+              };
+            }
+          ];
+          "stream.properties" = upmix;
+        };
       in
       {
         services.udev.extraRules = ''
           ACTION=="add|change", SUBSYSTEM=="sound", KERNEL=="controlC*", ENV{ID_VENDOR_ID}=="0d8c", ENV{ID_MODEL_ID}=="0102", RUN+="${pinSoundCardMixer} %n"
         '';
+
+        systemd.user.services.gamecube-sound = {
+          description = "GameCube sound";
+          bindsTo = [ "gamecube.service" ];
+          after = [ "gamecube.service" ];
+          serviceConfig.ExecStart = "${config.services.pipewire.package}/bin/pipewire -c ${gamecubeSound}";
+        };
 
         services.pipewire = {
           extraConfig = {

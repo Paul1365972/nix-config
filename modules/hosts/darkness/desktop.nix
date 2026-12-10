@@ -162,6 +162,21 @@ _: {
               "--display-mode fullscreen --absolute-mouse --capture-system-keys fullscreen"
             ];
           };
+
+          gamecube = {
+            Unit = graphicalSession // {
+              Description = "GameCube";
+              Wants = [ "gamecube-sound.service" ];
+            };
+            Service.ExecStart = lib.concatStringsSep " " [
+              "${lib.getExe pkgs.mpv} av://v4l2:/dev/v4l/by-id/usb-MACROSILICON_USB_Video-video-index0"
+              "--demuxer-lavf-o=input_format=mjpeg,video_size=1280x720,framerate=60"
+              # Presenting on the projector's frame callbacks queues captured frames, up to 0.9 s behind.
+              "--profile=low-latency --untimed --wayland-internal-vsync=no"
+              # The SCART converter stretches the 4:3 picture to 16:9.
+              "--video-aspect-override=4:3 --fullscreen --title=GameCube --quiet"
+            ];
+          };
         };
       };
   };
