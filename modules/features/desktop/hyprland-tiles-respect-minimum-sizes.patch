@@ -81,7 +81,7 @@ index ee0c966..5101839 100644
          void                       updateTraits(bool emitEvent);
          void                       onAck(uint32_t serial);
 diff --git a/src/desktop/view/window/Window.cpp b/src/desktop/view/window/Window.cpp
-index 0c96988..f1dcf32 100644
+index 0c96988..d1b50e2 100644
 --- a/src/desktop/view/window/Window.cpp
 +++ b/src/desktop/view/window/Window.cpp
 @@ -142,6 +142,7 @@ void CWindow::attachBackendListeners() {
@@ -101,18 +101,12 @@ index 0c96988..f1dcf32 100644
      if (m_swallowing->activate()) {
          ;
      } else if (*PAUTOGROUP                                                                          // auto_group enabled
-@@ -1455,14 +1458,17 @@ void CWindow::mapWindow() {
-     ) {
+@@ -1456,13 +1459,11 @@ void CWindow::mapWindow() {
          // add to group if we are focused on one
          Desktop::focusState()->window()->grouping().group()->add(m_self.lock());
--    } else
-+    } else {
-+        // a window opens floating when no arrangement of its workspace can tile it within its size limits
-+        if (const auto SPACE = m_workspace->space(); SPACE && !m_target->floating() && !SPACE->fitsNewTiledTarget(m_target))
-+            m_target->setFloating(true);
-+
-         g_layoutManager->newTarget(m_target, m_workspace->space());
-+    }
+     } else
+-        g_layoutManager->newTarget(m_target, m_workspace->space());
++        g_layoutManager->openTarget(m_target, m_workspace->space());
  
      if (!m_grouping->group() && (m_grouping->rules() & GROUP_SET))
          CGroup::create({m_self});
@@ -122,7 +116,7 @@ index 0c96988..f1dcf32 100644
      if (m_target->floating()) {
          // all new floating windows are allowed over existing FS windows.
          m_fullscreenPolicy->setAllowedOverFullscreen(true);
-@@ -1891,6 +1897,14 @@ void CWindow::onGeometryChanged(const CBox& box) {
+@@ -1891,6 +1892,14 @@ void CWindow::onGeometryChanged(const CBox& box) {
          unmanagedSetGeometry(box);
  }
  
@@ -178,6 +172,28 @@ index d8f60ad..79df28b 100644
              CSignalT<SBackendStateRequest>   stateRequest;
              CSignalT<CBox>                   configureRequest;
              CSignalT<CBox>                   geometryChanged;
+diff --git a/src/desktop/view/window/WindowSwallowController.cpp b/src/desktop/view/window/WindowSwallowController.cpp
+index 15b8d8b..56d9159 100644
+--- a/src/desktop/view/window/WindowSwallowController.cpp
++++ b/src/desktop/view/window/WindowSwallowController.cpp
+@@ -121,7 +121,7 @@ bool CWindowSwallowController::activateStandalone(const SP<SRelation>& relation)
+         return false;
+ 
+     if (!SWALLOWER->windowTarget()->space())
+-        g_layoutManager->newTarget(SWALLOWER->windowTarget(), SWALLOWER->m_workspace->space());
++        g_layoutManager->openTarget(SWALLOWER->windowTarget(), SWALLOWER->m_workspace->space());
+ 
+     if (SWALLOWEE->windowTarget()->space())
+         g_layoutManager->removeTarget(SWALLOWEE->windowTarget());
+@@ -171,7 +171,7 @@ bool CWindowSwallowController::restoreStandalone(const SP<SRelation>& relation)
+     relation->group.reset();
+     SWALLOWER->setHidden(false);
+     if (!SWALLOWER->grouping().group() && !SWALLOWER->windowTarget()->space() && SWALLOWER->mapped() && SWALLOWER->m_workspace)
+-        g_layoutManager->newTarget(SWALLOWER->windowTarget(), SWALLOWER->m_workspace->space());
++        g_layoutManager->openTarget(SWALLOWER->windowTarget(), SWALLOWER->m_workspace->space());
+ 
+     if (relation->state == SRelation::STATE_ACTIVE) {
+         if (SWALLOWEE->grouping().group()) {
 diff --git a/src/desktop/view/window/X11Backend.cpp b/src/desktop/view/window/X11Backend.cpp
 index 2dcbf18..420b287 100644
 --- a/src/desktop/view/window/X11Backend.cpp
@@ -217,6 +233,37 @@ index 9b0d6b9..dcb8e0c 100644
              CHyprSignalListener configureRequest;
              CHyprSignalListener setGeometry;
              CHyprSignalListener activate;
+diff --git a/src/layout/LayoutManager.cpp b/src/layout/LayoutManager.cpp
+index d4e53b8..1860d58 100644
+--- a/src/layout/LayoutManager.cpp
++++ b/src/layout/LayoutManager.cpp
+@@ -25,6 +25,14 @@ void CLayoutManager::newTarget(SP<ITarget> target, SP<CSpace> space) {
+     target->assignToSpace(space);
+ }
+ 
++// a target opens floating when no arrangement of its space can tile it within its size limits
++void CLayoutManager::openTarget(SP<ITarget> target, SP<CSpace> space) {
++    if (space && !target->floating() && !space->fitsNewTiledTarget(target))
++        target->setFloating(true);
++
++    newTarget(target, space);
++}
++
+ void CLayoutManager::removeTarget(SP<ITarget> target) {
+     target->assignToSpace(nullptr);
+ }
+diff --git a/src/layout/LayoutManager.hpp b/src/layout/LayoutManager.hpp
+index 98c2786..7cad3a9 100644
+--- a/src/layout/LayoutManager.hpp
++++ b/src/layout/LayoutManager.hpp
+@@ -71,6 +71,7 @@ namespace Layout {
+         };
+ 
+         void                    newTarget(SP<ITarget> target, SP<CSpace> space);
++        void                    openTarget(SP<ITarget> target, SP<CSpace> space);
+         void                    removeTarget(SP<ITarget> target);
+ 
+         void                    changeFloatingMode(SP<ITarget> target);
 diff --git a/src/layout/algorithm/Algorithm.cpp b/src/layout/algorithm/Algorithm.cpp
 index 0247f1b..e757c5f 100644
 --- a/src/layout/algorithm/Algorithm.cpp
@@ -978,7 +1025,7 @@ index 6b4b35f..efd2ba3 100644
          Vector2D                makeVector(double primary, double secondary) const;
      };
 diff --git a/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp b/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp
-index 16fb15e..64ac771 100644
+index 16fb15e..ac234b5 100644
 --- a/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp
 +++ b/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.cpp
 @@ -30,6 +30,8 @@
@@ -1089,7 +1136,7 @@ index 16fb15e..64ac771 100644
 +            // a drag moves the edge between two rows its own way only, never pushing a row under the minimum row height it is not already under
 +            const float UPPER_SIZE = CURR_COLUMN->getTargetSize(UPPER_TD);
 +            const float LOWER_SIZE = CURR_COLUMN->getTargetSize(LOWER_TD);
-+            const float ADJUST     = std::clamp((float)(modDelta.y / USABLE.h), std::min(MIN_ROW_HEIGHT - UPPER_SIZE, 0.F), std::max(LOWER_SIZE - MIN_ROW_HEIGHT, 0.F));
++            const float ADJUST     = std::clamp((float)(modDelta.y / SECONDARY), std::min(MIN_ROW_HEIGHT - UPPER_SIZE, 0.F), std::max(LOWER_SIZE - MIN_ROW_HEIGHT, 0.F));
  
 -                CURR_COLUMN->setTargetSize(PREV_TD, std::clamp(prevSize + adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
 -                CURR_COLUMN->setTargetSize(CURR_TD, std::clamp(currSize - adjust, MIN_ROW_HEIGHT, MAX_ROW_HEIGHT));
@@ -1299,7 +1346,7 @@ index ab0894f..bcc2e18 100644
          virtual void                                                warpPositionSize();
          virtual void                                                onUpdateSpace();
 diff --git a/src/layout/target/WindowTarget.cpp b/src/layout/target/WindowTarget.cpp
-index f987135..d37b8e7 100644
+index f987135..3ec8501 100644
 --- a/src/layout/target/WindowTarget.cpp
 +++ b/src/layout/target/WindowTarget.cpp
 @@ -113,7 +113,7 @@ void CWindowTarget::updatePos(uint8_t flags) {
@@ -1344,7 +1391,7 @@ index f987135..d37b8e7 100644
      wb.round(); // avoid rounding mess
  
      m_window->setBox(wb);
-@@ -418,6 +405,44 @@ std::optional<Vector2D> CWindowTarget::maxSize() {
+@@ -418,6 +405,45 @@ std::optional<Vector2D> CWindowTarget::maxSize() {
      return m_window->backend().geometryHints(Desktop::View::eBackendState::BACKEND_STATE_CURRENT).maxSize;
  }
  
@@ -1365,7 +1412,8 @@ index f987135..d37b8e7 100644
 +    static const Vector2D MIN_TILED_WINDOW_SIZE = {200, 100};
 +
 +    // decorations reserve their area once they are first positioned, after a window is placed, so the border counts up front
-+    const Vector2D        BORDER   = {sc<double>(m_window->presentation().borderSize()), sc<double>(m_window->presentation().borderSize())};
++    const double          BORDER_SIZE = m_window->backend().traits().suggestsNoBorder ? 0.0 : sc<double>(m_window->presentation().borderSize());
++    const Vector2D        BORDER      = {BORDER_SIZE, BORDER_SIZE};
 +    const auto            RESERVED = m_window->getFullWindowReservedArea();
 +    return clientMinSize().getComponentMax(MIN_TILED_WINDOW_SIZE) + RESERVED.topLeft.getComponentMax(BORDER) + RESERVED.bottomRight.getComponentMax(BORDER);
 +}
