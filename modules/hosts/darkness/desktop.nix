@@ -84,7 +84,10 @@ _: {
           systemd.enable = true;
         };
 
-        systemd.user.services.quickshell.Unit.PartOf = [ "graphical-session.target" ];
+        systemd.user.services.quickshell.Unit = {
+          PartOf = [ "graphical-session.target" ];
+          X-Restart-Triggers = [ "${config.programs.quickshell.configs.darkness}" ];
+        };
 
         wayland.windowManager.labwc = {
           enable = true;
