@@ -9,7 +9,7 @@ PanelWindow {
     id: root
 
     readonly property int columns: 3
-    readonly property int tileWidth: 240
+    readonly property int tileWidth: 192
     readonly property var apps: [
         { icon: "public", label: "Browser", unit: "chromium", appId: "chromium-browser" },
         { icon: "folder", label: "Dateien", unit: "files", appId: "thunar" },
@@ -75,20 +75,20 @@ PanelWindow {
     Column {
         anchors { top: parent.top; right: parent.right; topMargin: 40; rightMargin: 48 }
         width: root.columns * root.tileWidth + (root.columns - 1) * grid.spacing
-        spacing: 16
+        spacing: 12
         Keys.onEscapePressed: Desk.back()
 
         Label {
-            height: 32
+            height: 26
             text: root.views[Desk.view].heading
-            font.pixelSize: 24
+            font.pixelSize: 20
         }
 
         Grid {
             id: grid
 
             columns: root.columns
-            spacing: 16
+            spacing: 12
 
             Repeater {
                 id: tiles

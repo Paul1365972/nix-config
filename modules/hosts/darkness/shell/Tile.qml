@@ -19,8 +19,8 @@ Rectangle {
     signal triggered
     signal stepped(step: point)
 
-    implicitHeight: 150
-    radius: 12
+    implicitHeight: 120
+    radius: 10
     color: highlighted ? Theme.crimson : Theme.deep
     activeFocusOnTab: true
 
@@ -41,24 +41,24 @@ Rectangle {
     Icon {
         id: glyph
 
-        anchors { left: parent.left; top: parent.top; margins: 18 }
+        anchors { left: parent.left; top: parent.top; margins: 14 }
         text: root.icon
-        size: 40
+        size: 32
         color: root.highlighted ? Theme.cream : Theme.gold
     }
 
     Label {
-        anchors { right: parent.right; rightMargin: 18; verticalCenter: glyph.verticalCenter }
+        anchors { right: parent.right; rightMargin: 14; verticalCenter: glyph.verticalCenter }
         text: root.detail
         color: root.highlighted ? Theme.cream : Theme.muted
-        font.pixelSize: 16
+        font.pixelSize: 14
         font.weight: Font.DemiBold
     }
 
     Label {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 18 }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
         text: root.label
-        font.pixelSize: 22
+        font.pixelSize: 18
         wrapMode: Text.Wrap
         maximumLineCount: 2
     }
