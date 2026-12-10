@@ -1,6 +1,11 @@
 _: {
   den.aspects.darkness.provides.desktop.homeManager =
-    { pkgs, lib, ... }:
+    {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
     let
       mpv = lib.getExe pkgs.mpv;
       moonlight = lib.getExe pkgs.moonlight-qt;
@@ -20,6 +25,14 @@ _: {
         config.vo = "wlshm";
       };
 
+      xdg.mimeApps = {
+        enable = true;
+        defaultApplicationPackages = [
+          config.programs.mpv.finalPackage
+          pkgs.thunar
+        ];
+      };
+
       systemd.user.services = {
         chromium =
           lib.recursiveUpdate
@@ -31,8 +44,6 @@ _: {
               };
               Install.WantedBy = [ "graphical-session.target" ];
             };
-
-        videos = application "Videos" "${mpv} --player-operation-mode=pseudo-gui";
 
         files = application "Files" "${pkgs.thunar}/bin/thunar";
 

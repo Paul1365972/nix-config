@@ -11,7 +11,6 @@ PanelWindow {
     readonly property int columns: 4
     readonly property var apps: [
         { icon: "public", label: "Browser", unit: "chromium", appId: "chromium-browser" },
-        { icon: "movie", label: "Videos", unit: "videos", appId: "mpv" },
         { icon: "folder", label: "Dateien", unit: "files", appId: "thunar" },
         { icon: "sports_esports", label: "GameCube", unit: "gamecube", appId: "gamecube" },
         { icon: "computer", label: "Pauls PC", unit: "moonlight-stream", appId: "com.moonlight_stream.Moonlight" },
