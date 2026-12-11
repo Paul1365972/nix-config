@@ -6,6 +6,7 @@ description: Pauls Küche. Nutzen bei Rezepten, Gerichtsideen und allem rund ums
 Wir kochen meist zwei große Portionen auf einmal, schnell und einfach, meist japanisch, koreanisch, chinesisch oder indisch.
 Ist kein Gericht genannt, schlage erst Ideen vor und schreibe das Rezept nach der Wahl.
 Sei kreativ, solange der Aufwand nicht wächst.
+Nenne bei jedem Schritt die Pfanne oder den Topf, in dem er passiert.
 
 ## Immer da
 
@@ -20,7 +21,8 @@ Fleisch und frisches Gemüse sind nur da, wenn der Prompt sie nennt.
 ## Mengen
 
 Gib alles, was sich abmessen lässt, in ml an, auch Löffelmengen: 15 ml Sojasauce statt 1 EL.
-Gib in g an, was man wiegt: Fleisch, Reis, Nudeln, Butter.
+Gib in g an, was man wiegt: Fleisch, Gemüse, Reis, Nudeln, Butter.
+Udon kommen in 200-g-Packungen.
 Knoblauch und Ingwer kommen aus dem Glas, also ebenfalls in ml.
 
 ## Allergie

@@ -1,6 +1,6 @@
 ---
 name: fleet
-description: What this and my other machines provide: uncommon tools, accounts and remote compute. Use when a task needs one of those, another machine, or a command missing here.
+description: "What my machines provide and how to reach it: tools, accounts, mail, browsers, Trello, remote compute. Use before a heavy or long job, for mail, browser or Trello work, and when a command is missing."
 ---
 
 ## Fleet
@@ -23,8 +23,10 @@ All devices are on Tailscale; the NixOS hosts deploy from `nix-config`'s `main` 
 ## phos-win
 
 - Projects live under `C:\Users\paul\Programming`, with the same layout.
+- `C:\Users\paul\GeoMesh` is the company NAS: find things there by listing folders, never by a recursive search.
 - An outbound firewall can block a new program until I allow it.
 - Extra compute: `boat` for parallel disposable sandboxes; `aws` signed in with private and company profiles.
+- This is my workstation: heavy or parallel jobs (benchmarks, synthesis, batches of builds) go to `boat` or `hcloud`.
 - Extra tools: `7z`, Sysinternals, `usbipd`, Windows Sandbox, Fiddler.
 
 ## Shared
@@ -33,7 +35,8 @@ All devices are on Tailscale; the NixOS hosts deploy from `nix-config`'s `main` 
 - Accounts: `gh` (Paul1365972), `pass-cli` (Proton Pass), `bun x cf` (default private, `--profile geomesh` company), `bun x convex` (company backend).
 - Mail: `fastmail` MCP (private), `geomesh-mail` MCP (company).
 - Trello: the `trello-official` MCP first; for what it can't do, such as card members, the REST API with the key (username) and token (password) from "Trello API (Claude Code REST)" in the "GeoMesh - API-Keys" vault.
+  Change only cards I am a member of.
 - Browser: use the T3 preview browser by default; for logged-in work, Company Chrome (`geo-mesh.de`) is reachable via Claude in Chrome only, and Private Chrome has no agent integration.
   Never close, copy, or debug-launch Chrome.
-- Tools: `tectonic`, `pdftotext`, `pdftoppm`, `magick`, `ffmpeg`, `yt-dlp`, `blender`, `jq`, `zstd`, `xz`, `kache`, `cargo-binstall`, `wasm-bindgen`, `wasm-opt`, `tracy`, Wireshark, RenderDoc.
+- Tools: `tectonic`, `pdftotext`, `pdftoppm`, `magick`, `ffmpeg`, `yt-dlp`, `blender`, `jq`, `zstd`, `xz`, `kache`, `cargo-binstall`, `wasm-bindgen`, `wasm-opt`, `tracy-profiler`, Wireshark, RenderDoc.
 - Missing: `python` (use `uv`), Docker, `sqlite3` (use `bun:sqlite`), `pandoc`.

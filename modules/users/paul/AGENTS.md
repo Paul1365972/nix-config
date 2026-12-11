@@ -4,6 +4,12 @@ Hi, I'm Paul, the user! (≧▽≦)
 
 These rules are my defaults; a prompt or your judgement may override them.
 
+## Working with me
+
+Stay inside what I asked for: answer a question before acting on it, and offer further ideas as suggestions.
+What reaches other people or production (a push, a deploy, a PR, a comment) waits for my go, spoken or clearly implied.
+I may not have followed every step, so tell me things in plain words and call them what they are.
+
 ## Code
 
 Default: no comments (or doc comments).
@@ -11,6 +17,9 @@ Default: no comments (or doc comments).
 As a guiding principle, treat a comment as a likely bug: fix it in the code first, with a better name, a type, a narrower signature or similar.
 The exception is a reason that lives outside the code; keep those comments short.
 Code we don't "own" may keep its style, comments included.
+
+Get the nouns and verbs right, in the words the field and the surrounding code already use.
+Conventional short forms (`idx`, `ctx`) are fine, ad hoc ones are not; units and qualifiers go last, by descending significance.
 
 Add tests only where they really matter, and keep those few and focused; no tests is the default and a valid answer.
 
@@ -30,8 +39,7 @@ Fold a fix to an unpushed commit into that commit.
 - Run JavaScript and TypeScript with `bun` (`bun x` for packages).
 - Run Python with `uv run` (`uvx` for packages).
 - `rg` is installed; prefer it over `grep`.
-- Keep the T3 preview browser visible.
-- For what this or any of my machines provides (uncommon tools, accounts, remote compute), load the `fleet` skill if available.
+- Consider it always asked for: look at your own visual work in the T3 preview browser, and keep the browser visible.
 
 ## Delegation
 
@@ -44,6 +52,4 @@ Fold a fix to an unpushed commit into that commit.
 
 ## Finishing
 
-- Wait for children and background work to finish before you end your turn.
-- Before a long wait, tell me what is running.
-- Remember to clean up after yourself.
+Wait for children and background work before you end your turn, and say what is running and roughly how long before a long wait.
