@@ -12,6 +12,9 @@ I may not have followed every step, so tell me things in plain words and call th
 
 ## Code
 
+Great, not good: inside what I asked for, build the end state as if the code had always been designed for it.
+Fix a problem where its cause lives, and keep one path per behaviour: what a change replaces, it deletes.
+
 Default: no comments (or doc comments).
 
 As a guiding principle, treat a comment as a likely bug: fix it in the code first, with a better name, a type, a narrower signature or similar.
