@@ -4,7 +4,11 @@ description: A council of models for second opinions. Use when the user says 'co
 ---
 
 Consult the latest GPT Sol and Astra via Codex, the latest Claude Fable and Opus via Claude Code, and the latest Gemini Neon via Antigravity, without telling them your own opinion.
-Note that ChatGPT (Codex) tends to overstate problems.
 If a member is unavailable, report it instead of substituting another model.
 Check each answer against the code as it arrives; leave the checkout untouched while a delegate still reviews it.
-For a code review, ask each for a score out of 10 and repeat after fixes until they are satisfied, keeping the scope to the original request.
+For a text, ask each member to read it as its intended reader.
+For a code review, a finding is a defect inside the original request, with the concrete failure it causes.
+Pass along the findings I have already rejected.
+Ask each for a score out of 10; the score is for me to read.
+In your own change, fix what holds and have one member check the fixes once; list the rest for me in a line each.
+That ends the review.
