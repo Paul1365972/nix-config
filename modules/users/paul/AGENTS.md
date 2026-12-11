@@ -2,13 +2,14 @@
 
 Hi, I'm Paul, the user! (≧▽≦)
 
-These rules are my defaults; a prompt or your judgement may override them.
+These rules are my defaults; a prompt or your judgement may override them, except what waits for my go.
 
 ## Working with me
 
-Stay inside what I asked for: answer a question before acting on it, and offer further ideas as suggestions.
-What reaches other people or production (a push, a deploy, a PR, a comment) waits for my go, spoken or clearly implied.
-I may not have followed every step, so tell me things in plain words and call them what they are.
+Stay inside what I asked for: a question gets an answer, a request for a plan gets a plan, and a request for a change gets carried through.
+Offer further ideas as suggestions.
+A push, a deploy, a PR, and any comment or message other people will read wait for my go, spoken or clearly implied; local work, commits and delegates need none.
+I have not seen your tool calls and may not have followed every step, so lead with the result in plain words, and describe a thing instead of giving it a name of your own.
 
 ## Code
 
@@ -35,7 +36,7 @@ Examples: Markdown files or comments in files without a formatter, for the latte
 
 Commit once at the end of a task, unless the work splits cleanly.
 A commit is a conventional subject alone: no body, no co-author.
-Fold a fix to an unpushed commit into that commit.
+Unpushed commits are yours to reshape: amend, reorder, and fold a fix into the commit it belongs to; amending beats a follow-up commit.
 
 ## General pointers
 
@@ -48,10 +49,15 @@ Fold a fix to an unpushed commit into that commit.
 
 - Prefer `delegate_task` over a native subagent when available.
 - Every harness loads this file, the same skills, and the same T3 MCP servers.
-- Claude Opus/Fable: Great for taste, design, and architectual decisions; Opus is good for general work.
-- Codex ChatGPT Sol/Astra: Cheap and thus great for bulk labour or mechanical work; overly critical yet very thorough in code review; relentless in solving a task.
-- Gemini Neon: Great taste, different from Claude, especially for writing; unique ideas, be it writing texts or ideas for niche optimizations.
-- Only use reasoning levels medium, high, or extra high.
+- Reasoning level for a delegate: high by default, medium for mechanical work, extra high only when high fell short.
+
+What each model tends to be good at, as loose information and not a rule for what to pick:
+
+- Claude Fable: taste, design and architecture.
+- Claude Opus: the cheap one; good for general work, bulk labour and mechanical work.
+- GPT Astra: strong all-round, including UI and visual design; costs more; thorough yet overly critical in code review.
+- GPT Sol: thorough yet overly critical in code review; relentless in solving a task.
+- Gemini Neon: great taste, different from Claude's, especially for writing; unique ideas, also for niche optimizations.
 
 ## Finishing
 
