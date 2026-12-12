@@ -22,13 +22,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
-      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: cachix/install-nix-action@v32
       - run: nix flake check -L
 
   build:
     name: Build ${{ matrix.host }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -44,10 +47,12 @@ jobs:
           - host: darkness
             runner: ubuntu-24.04-arm
     steps:
-      - name: Free disk space
-        run: sudo rm -rf /opt/hostedtoolcache /opt/ghc /usr/local/lib/android /usr/share/dotnet
       - uses: actions/checkout@v6
-      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: cachix/install-nix-action@v32
+      - uses: Mic92/hestia@v3
+        with:
+          upstream-cache-filter: true
+          upstream-cache-key-names: cache.nixos.org-1 nix-community.cachix.org-1 nixos-raspberrypi.cachix.org-1
       - run: nix build .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel -L --no-link
 
   images:
@@ -66,10 +71,8 @@ jobs:
             runner: ubuntu-24.04-arm
             glob: sd-image/*.img.zst
     steps:
-      - name: Free disk space
-        run: sudo rm -rf /opt/hostedtoolcache /opt/ghc /usr/local/lib/android /usr/share/dotnet
       - uses: actions/checkout@v6
-      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: cachix/install-nix-action@v32
       - run: nix build .#${{ matrix.image }} -L
       - run: mkdir artifacts && cp -L result/${{ matrix.glob }} artifacts/
       - uses: actions/upload-artifact@v7
