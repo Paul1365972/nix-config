@@ -10,7 +10,6 @@ Singleton {
     id: root
 
     property int readers: 0
-    property int watchers: 0
     property var status: null
     property bool available: false
     property string copied: ""
@@ -42,7 +41,7 @@ Singleton {
     readonly property int onlineCount: devices.filter(candidate => candidate.online).length
     readonly property var exitNode: devices.find(candidate => candidate.exitNode) ?? null
     readonly property var exitNodeOptions: devices.filter(candidate => candidate.exitNodeOption)
-    readonly property bool wanted: readers + watchers > 0
+    readonly property bool wanted: readers > 0
 
     onWantedChanged: {
         if (wanted)

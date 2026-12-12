@@ -7,7 +7,6 @@ var list = [
         radius: 12, pills: true, panelOpacity: 0.84, borderWidth: 1, surfaceGlow: true,
         shadowDx: 0, shadowDy: 0, morphPill: false, comicChips: false,
         barHeight: 32, edgeGap: 4, barGap: 4,
-        gaugeWords: ["FULL", "HIGH", "GOOD", "FAIR", "LOW", "CRIT"],
         backdrop: "glow", ribbonSkew: -14,
         gapsIn: 3, gapsOut: 6, rounding: 12, borderSize: 1, blur: true, shadow: true, motion: "smooth",
         moduleFaces: { privacy: "icons" }, widgetFaces: {},
@@ -17,7 +16,7 @@ var list = [
             bar: {
                 edge: "top", shell: "console",
                 zones: {
-                    start: ["launcher", "hub", "workspaces", "title"],
+                    start: ["launcher", "workspaces", "title"],
                     before: ["voice"],
                     center: ["clock"],
                     after: ["activity", "media"],
@@ -33,7 +32,6 @@ var list = [
         radius: 10, pills: false, panelOpacity: 1, borderWidth: 2, surfaceGlow: false,
         shadowDx: 3, shadowDy: 3, morphPill: false, comicChips: true,
         barHeight: 34, edgeGap: 5, barGap: 5,
-        gaugeWords: ["FULL", "STRONG", "STEADY", "HALF", "LOW", "EMPTY"],
         backdrop: "cream", ribbonSkew: -13,
         gapsIn: 4, gapsOut: 8, rounding: 10, borderSize: 2, blur: false, shadow: true, motion: "tactile",
         moduleFaces: { workspaces: "numbers" }, widgetFaces: { picture: "polaroid" },
@@ -43,7 +41,7 @@ var list = [
             bar: {
                 edge: "top", shell: "islands",
                 zones: {
-                    start: ["launcher", "hub", "workspaces", "title"],
+                    start: ["launcher", "workspaces", "title"],
                     before: ["voice"],
                     center: ["clock"],
                     after: ["activity", "media"],
@@ -59,7 +57,6 @@ var list = [
         radius: 16, pills: true, panelOpacity: 1, borderWidth: 2, surfaceGlow: false,
         shadowDx: 0, shadowDy: 3, morphPill: true, comicChips: false,
         barHeight: 34, edgeGap: 4, barGap: 5,
-        gaugeWords: ["ALL PERFECT", "PERFECT", "GREAT", "GOOD", "BAD", "MISS"],
         backdrop: "sekaipop", ribbonSkew: -14,
         gapsIn: 4, gapsOut: 8, rounding: 16, borderSize: 2, blur: false, shadow: true, motion: "spring",
         moduleFaces: { workspaces: "numbers", clock: "badge" }, widgetFaces: { picture: "tape" },
@@ -72,7 +69,7 @@ var list = [
             bar: {
                 edge: "top", shell: "pills",
                 zones: {
-                    start: ["launcher", "hub", "workspaceLabel", "tray"],
+                    start: ["launcher", "workspaceLabel", "tray"],
                     before: ["voice"],
                     center: ["weather", "workspaces", "clock"],
                     after: ["activity", "media"],
@@ -96,7 +93,6 @@ var list = [
         radius: 18, pills: true, panelOpacity: 0.86, borderWidth: 1, surfaceGlow: true,
         shadowDx: 0, shadowDy: 0, morphPill: false, comicChips: false,
         barHeight: 34, edgeGap: 5, barGap: 5,
-        gaugeWords: ["FULL", "HIGH", "GOOD", "FAIR", "LOW", "CRIT"],
         backdrop: "petals", ribbonSkew: -12,
         gapsIn: 4, gapsOut: 8, rounding: 16, borderSize: 0, blur: true, shadow: true, motion: "spring",
         moduleFaces: { workspaces: "icons" }, widgetFaces: { picture: "polaroid" },
@@ -106,7 +102,7 @@ var list = [
             bar: {
                 edge: "bottom", shell: "islands",
                 zones: {
-                    start: ["launcher", "hub", "workspaces", "title"],
+                    start: ["launcher", "workspaces", "title"],
                     before: ["voice"],
                     center: ["clock"],
                     after: ["activity", "media"],
@@ -122,7 +118,6 @@ var list = [
         radius: 0, pills: false, panelOpacity: 1, borderWidth: 1, surfaceGlow: false,
         shadowDx: 0, shadowDy: 0, morphPill: false, comicChips: false,
         barHeight: 28, edgeGap: 4, barGap: 2,
-        gaugeWords: ["MAX", "NOMINAL", "STABLE", "DRAIN", "LOW", "FAIL"],
         backdrop: "reticle", ribbonSkew: -6,
         gapsIn: 2, gapsOut: 4, rounding: 0, borderSize: 1, blur: false, shadow: false, motion: "snap",
         moduleFaces: { workspaces: "numbers" }, widgetFaces: { plainClock: "tactical" },
@@ -132,7 +127,7 @@ var list = [
             bar: {
                 edge: "bottom", shell: "flat",
                 zones: {
-                    start: ["launcher", "hub", "workspaces", "title"],
+                    start: ["launcher", "workspaces", "title"],
                     before: ["voice"],
                     center: ["clock"],
                     after: ["activity", "media"],

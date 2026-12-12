@@ -20,6 +20,8 @@ PanelWindow {
     readonly property int shadowMargin: Theme.hardShadow + 4
     readonly property int screenWidth: screen?.width ?? 1600
     readonly property int heightLimit: (screen?.height ?? 1000) - Theme.barExclusiveZone - 16
+    readonly property int contentLimit: heightLimit - shadowMargin - 10 - 2 * Theme.padding
+    readonly property int contentSpacing: Theme.spacing + 4
     readonly property real anchorCenterX: {
         let center = anchorItem ? anchorItem.width / 2 : screenWidth / 2;
         for (let item = anchorItem; item; item = item.parent)
@@ -72,7 +74,7 @@ PanelWindow {
         x: 0
         y: (root.fromBottom ? root.height - height - root.shadowMargin - 4 : 6) + (1 - reveal) * (root.fromBottom ? 12 : -10)
         width: root.cardWidth
-        height: Math.min(column.implicitHeight + Theme.padding * 2, root.heightLimit - root.shadowMargin - 10)
+        height: Math.min(column.implicitHeight, root.contentLimit) + Theme.padding * 2
         opacity: reveal
         scale: 0.94 + 0.06 * reveal
         transformOrigin: root.fromBottom ? Item.Bottom : Item.Top
@@ -101,7 +103,7 @@ PanelWindow {
                 x: Theme.padding
                 y: Theme.padding
                 width: parent.width - Theme.padding * 2
-                spacing: Theme.spacing + 4
+                spacing: root.contentSpacing
                 focus: true
                 Keys.onEscapePressed: Shell.active = ""
             }

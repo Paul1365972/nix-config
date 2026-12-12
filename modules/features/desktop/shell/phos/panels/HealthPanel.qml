@@ -11,7 +11,6 @@ Popout {
 
     readonly property var tones: ({ ok: "good", starting: "warning", down: "error" })
     readonly property int runningCount: Health.services.filter(service => service.state === "ok").length
-    readonly property int failingCount: Health.failing.length
     readonly property bool settled: Health.services.every(service => service.state !== "unknown" && service.state !== "starting")
 
     name: "health"
@@ -20,44 +19,13 @@ Popout {
     Component.onCompleted: Health.watchers++
     Component.onDestruction: Health.watchers--
 
-    Plate {
-        id: plate
+    Txt {
         width: parent.width
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 12
-
-            PlateFigure {
-                plate: plate
-                text: `${root.runningCount}/${Health.services.length}`
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-
-                Txt {
-                    Layout.fillWidth: true
-                    text: "running"
-                    color: plate.ink
-                    font.weight: Font.Bold
-                }
-
-                Txt {
-                    Layout.fillWidth: true
-                    text: root.failingCount > 0 ? Health.failing.map(service => service.label).join(", ") : root.settled ? "Nothing needs you" : "Still checking"
-                    color: plate.inkMuted
-                    font.pixelSize: Theme.fontSmall
-                }
-            }
-
-            Stamp {
-                Layout.rightMargin: 6
-                text: root.failingCount > 0 ? `${root.failingCount} down` : root.settled ? "All good" : "Checking"
-                fill: root.failingCount > 0 ? Theme.error : root.settled ? Theme.accent : Theme.warning
-            }
-        }
+        text: Health.alerts.length > 0 ? Health.alerts.map(service => service.label + " " + service.detail.toLowerCase()).join(", ")
+            : root.settled ? `${root.runningCount} service${root.runningCount === 1 ? "" : "s"} running` : "Checking services…"
+        color: Health.alerts.length > 0 ? Theme.error : Theme.text
+        font.pixelSize: Theme.fontTitle
+        font.weight: Font.DemiBold
     }
 
     Column {
@@ -72,16 +40,17 @@ Popout {
 
                 required property var modelData
                 readonly property bool down: modelData.state === "down"
+                readonly property bool alert: Health.alerts.some(service => service.id === modelData.id)
 
                 width: parent.width
                 icon: modelData.icon
-                iconTint: down ? Theme.error : Theme.text
+                iconTint: alert ? Theme.error : Theme.text
                 title: modelData.label
                 detail: modelData.muted ? `${modelData.detail} · quiet until it recovers` : modelData.detail
-                tone: root.tones[modelData.state] ?? "idle"
+                tone: down && !alert ? "idle" : root.tones[modelData.state] ?? "idle"
 
                 IconButton {
-                    visible: entry.down
+                    visible: entry.down && !entry.modelData.quiet
                     implicitWidth: 30
                     implicitHeight: 30
                     icon: entry.modelData.muted ? "notifications_off" : "notifications"
@@ -91,11 +60,11 @@ Popout {
                 }
 
                 Chip {
-                    visible: entry.modelData.startable && entry.modelData.state !== "absent"
+                    visible: entry.modelData.startable
                     implicitHeight: 30
                     icon: entry.down ? "play_arrow" : "restart_alt"
                     label: entry.down ? "Start" : "Restart"
-                    highlighted: entry.down
+                    highlighted: entry.alert
                     onClicked: entry.down ? Health.start(entry.modelData.id) : Health.restart(entry.modelData.id)
                 }
 
@@ -104,7 +73,7 @@ Popout {
                     implicitHeight: 30
                     icon: "open_in_new"
                     label: "Open"
-                    highlighted: entry.down
+                    highlighted: entry.alert
                     onClicked: {
                         Health.launch(entry.modelData.id);
                         Shell.active = "";

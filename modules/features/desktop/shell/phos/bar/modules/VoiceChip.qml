@@ -39,7 +39,7 @@ BarModule {
         const everyone = Voice.participants;
         const present = everyone.map(entry => entry.id);
         const speaking = everyone.filter(entry => entry.speaking).map(entry => entry.id);
-        const selfId = everyone.find(entry => entry.self)?.id ?? "";
+        const selfId = Voice.selfEntry?.id ?? "";
         spokenOrder = speaking.concat(spokenOrder.filter(id => present.includes(id) && !speaking.includes(id)));
 
         const rank = id => (id === selfId ? 2 * present.length : 0)

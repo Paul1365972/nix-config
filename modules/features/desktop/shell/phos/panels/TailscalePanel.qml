@@ -18,81 +18,47 @@ Popout {
     name: "tailscale"
     cardWidth: 400
 
-    Component.onCompleted: Tailscale.watchers++
-    Component.onDestruction: Tailscale.watchers--
+    Component.onCompleted: Tailscale.readers++
+    Component.onDestruction: Tailscale.readers--
 
-    Plate {
-        id: plate
+    RowLayout {
         width: parent.width
-        title: "Tailnet"
-        subtitle: Tailscale.tailnetName
+        spacing: 10
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 12
-
-            PlateFigure {
-                plate: plate
-                text: `${Tailscale.onlineCount}/${Tailscale.totalCount}`
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-
-                Txt {
-                    Layout.fillWidth: true
-                    text: "online"
-                    color: plate.ink
-                    font.weight: Font.Bold
-                }
-
-                Txt {
-                    Layout.fillWidth: true
-                    text: Tailscale.thisDevice?.address ?? ""
-                    color: plate.inkMuted
-                    font.pixelSize: Theme.fontSmall
-                }
-            }
-
-            Stamp {
-                Layout.rightMargin: 6
-                text: Tailscale.exitNode ? "Exit node" : Tailscale.connected ? "Online" : "Offline"
-                fill: Tailscale.connected ? Theme.accent : Theme.warning
-            }
+        Icon {
+            name: Tailscale.exitNode ? "vpn_key" : Tailscale.connected ? "hub" : "cloud_off"
+            color: Tailscale.connected ? Theme.text : Theme.warning
         }
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: 2
 
-            Icon {
-                name: Tailscale.exitNode ? "vpn_key" : Tailscale.connected ? "hub" : "cloud_off"
-                size: 18
-                color: plate.ink
+            Txt {
+                Layout.fillWidth: true
+                text: Tailscale.connected && Tailscale.exitNode ? `Via ${Tailscale.exitNode.name}` : Tailscale.stateLabel
+                font.pixelSize: Theme.fontTitle
+                font.weight: Font.DemiBold
             }
 
             Txt {
                 Layout.fillWidth: true
-                text: Tailscale.exitNode ? `Exit through ${Tailscale.exitNode.name}` : Tailscale.stateLabel
-                color: plate.ink
-                font.weight: Font.DemiBold
+                visible: text !== ""
+                text: [Tailscale.tailnetName, Tailscale.thisDevice?.address].filter(Boolean).join("  ")
+                color: Theme.textMuted
+                font.pixelSize: Theme.fontSmall
             }
+        }
 
-            PlateAction {
-                visible: Tailscale.loginUrl !== ""
-                ink: plate.ink
-                icon: "open_in_new"
-                label: "Log in"
-                onClicked: Qt.openUrlExternally(Tailscale.loginUrl)
-            }
+        Chip {
+            visible: Tailscale.loginUrl !== ""
+            label: "Log in"
+            onClicked: Qt.openUrlExternally(Tailscale.loginUrl)
+        }
 
-            PlateAction {
-                ink: plate.ink
-                icon: "power_settings_new"
-                label: Tailscale.connected ? "Disconnect" : "Connect"
-                onClicked: Tailscale.toggle()
-            }
+        Chip {
+            label: Tailscale.connected ? "Disconnect" : "Connect"
+            onClicked: Tailscale.toggle()
         }
     }
 
@@ -100,6 +66,7 @@ Popout {
         visible: Tailscale.totalCount > 0
         width: parent.width
         text: "Devices"
+        detail: `${Tailscale.onlineCount} of ${Tailscale.totalCount} online`
     }
 
     ListView {
@@ -259,13 +226,6 @@ Popout {
             icon: "close"
             onClicked: root.dropTarget = null
         }
-    }
-
-    EmptyState {
-        visible: Tailscale.totalCount === 0
-        width: parent.width
-        icon: "cloud_off"
-        detail: "The Tailscale daemon does not answer."
     }
 
     component RowAction: IconButton {

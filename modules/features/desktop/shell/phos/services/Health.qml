@@ -26,9 +26,12 @@ Singleton {
     readonly property string servicesJson: JSON.stringify(checks.map(judge))
     readonly property var services: JSON.parse(servicesJson)
     readonly property var failing: services.filter(service => service.state === "down")
-    readonly property var alerts: failing.filter(service => !service.quiet && !muted[service.id])
+    readonly property var alerts: failing.filter(service => !service.quiet && !service.muted)
 
-    onWatchersChanged: refresh()
+    onWatchersChanged: {
+        if (watchers > 0)
+            refresh();
+    }
     onFailingChanged: {
         const kept = {};
         for (const service of failing) {
@@ -71,7 +74,7 @@ Singleton {
         return Object.assign({}, check, {
             state: worst.state,
             detail: worst.state === "ok" && busy ? check.activity.label : worst.detail,
-            startable: (check.userUnits ?? []).length > 0,
+            startable: (check.userUnits ?? []).length > 0 && (worst.state === "ok" || worst.state === "down"),
             muted: muted[check.id] === true
         });
     }

@@ -5,7 +5,6 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.components
-import "../services/Duration.js" as Duration
 
 Popout {
     id: root
@@ -22,50 +21,52 @@ Popout {
     Component.onCompleted: Activity.readers++
     Component.onDestruction: Activity.readers--
 
-    Plate {
-        id: plate
+    RowLayout {
         visible: root.front !== null
         width: parent.width
-        title: root.front?.label ?? ""
-        subtitle: root.front && !root.front.paused ? `Until ${Qt.formatTime(new Date(Date.now() + root.front.remainingSeconds * 1000), "HH:mm")}` : ""
+        spacing: 12
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: 12
+            spacing: 2
 
-            PlateFigure {
-                plate: plate
-                text: Duration.clock(root.front?.remainingSeconds ?? 0)
+            Txt {
+                Layout.fillWidth: true
+                text: root.front?.label ?? ""
+                font.pixelSize: Theme.fontTitle
+                font.weight: Font.DemiBold
             }
 
-            Item { Layout.fillWidth: true }
-
-            Stamp {
-                Layout.rightMargin: 6
-                text: root.front?.paused ? "Paused" : "Running"
-                fill: root.front?.paused ? Theme.warning : Theme.accent
+            Txt {
+                text: !root.front ? "" : root.front.paused ? "Paused" : `Ends at ${Qt.formatTime(new Date(root.front.endsAt), "HH:mm")}`
+                font.pixelSize: Theme.fontSmall
+                color: root.front?.paused ? Theme.warning : Theme.textMuted
             }
         }
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 6
+        Txt {
+            text: root.front?.remainingText ?? ""
+            font.pixelSize: Theme.fontHeadline
+            font.weight: Font.DemiBold
+        }
+    }
 
-            PlateAction {
-                ink: plate.ink
-                icon: root.front?.paused ? "play_arrow" : "pause"
-                label: root.front?.paused ? "Resume" : "Pause"
-                onClicked: Timers.toggle(root.frontId)
-            }
+    RowLayout {
+        visible: root.front !== null
+        width: parent.width
 
-            Item { Layout.fillWidth: true }
+        Chip {
+            icon: root.front?.paused ? "play_arrow" : "pause"
+            label: root.front?.paused ? "Resume" : "Pause"
+            onClicked: Timers.toggle(root.frontId)
+        }
 
-            PlateAction {
-                ink: plate.ink
-                icon: "close"
-                label: "Cancel"
-                onClicked: Timers.cancel(root.frontId)
-            }
+        Item { Layout.fillWidth: true }
+
+        Chip {
+            icon: "close"
+            label: "Cancel"
+            onClicked: Timers.cancel(root.frontId)
         }
     }
 

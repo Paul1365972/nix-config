@@ -22,81 +22,87 @@ Popout {
     Component.onCompleted: Deploy.watchers++
     Component.onDestruction: Deploy.watchers--
 
-    Plate {
-        id: plate
+    RowLayout {
         width: parent.width
-        title: "Deploy"
-        subtitle: [Deploy.hostName, Deploy.branch].filter(Boolean).join(" · ")
+        spacing: 10
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 12
-
-            PlateFigure {
-                plate: plate
-                text: Deploy.applied.shortCommit || "–"
-                font.pixelSize: 40
-            }
-
-            Item { Layout.fillWidth: true }
-
-            Stamp {
-                Layout.rightMargin: 6
-                text: Deploy.faces[Deploy.phase].label
-                fill: Deploy.tintOf(Deploy.faces[Deploy.phase])
-            }
+        BusyIcon {
+            name: Deploy.faces[Deploy.phase].icon
+            busy: Deploy.running
+            color: Deploy.faces[Deploy.phase].severity === "calm" ? Theme.text : Deploy.tintOf(Deploy.faces[Deploy.phase])
         }
 
-        Txt {
+        ColumnLayout {
             Layout.fillWidth: true
-            text: Deploy.available ? Deploy.applied.subject : "The comin agent does not answer."
-            color: plate.ink
-            font.weight: Font.DemiBold
-        }
+            spacing: 2
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 6
-
-            Icon {
-                visible: Deploy.applied.commit !== ""
-                name: "schedule"
-                size: 16
-                color: plate.inkMuted
+            Txt {
+                Layout.fillWidth: true
+                text: Deploy.phase === "failed" && Deploy.failure ? Deploy.failure.title : Deploy.faces[Deploy.phase].label
+                font.pixelSize: Theme.fontTitle
+                font.weight: Font.DemiBold
             }
 
             Txt {
                 Layout.fillWidth: true
-                text: Deploy.applied.commit !== "" ? `Applied ${RelativeTime.ago(Deploy.applied.endedAt, Shell.now)}` : ""
-                color: plate.inkMuted
+                text: Deploy.available ? [Deploy.hostName, Deploy.branch].filter(Boolean).join(" on ") : "No response from comin"
+                color: Theme.textMuted
                 font.pixelSize: Theme.fontSmall
-                font.weight: Font.DemiBold
             }
+        }
 
-            PlateAction {
-                visible: Deploy.available
-                ink: plate.ink
-                icon: "sync"
-                label: "Check now"
-                onClicked: Deploy.fetch()
-            }
+        Chip {
+            visible: Deploy.available
+            icon: "sync"
+            label: "Check now"
+            onClicked: Deploy.fetch()
         }
     }
 
-    Notice {
-        visible: Deploy.failure !== null
-        tint: Theme.error
-        icon: "error"
-        title: Deploy.failure?.title ?? ""
-        detail: Deploy.failure?.detail ?? ""
+    Txt {
+        visible: text !== ""
+        width: parent.width
+        text: Deploy.phase === "failed" ? Deploy.failure?.detail ?? "" : ""
+        color: Theme.error
+        font.pixelSize: Theme.fontSmall
+        wrapMode: Text.Wrap
+        maximumLineCount: 4
     }
 
-    Notice {
+    Column {
+        visible: Deploy.applied.commit !== ""
+        width: parent.width
+        spacing: 2
+
+        Txt {
+            width: parent.width
+            text: `Applied ${Deploy.applied.shortCommit}  ${RelativeTime.ago(Deploy.applied.endedAt, Shell.now)}`
+            font.weight: Font.DemiBold
+        }
+
+        Txt {
+            width: parent.width
+            text: Deploy.applied.subject
+            color: Theme.textMuted
+            font.pixelSize: Theme.fontSmall
+        }
+    }
+
+    RowLayout {
         visible: Deploy.rebootPending
-        tint: Theme.warning
-        icon: "update"
-        title: "Restart pending"
-        detail: "Restart to use the new kernel."
+        width: parent.width
+        spacing: 8
+
+        Icon {
+            name: "update"
+            color: Theme.warning
+        }
+
+        Txt {
+            Layout.fillWidth: true
+            text: "Restart to use the new kernel."
+            wrapMode: Text.Wrap
+        }
 
         Chip {
             icon: "restart_alt"
@@ -201,7 +207,7 @@ Popout {
         visible: Deploy.history.length > 0
         width: parent.width
         text: "Recent deploys"
-        detail: Deploy.remote ? `Fetched ${RelativeTime.ago(Deploy.fetchedAt, Shell.now)}` : ""
+        detail: Deploy.fetchedAt ? `Fetched ${RelativeTime.ago(Deploy.fetchedAt, Shell.now)}` : ""
     }
 
     Column {
@@ -249,69 +255,6 @@ Popout {
                     color: Theme.textFaint
                     font.pixelSize: Theme.fontSmall
                 }
-            }
-        }
-    }
-
-    component Notice: Box {
-        id: notice
-
-        required property color tint
-        property string icon
-        property string title
-        property string detail
-        default property alias action: actions.data
-
-        width: parent.width
-        height: body.implicitHeight + 20
-        color: Qt.alpha(tint, 0.14)
-        border.width: Math.max(1, Theme.borderWidth)
-        border.color: tint
-
-        RowLayout {
-            id: body
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
-            spacing: 10
-
-            Rectangle {
-                Layout.alignment: Qt.AlignTop
-                implicitWidth: 26
-                implicitHeight: 26
-                radius: Theme.radiusSmall
-                color: notice.tint
-
-                Icon {
-                    anchors.centerIn: parent
-                    name: notice.icon
-                    size: 17
-                    color: Theme.accentText
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-
-                Txt {
-                    Layout.fillWidth: true
-                    text: notice.title
-                    font.weight: Font.Bold
-                }
-
-                Txt {
-                    Layout.fillWidth: true
-                    visible: text !== ""
-                    text: notice.detail
-                    color: Theme.textMuted
-                    font.pixelSize: Theme.fontSmall
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 4
-                }
-            }
-
-            Row {
-                id: actions
-                Layout.alignment: Qt.AlignVCenter
             }
         }
     }

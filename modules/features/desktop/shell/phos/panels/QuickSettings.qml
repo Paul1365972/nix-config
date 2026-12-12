@@ -38,14 +38,6 @@ Popout {
     cardWidth: 400
 
     onPageChanged: entrance.restart()
-    Component.onCompleted: {
-        Hardware.watchers++;
-        Firmware.watchers++;
-    }
-    Component.onDestruction: {
-        Hardware.watchers--;
-        Firmware.watchers--;
-    }
 
     ColumnLayout {
         id: stage
@@ -272,7 +264,7 @@ Popout {
 
     Component {
         id: batteryPage
-        BatteryOverview { titled: false }
+        BatteryOverview {}
     }
 
     Component {

@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.UPower
-import qs.theme
 
 Singleton {
     id: root
@@ -44,9 +43,6 @@ Singleton {
             return "battery_alert";
         return `battery_${Math.max(1, Math.round(percent * 0.06))}_bar`;
     }
-    readonly property int tierIndex: tierFor(percent, plugged)
-    readonly property string tierWord: wordFor(percent, plugged)
-
     readonly property string powerMode: PowerProfiles.profile === PowerProfile.PowerSaver ? "saver"
         : PowerProfiles.profile === PowerProfile.Performance ? "boost" : "balanced"
     readonly property bool hasBoost: PowerProfiles.hasPerformanceProfile
@@ -56,16 +52,6 @@ Singleton {
         { key: "boost", label: "Boost", icon: "bolt" }
     ].filter(mode => mode.key !== "boost" || hasBoost)
     readonly property var currentMode: modes.find(mode => mode.key === powerMode) ?? modes[1]
-
-    function tierFor(pct: int, isPlugged: bool): int {
-        if (pct >= 100 && isPlugged)
-            return 0;
-        return pct >= 85 ? 1 : pct >= 60 ? 2 : pct >= 35 ? 3 : pct >= 20 ? 4 : 5;
-    }
-
-    function wordFor(pct: int, isPlugged: bool): string {
-        return Theme.look.gaugeWords[tierFor(pct, isPlugged)];
-    }
 
     function formatDuration(minutes: int): string {
         const total = Math.max(1, minutes);

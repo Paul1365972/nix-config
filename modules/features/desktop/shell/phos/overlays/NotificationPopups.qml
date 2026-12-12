@@ -12,7 +12,7 @@ PanelWindow {
     id: root
 
     readonly property int cardWidth: 390
-    readonly property bool covered: ["launcher", "bento", "clipboard", "session", "shortcuts"].includes(Shell.active)
+    readonly property bool covered: ["launcher", "clipboard", "session", "shortcuts"].includes(Shell.active)
     property ShellScreen pinned: Shell.focusedScreen
     readonly property ShellScreen stage: Quickshell.screens.includes(pinned) ? pinned : Shell.focusedScreen
     property int cards: 0

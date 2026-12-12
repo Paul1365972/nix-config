@@ -17,7 +17,6 @@ var pulseSeconds = 0.16;
 var energySeconds = 0.25;
 var presenceRiseSeconds = 0.12;
 var presenceFallSeconds = 1.1;
-var comboGapSeconds = 1.6;
 
 function create(bandCount) {
     var zeros = () => new Array(bandCount).fill(0);
@@ -34,8 +33,7 @@ function create(bandCount) {
         pulse: 0,
         presence: 0,
         tempo: 0,
-        beatSeconds: 0,
-        combo: 0
+        beatSeconds: 0
     };
 }
 
@@ -110,7 +108,6 @@ function strike(state, laneIndex, strength) {
     if (lanes[laneIndex].key !== "kick")
         return;
     state.pulse = Math.max(state.pulse, strength);
-    state.combo = since < comboGapSeconds ? state.combo + 1 : 1;
     if (since > 0.27 && since < 1.5) {
         state.beatSeconds = state.beatSeconds > 0 ? state.beatSeconds + (since - state.beatSeconds) * 0.25 : since;
         var tempo = 60 / state.beatSeconds;
@@ -130,8 +127,6 @@ function step(state, levels, deltaSeconds, fresh, audible) {
         detect(state, levels, Math.max(delta, 1 / 60));
     state.pulse *= Math.exp(-delta / pulseSeconds);
     state.presence = approach(state.presence, audible ? 1 : 0, audible ? presenceRiseSeconds : presenceFallSeconds, delta);
-    if (state.clock - state.lanes[0].last > comboGapSeconds)
-        state.combo = 0;
     if (!audible && state.presence < 0.02)
         state.tempo = 0;
 }

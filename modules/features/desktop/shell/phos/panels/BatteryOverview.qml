@@ -9,14 +9,13 @@ import qs.components
 Column {
     id: root
 
-    property bool titled: true
     property int scrubTarget: -1
 
     readonly property bool scrubbing: scrubTarget >= 0
     readonly property int shownPercent: scrubbing ? scrubTarget : Power.percent
-    readonly property int shownTier: Power.tierFor(shownPercent, Power.plugged)
-    readonly property var tierColors: [Theme.accent, Theme.accent, Theme.accent, Theme.secondary, Theme.warning, Theme.error]
-    readonly property real shear: Math.tan(Theme.look.ribbonSkew * Math.PI / 180)
+    function gaugeColor(percent: int): color {
+        return percent < 20 ? Theme.error : percent < 35 ? Theme.warning : percent < 60 ? Theme.secondary : Theme.accent;
+    }
 
     spacing: Theme.spacing + 4
 
@@ -29,68 +28,34 @@ Column {
         Firmware.watchers--;
     }
 
-    Plate {
-        id: plate
+    RowLayout {
         width: parent.width
-        title: !root.titled ? "" : root.scrubbing ? "Forecast" : "Battery"
-        subtitle: !root.titled ? "" : !Power.hasBattery ? "No battery" : Power.plugged ? "On charger" : "On battery"
+        spacing: 12
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 12
-
-            OutlineText {
-                text: Power.hasBattery ? `${root.shownPercent}%` : "AC"
-                font.pixelSize: 52
-                strokeWidth: plate.crisp ? 2.5 : 1
-                fillColor: plate.bright ? plate.paper : plate.ink
-                strokeColor: plate.bright ? plate.ink : plate.paper
-            }
-
-            Item { Layout.fillWidth: true }
-
-            Stamp {
-                Layout.rightMargin: 8
-                text: Power.wordFor(root.shownPercent, Power.plugged)
-                fill: root.tierColors[root.shownTier]
-                angle: -7
-            }
+        Txt {
+            text: !Power.hasBattery ? "AC" : root.scrubbing ? `At ${root.shownPercent}%` : `${Power.percent}%`
+            font.pixelSize: Theme.fontHeadline
+            font.weight: Font.DemiBold
+            color: root.scrubbing ? Theme.accentInk : Power.hasBattery && Power.percent < 20 ? Theme.error : Theme.text
         }
 
-        RowLayout {
+        Txt {
             Layout.fillWidth: true
-            spacing: 6
-
-            Icon {
-                name: root.scrubbing ? "schedule" : Power.icon
-                size: 18
-                color: plate.ink
-            }
-
-            Txt {
-                Layout.fillWidth: true
-                text: root.scrubbing ? Power.forecastFor(root.scrubTarget) : Power.statusText
-                color: plate.ink
-                font.weight: Font.DemiBold
-            }
+            horizontalAlignment: Text.AlignRight
+            wrapMode: Text.Wrap
+            text: root.scrubbing ? Power.forecastFor(root.scrubTarget) : Power.statusText
+            color: Theme.textMuted
         }
-    }
-
-    SectionTag {
-        visible: Power.hasBattery
-        width: parent.width
-        text: "Charge gauge"
-        detail: root.scrubbing ? `${root.scrubTarget}%` : ""
     }
 
     Item {
         visible: Power.hasBattery
         width: parent.width
-        height: 40
+        height: 20
 
         Row {
             id: blocks
-            anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+            anchors { fill: parent; topMargin: 4; bottomMargin: 4 }
             spacing: 5
 
             Repeater {
@@ -106,17 +71,12 @@ Column {
 
                     width: (blocks.width - 9 * blocks.spacing) / 10
                     height: blocks.height
-                    scale: hovered ? 1.14 : 1
-                    transform: Matrix4x4 {
-                        matrix: Qt.matrix4x4(1, root.shear, 0, -root.shear * block.height / 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
-                    }
-
-                    Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutBack } }
+                    scale: hovered ? 1.07 : 1
 
                     Rectangle {
                         anchors.fill: parent
                         radius: Math.min(4, Theme.radiusSmall)
-                        color: block.targeted ? Qt.tint(Theme.surfaceHigh, Qt.alpha(root.tierColors[root.shownTier], 0.38)) : Theme.surfaceHigh
+                        color: block.targeted ? Qt.tint(Theme.surfaceHigh, Qt.alpha(root.gaugeColor(root.shownPercent), 0.38)) : Theme.surfaceHigh
                         antialiasing: true
                     }
 
@@ -125,7 +85,7 @@ Column {
                         width: parent.width * block.fillFraction
                         height: parent.height
                         radius: Math.min(4, Theme.radiusSmall)
-                        color: root.tierColors[Power.tierIndex]
+                        color: root.gaugeColor(Power.percent)
                         antialiasing: true
                     }
 

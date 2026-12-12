@@ -23,20 +23,24 @@ Singleton {
     readonly property var participants: {
         if (!inCall)
             return [];
-        const everyone = (snapshot.participants ?? []).map(entry => {
+        return (snapshot.participants ?? []).map(entry => {
             const id = String(entry.id ?? "");
+            const self = Boolean(entry.self) || (id !== "" && id === selfId);
+            const isDeafened = self ? deafened : Boolean(entry.deafened);
+            const isMuted = self ? muted : Boolean(entry.muted);
             return {
                 id: id,
                 name: entry.name ?? "Unknown",
                 avatar: entry.avatar ?? "",
-                speaking: Boolean(entry.speaking),
-                muted: Boolean(entry.muted),
-                deafened: Boolean(entry.deafened),
-                self: Boolean(entry.self) || (id !== "" && id === selfId)
+                speaking: !isDeafened && !isMuted && Boolean(entry.speaking),
+                muted: isMuted,
+                deafened: isDeafened,
+                self: self
             };
         });
-        return everyone.filter(entry => entry.self).concat(everyone.filter(entry => !entry.self));
     }
+    readonly property var selfEntry: participants.find(entry => entry.self) ?? null
+    readonly property var others: participants.filter(entry => !entry.self)
     readonly property int count: participants.length
 
     signal muteSwitched

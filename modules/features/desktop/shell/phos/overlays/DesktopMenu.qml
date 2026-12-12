@@ -18,8 +18,7 @@ PanelWindow {
     readonly property var entries: [
         { edit: "presets", label: "Edit Desktop", icon: "dashboard_customize" },
         { edit: "style", label: "Style and Palette", icon: "palette" },
-        { panel: "wallpapers", label: "Wallpapers", icon: "wallpaper" },
-        { panel: "bento", label: "Bento Hub", icon: "dashboard" }
+        { panel: "wallpapers", label: "Wallpapers", icon: "wallpaper" }
     ]
 
     function run(entry: var): void {

@@ -41,6 +41,7 @@ Singleton {
             id: entry.id,
             name: entry.name,
             label: entry.name || `${spoken(entry.total)} timer`,
+            endsAt: entry.endsAt,
             totalSeconds: entry.total,
             remainingSeconds: remaining,
             remainingText: Duration.clock(remaining),

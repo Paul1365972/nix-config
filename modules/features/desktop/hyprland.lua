@@ -160,7 +160,6 @@ keybinds.bind("SUPER + C", app("code.desktop"), { desc = "Apps: VS Code" })
 
 keybinds.bind("SUPER + SPACE", panel("launcher"), { desc = "Shell: Launcher" })
 keybinds.bind("SUPER + R", panel("launcher"), { desc = "Shell: Launcher" })
-keybinds.bind("SUPER + D", panel("bento"), { desc = "Shell: Bento hub" })
 keybinds.bind("SUPER + O", panel("overview"), { desc = "Shell: Workspace overview" })
 keybinds.bind("SUPER + SHIFT + D", panel("displays"), { desc = "Shell: Displays" })
 keybinds.bind("SUPER + P", panel("displayMode"), { desc = "Shell: Display mode" })

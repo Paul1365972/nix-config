@@ -37,13 +37,13 @@ Singleton {
     readonly property string branch: remote?.main?.name ?? "main"
     readonly property string mainCommit: remote?.main?.commit_id ?? ""
     readonly property string targetCommit: repositoryStatus?.selected_commit_id || mainCommit
-    readonly property date fetchedAt: RelativeTime.parse(remote?.fetched_at) ?? new Date(0)
+    readonly property var fetchedAt: RelativeTime.parse(remote?.fetched_at)
 
     readonly property var generation: state?.builder?.generation ?? null
     readonly property var latest: deployment(state?.deployer?.deployment)
     readonly property var history: (state?.store?.deployments ?? []).map(deployment).filter(entry => entry.commit !== "")
-        .sort((left, right) => right.endedAt - left.endedAt)
-    readonly property var applied: history.find(entry => entry.succeeded) ?? latest
+        .sort((left, right) => (right.endedAt ?? 0) - (left.endedAt ?? 0))
+    readonly property var applied: latest.succeeded && latest.commit !== "" ? latest : history.find(entry => entry.succeeded) ?? deployment(null)
     readonly property bool upToDate: applied.commit !== "" && applied.commit === targetCommit
 
     readonly property bool running: phase === "evaluating" || phase === "building" || phase === "deploying"
@@ -79,7 +79,7 @@ Singleton {
         const build = generation?.build_status ?? "";
         const evaluation = generation?.eval_status ?? "";
         const last = state?.deployer?.deployment ?? null;
-        const switched = last !== null && last.generation?.uuid === generation?.uuid ? last.status : "";
+        const switched = generation?.uuid && last?.generation?.uuid === generation.uuid ? last.status : "";
         const stage = (status, active, finished) => status === "failed" ? "failed" : active ? "running" : status === finished ? "done" : "waiting";
         return [
             { label: "Evaluate", state: stage(evaluation, phase === "evaluating", "evaluated") },
@@ -108,7 +108,10 @@ Singleton {
         };
     }
 
-    onWatchersChanged: refresh()
+    onWatchersChanged: {
+        if (watchers > 0)
+            refresh();
+    }
 
     function tintOf(given: var): color {
         return ({ warning: Theme.warning, error: Theme.error })[given.severity] ?? Theme.accent;
@@ -120,9 +123,9 @@ Singleton {
 
     function deployment(given: var): var {
         const git = given?.generation?.source?.git ?? {};
-        const endedAt = RelativeTime.parse(given?.ended_at) ?? new Date(0);
+        const endedAt = RelativeTime.parse(given?.ended_at);
         return {
-            key: `${git.selected_commit_id ?? ""}@${endedAt.getTime()}`,
+            key: `${git.selected_commit_id ?? ""}@${endedAt?.getTime() ?? 0}`,
             commit: git.selected_commit_id ?? "",
             shortCommit: String(git.selected_commit_id ?? "").slice(0, 7),
             subject: subject(git.selected_commit_msg),

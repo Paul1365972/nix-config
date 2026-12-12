@@ -37,10 +37,7 @@ Item {
     property real presence: 0
     property real kickAge: 99
     property real kickStrength: 0
-    property real lastKick: -10
     property bool registered: false
-    property string stampWord: ""
-    property int combo: 0
     property int telemetryCountdown: 0
     property real peakDecibels: -60
     property real meanDecibels: -60
@@ -96,11 +93,6 @@ Item {
         presence = state.presence;
         kickAge = kick ? state.clock - kick.time : 99;
         kickStrength = kick?.strength ?? 0;
-        combo = state.combo;
-        if (kick && kick.time !== lastKick) {
-            lastKick = kick.time;
-            stamp(kick.strength);
-        }
         if (--telemetryCountdown <= 0) {
             telemetryCountdown = 7;
             const peak = envelope.reduce((highest, level) => Math.max(highest, level), 0);
@@ -109,14 +101,6 @@ Item {
             meanDecibels = decibels(Math.sqrt(square));
             tempo = state.tempo;
         }
-    }
-
-    function stamp(strength: real): void {
-        if (shownFace !== "highway" || presence < 0.5 || strength < 0.5)
-            return;
-        const words = Theme.look.gaugeWords;
-        stampWord = combo > 0 && combo % 50 === 0 ? words[0] : strength > 0.85 ? words[1] : strength > 0.65 ? words[2] : words[3];
-        stampPop.restart();
     }
 
     function enlist(): void {
@@ -212,51 +196,6 @@ Item {
             live: root.trailing
             hideSource: root.trailing
             visible: root.trailing
-        }
-    }
-
-    Item {
-        id: burst
-
-        readonly property real lift: root.height * 0.5
-
-        visible: root.shownFace === "highway" && opacity > 0
-        x: root.width / 2 - width / 2 + root.shear * (lift - root.height * 0.8)
-        y: root.hanging ? root.height - lift - height / 2 : lift - height / 2
-        width: column.implicitWidth
-        height: column.implicitHeight
-        opacity: 0
-
-        Column {
-            id: column
-            spacing: 2
-
-            Stamp {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root.stampWord
-                angle: Math.atan(root.shear) * 180 / Math.PI * 0.5
-            }
-
-            Readout {
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: root.combo > 1
-                text: `${root.combo}`
-                color: Theme.light ? Theme.text : Theme.accent
-                font.family: Theme.displayFamily
-                font.pixelSize: Math.max(16, Math.min(30, root.height * 0.13))
-                font.weight: Font.Black
-            }
-        }
-
-        SequentialAnimation {
-            id: stampPop
-
-            ParallelAnimation {
-                NumberAnimation { target: burst; property: "opacity"; to: 1; duration: 60 }
-                NumberAnimation { target: burst; property: "scale"; from: 1.25; to: 1; duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2 }
-            }
-            PauseAnimation { duration: 420 }
-            NumberAnimation { target: burst; property: "opacity"; to: 0; duration: 380; easing.type: Easing.InCubic }
         }
     }
 

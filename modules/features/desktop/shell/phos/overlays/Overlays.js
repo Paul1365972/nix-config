@@ -2,7 +2,6 @@
 
 var list = [
     { name: "launcher", component: "Launcher" },
-    { name: "bento", component: "BentoHub" },
     { name: "clipboard", component: "Clipboard" },
     { name: "wallpapers", component: "WallpaperPicker" },
     { name: "session", component: "SessionMenu" },

@@ -4,7 +4,6 @@ var hideWhenIdle = { key: "hideWhenIdle", label: "Hide when idle", type: "bool",
 
 var list = [
     { id: "launcher", label: "Launcher", icon: "apps", component: "LauncherChip", panel: "launcher" },
-    { id: "hub", label: "Hub", icon: "dashboard", component: "HubChip", panel: "bento" },
     {
         id: "workspaces", label: "Workspaces", icon: "grid_view", component: "WorkspacesChip", essential: true,
         faces: [
