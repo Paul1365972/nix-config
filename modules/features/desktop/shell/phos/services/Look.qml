@@ -22,8 +22,7 @@ Singleton {
     property var past: []
     property var future: []
     property bool travelling: false
-    property bool gesture: false
-    property bool gestureRemembered: false
+    property var previewBar: null
 
     readonly property int historyLimit: 60
     readonly property bool canUndo: past.length > 0
@@ -37,7 +36,7 @@ Singleton {
     readonly property string styleKey: current.style
     readonly property string paletteKey: current.palette
     readonly property string barJson: JSON.stringify(current.bar)
-    readonly property var bar: JSON.parse(barJson)
+    readonly property var bar: previewBar ?? JSON.parse(barJson)
     readonly property string widgetsJson: JSON.stringify(current.widgets)
     readonly property var widgets: JSON.parse(widgetsJson)
     readonly property string wallpaper: current.wallpaper
@@ -77,22 +76,20 @@ Singleton {
     }
 
     function remember(before: string): void {
-        if (before === currentJson || travelling || (gesture && gestureRemembered))
+        if (before === currentJson || travelling)
             return;
         past = past.concat([before]).slice(-historyLimit);
         future = [];
-        gestureRemembered = gesture;
     }
 
-    function beginGesture(): void {
-        gesture = true;
-        gestureRemembered = false;
+    function previewModule(id: string, zone: string, index: int): void {
+        previewBar = LookModel.withModule(bar, id, zone, index);
     }
 
-    function endGesture(): void {
-        if (gestureRemembered && past[past.length - 1] === currentJson)
-            past = past.slice(0, -1);
-        gesture = false;
+    function finishPreview(commit: bool): void {
+        if (commit && previewBar && JSON.stringify(previewBar) !== barJson)
+            change({ bar: previewBar });
+        previewBar = null;
     }
 
     function restore(json: string): void {
@@ -194,7 +191,7 @@ Singleton {
     }
 
     function hideModule(id: string): void {
-        change({ bar: LookModel.withModule(current.bar, id, "", 0) });
+        moveModule(id, "", 0);
     }
 
     function moduleSettings(id: string): var {

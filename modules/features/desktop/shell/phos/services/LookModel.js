@@ -74,11 +74,16 @@ function bar(given, style) {
     const fallback = style.defaults.bar;
     const source = given || fallback;
     const zones = source.zones || fallback.zones;
-    const placed = [];
+    const placed = new Set();
     const arranged = {};
     for (const zone of zoneNames) {
-        arranged[zone] = (Array.isArray(zones[zone]) ? zones[zone] : []).filter(id => Modules.find(id) && !placed.includes(id));
-        placed.push(...arranged[zone]);
+        arranged[zone] = [];
+        for (const id of Array.isArray(zones[zone]) ? zones[zone] : []) {
+            if (Modules.find(id) && !placed.has(id)) {
+                placed.add(id);
+                arranged[zone].push(id);
+            }
+        }
     }
     const modules = {};
     for (const module of Modules.list) {

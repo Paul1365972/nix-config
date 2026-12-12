@@ -37,23 +37,23 @@ ColumnLayout {
         const well = wellAt(x, y);
         if (well.zone === "") {
             if (Look.hasModule(dragId))
-                Look.hideModule(dragId);
+                Look.previewModule(dragId, "", 0);
             return;
         }
         const index = well.indexFor(well.mapFromItem(board, x, y).x, dragId);
         if (Look.bar.zones[well.zone].indexOf(dragId) !== index)
-            Look.moveModule(dragId, well.zone, index);
+            Look.previewModule(dragId, well.zone, index);
     }
 
-    function drop(): void {
+    function drop(commit: bool): void {
         if (dragId !== "")
-            Look.endGesture();
+            Look.finishPreview(commit);
         dragId = "";
         pressId = "";
     }
 
     spacing: 8
-    Component.onDestruction: drop()
+    Component.onDestruction: drop(false)
 
     EditInspector {
         visible: root.selected !== null
@@ -160,10 +160,8 @@ ColumnLayout {
                 pressPoint = Qt.point(mouse.x, mouse.y);
             }
             onPositionChanged: mouse => {
-                if (root.dragId === "" && root.pressId !== "" && Math.hypot(mouse.x - pressPoint.x, mouse.y - pressPoint.y) > 6) {
-                    Look.beginGesture();
+                if (root.dragId === "" && root.pressId !== "" && Math.hypot(mouse.x - pressPoint.x, mouse.y - pressPoint.y) > 6)
                     root.dragId = root.pressId;
-                }
                 if (root.dragId !== "")
                     root.carry(mouse.x, mouse.y);
                 else
@@ -172,10 +170,10 @@ ColumnLayout {
             onReleased: mouse => {
                 if (root.dragId === "")
                     Edit.selectedModule = root.pressId === Edit.selectedModule ? "" : root.pressId;
-                root.drop();
+                root.drop(true);
                 root.hoverId = root.chipAt(mouse.x, mouse.y);
             }
-            onCanceled: root.drop()
+            onCanceled: root.drop(false)
             onExited: root.hoverId = ""
 
             ModuleChip {
