@@ -16,14 +16,15 @@ Singleton {
     property var monitors: []
     property bool loaded: false
     property var records: read()
-    property var layout: null
-    property var undo: null
+    property var accepted: null
+    property var submission: null
     property var pending: null
     property int secondsLeft: 0
     property bool restored: false
     property var configured: []
     property string failure: ""
 
+    readonly property var layout: pending ?? accepted
     readonly property string setKey: DisplayMath.setKey(monitors)
     readonly property var modes: DisplayLayouts.available(monitors)
     readonly property string mode: layout ? DisplayLayouts.modeOf(layout, monitors) : "extend"
@@ -66,82 +67,77 @@ Singleton {
         loaded = true;
         const present = monitors.map(monitor => monitor.name);
         const departed = configured.filter(name => !present.includes(name));
-        if (restored && setKey === previousSet) {
-            if (departed.length > 0)
-                send([], departed);
+        if (restored && setKey === previousSet && departed.length === 0)
             return;
-        }
         restored = true;
         pending = null;
-        layout = DisplayLayouts.layoutFrom(monitors, records[setKey]) ?? DisplayLayouts.comfortable(monitors);
+        accepted = DisplayLayouts.layoutFrom(monitors, records[setKey]) ?? DisplayLayouts.comfortable(monitors);
         const live = monitors.map(monitor => monitor.live);
-        if (departed.length > 0 || !DisplayLayouts.sameOutputs(outputs, live))
-            send(outputs, departed);
+        if (writer.running || departed.length > 0 || !DisplayLayouts.sameOutputs(outputs, live))
+            send(accepted, null);
     }
 
-    function send(sent: var, departed: var): void {
+    function send(next: var, onAccepted: var): void {
+        const sent = DisplayLayouts.outputs(next, monitors);
+        const names = sent.map(output => output.name);
+        const departed = configured.filter(name => !names.includes(name));
+        configured = Array.from(new Set(configured.concat(names)));
+        submission = { names: names, onAccepted: onAccepted };
+        writer.command = ["hyprctl", "eval", DisplayLayouts.lua(sent, departed)];
+        writer.request();
+    }
+
+    function submit(next: var, confirm: bool): void {
         failure = "";
-        const named = sent.map(output => output.name);
-        configured = configured.filter(name => !departed.includes(name) && !named.includes(name)).concat(named);
-        job.createObject(root, {
-            command: ["hyprctl", "eval", DisplayLayouts.lua(sent, departed)],
-            done: (exitCode, output, complaint) => {
-                if (exitCode !== 0 || output !== "ok")
-                    root.failure = complaint || output || "Hyprland refused the change";
+        send(next, () => {
+            if (confirm) {
+                secondsLeft = confirmSeconds;
+                pending = next;
+            } else {
+                accepted = next;
+                pending = null;
+                remember(next);
             }
         });
     }
 
     function apply(next: var): void {
-        const nextOutputs = DisplayLayouts.outputs(next, monitors);
-        if (DisplayLayouts.sameOutputs(nextOutputs, outputs))
-            return;
-        if (!confirming)
-            undo = layout;
-        pending = next;
-        layout = next;
-        secondsLeft = confirmSeconds;
-        send(nextOutputs, []);
-    }
-
-    function commit(next: var): void {
-        pending = null;
-        layout = next;
-        remember(next);
-        send(outputs, []);
+        if (!DisplayLayouts.sameOutputs(DisplayLayouts.outputs(next, monitors), outputs))
+            submit(next, true);
     }
 
     function choose(key: string): void {
-        if (layout === null || !modes.some(candidate => candidate.key === key))
+        if (!layout || !modes.some(candidate => candidate.key === key))
             return;
         const next = DisplayLayouts.withMode(layout, key);
-        const settled = DisplayLayouts.outputs(confirming ? undo : layout, monitors);
-        if (DisplayLayouts.darkensWatchedScreen(settled, DisplayLayouts.outputs(next, monitors), monitors))
-            apply(next);
-        else
-            commit(next);
+        const before = DisplayLayouts.outputs(accepted, monitors);
+        submit(next, DisplayLayouts.darkensWatchedScreen(before, DisplayLayouts.outputs(next, monitors), monitors));
     }
 
     function keep(): void {
-        if (!confirming)
+        if (!confirming || submission)
             return;
+        accepted = pending;
         pending = null;
-        remember(layout);
+        remember(accepted);
     }
 
     function revert(): void {
         if (!confirming)
             return;
         pending = null;
-        layout = undo;
-        send(outputs, []);
+        send(accepted, null);
         reverted();
     }
 
     function reset(): void {
-        pending = null;
-        remember(null);
-        job.createObject(root, { command: ["hyprctl", "reload"] });
+        const next = DisplayLayouts.comfortable(monitors);
+        failure = "";
+        send(next, () => {
+            accepted = next;
+            pending = null;
+            remember(null);
+        });
     }
 
     FileView {
@@ -154,8 +150,10 @@ Singleton {
     CoalescingProcess {
         id: query
         command: ["hyprctl", "monitors", "all", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: root.receive(text)
+        stdout: StdioCollector { id: report }
+        onSettled: exitCode => {
+            if (exitCode === 0)
+                root.receive(report.text);
         }
     }
 
@@ -174,6 +172,8 @@ Singleton {
         target: Hyprland
         function onRawEvent(event: HyprlandEvent): void {
             if (event.name === "configreloaded") {
+                root.submission = null;
+                root.pending = null;
                 root.restored = false;
                 root.configured = [];
                 root.refresh();
@@ -183,10 +183,26 @@ Singleton {
         }
     }
 
-    Component {
-        id: job
+    CoalescingProcess {
+        id: writer
 
-        Command {}
+        stdout: StdioCollector { id: response }
+        stderr: StdioCollector { id: errorOutput }
+        onSettled: exitCode => {
+            const sent = root.submission;
+            root.submission = null;
+            if (!sent)
+                return;
+            if (exitCode !== 0 || response.text.trim() !== "ok") {
+                root.failure = errorOutput.text.trim() || response.text.trim() || "Hyprland refused the change";
+                if (sent.onAccepted)
+                    root.send(root.layout, null);
+                return;
+            }
+            root.configured = sent.names;
+            if (sent.onAccepted)
+                sent.onAccepted();
+        }
     }
 
     IpcHandler {
