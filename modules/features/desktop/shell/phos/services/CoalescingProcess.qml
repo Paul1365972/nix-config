@@ -6,6 +6,8 @@ Process {
 
     property bool outdated: false
 
+    signal settled(int exitCode)
+
     function request(): void {
         if (running)
             outdated = true;
@@ -18,9 +20,11 @@ Process {
         running = false;
     }
 
-    onExited: {
-        if (!outdated)
+    onExited: exitCode => {
+        if (!outdated) {
+            settled(exitCode);
             return;
+        }
         outdated = false;
         running = true;
     }

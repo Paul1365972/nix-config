@@ -15,24 +15,11 @@ Singleton {
 
     property var entries: []
     property bool loaded: false
-    property string listed: ""
-    property bool listingStale: false
-    property var uncachedEntries: null
+    property var listed: null
+    property int deleting: 0
 
     function refresh(): void {
-        if (listing.running)
-            listingStale = true;
-        else
-            listing.running = true;
-    }
-
-    function cache(found: var): void {
-        if (caching.running) {
-            uncachedEntries = found;
-            return;
-        }
-        caching.found = found;
-        caching.running = true;
+        listing.request();
     }
 
     function matching(term: string, limit: int): var {
@@ -55,7 +42,7 @@ Singleton {
             title: `${width} × ${height}`,
             detail: `${format.toUpperCase()}, ${size}`,
             icon: "image",
-            picture: Paths.toUrl(`${thumbnailDirectory}/${file}`),
+            picture: "",
             pixels: Qt.size(Number(width), Number(height)),
             terms: `image ${format} ${width}x${height}`
         };
@@ -66,37 +53,46 @@ Singleton {
     }
 
     function remove(entry: var): void {
-        Quickshell.execDetached(["sh", "-c", `printf '%s' "$1" | cliphist delete`, "sh", entry.line]);
-        if (entry.file !== undefined)
-            Quickshell.execDetached(["rm", "--force", "--", `${thumbnailDirectory}/${entry.file}`]);
         entries = entries.filter(candidate => candidate.id !== entry.id);
+        deleting++;
+        deletion.createObject(root, {
+            command: ["sh", "-c", `printf '%s' "$1" | cliphist delete`, "sh", entry.line],
+            done: () => {
+                if (--root.deleting === 0) {
+                    root.listed = null;
+                    root.refresh();
+                }
+            }
+        });
     }
 
-    Process {
+    Component {
+        id: deletion
+
+        Command {}
+    }
+
+    CoalescingProcess {
         id: listing
         command: ["cliphist", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (text === root.listed) {
-                    root.loaded = true;
+                if (root.deleting > 0 || listing.outdated)
                     return;
-                }
+                root.loaded = true;
+                if (text === root.listed)
+                    return;
                 root.listed = text;
-                root.cache(text.split("\n").filter(line => line.includes("\t")).map(line => root.read(line)));
+                root.entries = text.split("\n").filter(line => line.includes("\t")).map(line => root.read(line));
+                caching.request();
             }
-        }
-        onExited: {
-            if (!root.listingStale)
-                return;
-            root.listingStale = false;
-            running = true;
         }
     }
 
-    Process {
+    CoalescingProcess {
         id: caching
 
-        property var found: []
+        readonly property var files: root.entries.filter(entry => entry.file !== undefined).map(entry => entry.file)
 
         command: ["sh", "-c", `
             mkdir -p "$1" && cd "$1" || exit
@@ -112,15 +108,11 @@ Singleton {
                     *) rm -f -- "$file" ;;
                 esac
             done
-        `, "sh", root.thumbnailDirectory, ...found.filter(entry => entry.file !== undefined).map(entry => entry.file)]
-        onExited: {
-            root.entries = found;
-            root.loaded = true;
-            if (root.uncachedEntries === null)
-                return;
-            const next = root.uncachedEntries;
-            root.uncachedEntries = null;
-            root.cache(next);
+        `, "sh", root.thumbnailDirectory, ...files]
+
+        onSettled: {
+            root.entries = root.entries.map(entry => entry.file === undefined ? entry :
+                Object.assign({}, entry, { picture: Paths.toUrl(`${root.thumbnailDirectory}/${entry.file}`) }));
         }
     }
 }
