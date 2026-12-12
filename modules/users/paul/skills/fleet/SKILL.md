@@ -12,7 +12,7 @@ All devices are on Tailscale; the NixOS hosts deploy from `nix-config`'s `main` 
 - **phos-wsl**: NixOS on WSL inside `phos-win`, for Nix and Linux builds; its Nix cannot read a worktree that Windows Git created.
 - **saber**: NixOS home server and Tailscale exit node (Jellyfin, Matrix/Element, Home Assistant, Caddy, Cloudflared, PostgreSQL, `llm-gateway`).
 - **darkness**: Raspberry Pi 5 NixOS kiosk (labwc, audio, taildrive).
-- **zerotwo**: NixOS laptop without a screen, for remote compute and graphics (8 threads, 16 GB, GTX 980M); runs a T3 server at `https://zerotwo.echidna-ghost.ts.net`.
+- **zerotwo**: always-on NixOS laptop without a screen, for long-running and unattended work and desktop automation (8 threads, 16 GB, GTX 980M); runs a T3 server at `https://zerotwo.echidna-ghost.ts.net`.
 - **reg**: Android phone.
 
 ## phos
@@ -27,7 +27,7 @@ All devices are on Tailscale; the NixOS hosts deploy from `nix-config`'s `main` 
 - `C:\Users\paul\GeoMesh` is the company NAS: find things there by listing folders, never by a recursive search, which reads every file over the network.
 - An outbound firewall can block a new program until I allow it.
 - Extra compute: `boat` for parallel disposable sandboxes; `aws` signed in with private and company profiles.
-- This is my workstation: heavy or parallel jobs (benchmarks, synthesis, batches of builds) go to `zerotwo`, `boat` or `hcloud`.
+- This is my workstation: heavy or parallel jobs (benchmarks, synthesis, batches of builds) go to `boat` or `hcloud`.
 - Extra tools: `7z`, Sysinternals, `usbipd`, Windows Sandbox, Fiddler.
 
 ## zerotwo
