@@ -10,10 +10,12 @@ import qs.components
 Popout {
     id: root
 
-    readonly property int rowHeight: 44
+    readonly property int rowHeight: 40
+    readonly property color offInk: Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error
     readonly property bool speaking: Voice.selfEntry?.speaking ?? false
 
     name: "voice"
+    cardWidth: 338
 
     RowLayout {
         id: header
@@ -23,9 +25,11 @@ Popout {
         spacing: 12
 
         Avatar {
-            size: 40
+            visible: Voice.guildIcon !== "" || Voice.guildName !== ""
+            size: 36
+            radius: Theme.radiusSmall
             source: Voice.guildIcon
-            fallbackText: Voice.guildName || Voice.channel
+            fallbackText: Voice.guildName
         }
 
         ColumnLayout {
@@ -35,7 +39,7 @@ Popout {
             Txt {
                 Layout.fillWidth: true
                 text: Voice.channel || "Voice channel"
-                font.pixelSize: Theme.fontTitle + 2
+                font.pixelSize: Theme.fontTitle
                 font.weight: Font.Bold
             }
 
@@ -71,32 +75,35 @@ Popout {
             id: row
 
             required property int index
-            readonly property var entry: Voice.others[index] ?? ({})
+            readonly property var person: Voice.others[index] ?? ({})
+            readonly property string statusText: person.deafened ? "Deafened" : person.muted ? "Muted" : person.speaking ? "Speaking" : ""
 
             width: ListView.view.width
             height: root.rowHeight
-            spacing: 12
+            spacing: 16
+            Accessible.role: Accessible.ListItem
+            Accessible.name: [person.name, statusText].filter(Boolean).join(", ")
 
             Avatar {
-                Layout.leftMargin: ringReach
-                size: 30
-                source: row.entry.avatar ?? ""
-                fallbackText: row.entry.name ?? ""
-                speaking: Boolean(row.entry.speaking)
-                ringEmerges: true
+                Layout.leftMargin: 4
+                size: 28
+                source: row.person.avatar ?? ""
+                fallbackText: row.person.name ?? ""
             }
 
             Txt {
                 Layout.fillWidth: true
-                text: row.entry.name ?? ""
+                text: row.person.name ?? ""
+                color: row.person.speaking ? Theme.accentInk : Theme.text
                 font.weight: Font.Medium
             }
 
-            Txt {
-                Layout.rightMargin: 8
-                text: row.entry.deafened ? "Deafened" : row.entry.muted ? "Muted" : row.entry.speaking ? "Speaking" : ""
-                color: row.entry.speaking ? Theme.accentInk : Theme.textMuted
-                font.pixelSize: Theme.fontSmall
+            Icon {
+                Layout.rightMargin: 10
+                size: 18
+                name: row.person.deafened ? "headset_off" : row.person.muted ? "mic_off" : "graphic_eq"
+                color: row.person.speaking ? Theme.accentInk : Theme.textMuted
+                opacity: row.statusText ? 1 : 0
             }
         }
     }
@@ -108,25 +115,29 @@ Popout {
         color: Theme.textMuted
     }
 
-    Box {
+    Column {
         id: footer
 
         visible: Voice.inCall
         width: parent.width
-        height: 58
-        color: Theme.surfaceHigh
-        radius: Theme.radius
+        spacing: 12
+
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: Theme.outline
+        }
 
         RowLayout {
-            anchors { fill: parent; leftMargin: 14; rightMargin: 8 }
-            spacing: 10
+            width: parent.width
+            spacing: 6
 
             Avatar {
+                Layout.leftMargin: 2
+                Layout.rightMargin: 8
                 size: 32
                 source: Voice.selfEntry?.avatar ?? ""
                 fallbackText: Voice.selfEntry?.name ?? "You"
-                speaking: root.speaking
-                ringEmerges: true
             }
 
             ColumnLayout {
@@ -141,7 +152,7 @@ Popout {
 
                 Txt {
                     text: Voice.deafened ? "Deafened" : Voice.muted ? "Muted" : root.speaking ? "Speaking" : "Mic on"
-                    color: Voice.deafened || Voice.muted ? Theme.error : root.speaking ? Theme.accentInk : Theme.textMuted
+                    color: Voice.deafened || Voice.muted ? root.offInk : root.speaking ? Theme.accentInk : Theme.textMuted
                     font.pixelSize: Theme.fontSmall
                 }
             }
@@ -149,14 +160,14 @@ Popout {
             VoiceButton {
                 label: Voice.muted ? "Unmute" : "Mute"
                 icon: Voice.muted ? "mic_off" : "mic"
-                highlighted: Voice.muted
+                off: Voice.muted
                 onClicked: Voice.toggleMute()
             }
 
             VoiceButton {
                 label: Voice.deafened ? "Undeafen" : "Deafen"
-                icon: Voice.deafened ? "headset_off" : "headset_mic"
-                highlighted: Voice.deafened
+                icon: Voice.deafened ? "headset_off" : "headphones"
+                off: Voice.deafened
                 onClicked: Voice.toggleDeafen()
             }
         }
@@ -170,16 +181,42 @@ Popout {
     }
 
     component VoiceButton: IconButton {
-        required property string label
+        id: button
 
-        implicitWidth: 38
+        required property string label
+        required property bool off
+
+        implicitWidth: 40
         implicitHeight: 38
         radius: Theme.radiusSmall
-        restColor: Theme.surface
+        restColor: off ? Qt.alpha(Theme.error, 0.15) : Theme.surfaceHigh
+        iconColor: highlighted ? Theme.accentText : off ? root.offInk : Theme.text
+        activeFocusOnTab: true
+        highlighted: activeFocus
         Accessible.role: Accessible.Button
         Accessible.name: label
         Accessible.onPressAction: clicked(null)
-        ToolTip.visible: containsMouse
-        ToolTip.text: label
+        Keys.onSpacePressed: clicked(null)
+        Keys.onReturnPressed: clicked(null)
+
+        ToolTip {
+            visible: button.containsMouse || button.activeFocus
+            x: Math.min(0, (button.width - width) / 2)
+            y: -height - 6
+            horizontalPadding: 9
+            verticalPadding: 5
+
+            contentItem: Txt {
+                text: button.label
+                font.pixelSize: Theme.fontSmall
+                font.weight: Font.DemiBold
+            }
+
+            background: Box {
+                radius: Theme.radiusSmall
+                border.width: 1
+                border.color: Theme.frame
+            }
+        }
     }
 }

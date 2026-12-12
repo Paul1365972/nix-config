@@ -41,7 +41,7 @@ Singleton {
     }
     readonly property var selfEntry: participants.find(entry => entry.self) ?? null
     readonly property var others: participants.filter(entry => !entry.self)
-    readonly property int count: participants.length
+    readonly property int count: inCall ? others.length + 1 : 0
 
     signal muteSwitched
     signal unreachable

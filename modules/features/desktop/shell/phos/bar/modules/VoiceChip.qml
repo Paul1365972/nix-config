@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import qs.theme
 import qs.services
@@ -11,20 +10,21 @@ import ".."
 BarModule {
     id: root
 
-    property var lineup: ({ faceIds: [], overflowCount: 0, hiddenSpeaking: false })
+    property var faceIds: []
     property var spokenOrder: []
 
-    readonly property int tokenLimit: 4
-    readonly property var faceIds: lineup.faceIds
-    readonly property color fgColor: highlighted ? Theme.accentText : Theme.barText
-    readonly property color barAccent: Theme.barText.hslLightness < 0.5 ? Theme.accentInk : Theme.accent
-    readonly property color ringColor: highlighted ? Theme.accentText : barAccent
-    readonly property color stateTint: Voice.deafened ? Theme.error : Voice.muted ? Theme.warning : barAccent
+    readonly property int capacity: 3
+    readonly property int portraitSize: 18
+    readonly property int portraitStep: portraitSize + 4
+    readonly property int extra: Voice.others.length - faceIds.length
+    readonly property bool hiddenSpeaker: extra > 0 && Voice.others.some(person => person.speaking && !faceIds.includes(person.id))
+    readonly property color ink: Theme.barText.hslLightness < 0.5 ? Theme.accentInk : Theme.accent
 
     idle: !Voice.inCall
     idleReason: "Appears during calls"
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
     implicitWidth: Math.min(220, row.implicitWidth + padding * 2)
+    highlightColor: idle ? Theme.accent : Qt.tint(Theme.barSurface, Qt.alpha(ink, 0.14))
 
     Component.onCompleted: arrange()
 
@@ -36,194 +36,125 @@ BarModule {
     }
 
     function arrange(): void {
-        const everyone = Voice.participants;
-        const present = everyone.map(entry => entry.id);
-        const speaking = everyone.filter(entry => entry.speaking).map(entry => entry.id);
-        const selfId = Voice.selfEntry?.id ?? "";
+        const present = Voice.others.map(person => person.id);
+        const speaking = Voice.others.filter(person => person.speaking).map(person => person.id);
         spokenOrder = speaking.concat(spokenOrder.filter(id => present.includes(id) && !speaking.includes(id)));
 
-        const rank = id => (id === selfId ? 2 * present.length : 0)
-            + (spokenOrder.includes(id) ? spokenOrder.indexOf(id) : present.length + present.indexOf(id));
-        const weakest = ids => ids.reduce((weaker, id) => rank(id) > rank(weaker) ? id : weaker);
-        const ranked = present.slice().sort((first, second) => rank(first) - rank(second));
-        const capacity = present.length <= tokenLimit ? present.length : tokenLimit - 1;
-
+        const ranked = spokenOrder.concat(present.filter(id => !spokenOrder.includes(id)));
         const seats = faceIds.map(id => present.includes(id) ? id : "");
-        for (const id of ranked.filter(id => !seats.includes(id))) {
-            if (seats.includes(""))
-                seats[seats.indexOf("")] = id;
+        for (const id of ranked) {
+            if (seats.includes(id))
+                continue;
+            const vacancy = seats.indexOf("");
+            if (vacancy >= 0)
+                seats[vacancy] = id;
             else if (seats.length < capacity)
                 seats.push(id);
+            else if (speaking.includes(id)) {
+                const quiet = seats.filter(occupant => !speaking.includes(occupant));
+                if (quiet.length > 0) {
+                    const oldest = quiet.reduce((a, b) => ranked.indexOf(a) > ranked.indexOf(b) ? a : b);
+                    seats[seats.indexOf(oldest)] = id;
+                }
+            }
         }
-        const shown = seats.filter(id => id !== "");
-        while (shown.length > capacity)
-            shown.splice(shown.indexOf(weakest(shown)), 1);
-
-        const contenders = ranked.filter(id => id !== selfId && speaking.includes(id) && !shown.includes(id));
-        for (const id of contenders) {
-            const quiet = shown.filter(occupant => !speaking.includes(occupant));
-            if (quiet.length > 0)
-                shown[shown.indexOf(weakest(quiet))] = id;
-        }
-
-        const next = {
-            faceIds: shown,
-            overflowCount: present.length - shown.length,
-            hiddenSpeaking: contenders.some(id => !shown.includes(id))
-        };
-        if (JSON.stringify(next) !== JSON.stringify(lineup))
-            lineup = next;
+        faceIds = seats.filter(Boolean);
     }
 
     Connections {
         target: Voice
-
-        function onParticipantsChanged(): void {
-            root.arrange();
-        }
-    }
-
-    Repeater {
-        id: readyPictures
-        model: Voice.count
-
-        Avatar {
-            required property int index
-
-            visible: false
-            source: Voice.participants[index]?.avatar ?? ""
-        }
+        function onOthersChanged(): void { root.arrange(); }
     }
 
     RowLayout {
         id: row
         anchors.centerIn: parent
-        spacing: 6
+        width: parent.width - 2 * root.padding
+        spacing: 8
 
         Item {
-            id: faces
-
-            readonly property int faceSize: 20
-            readonly property int step: 13
-            readonly property int ringGap: 1
-            readonly property int ringWidth: 2
-            readonly property int ringReach: ringGap + ringWidth
-            readonly property int slotSize: faceSize + 2 * ringReach
-            readonly property int tokenCount: root.faceIds.length + (root.lineup.overflowCount > 0 ? 1 : 0)
-
-            visible: tokenCount > 0
-            implicitWidth: tokenCount > 0 ? slotSize + (tokenCount - 1) * step : 0
-            implicitHeight: slotSize
-
-            Item {
-                id: neighbourCutout
-                width: faces.slotSize
-                height: faces.slotSize
-                visible: false
-                layer.enabled: true
-
-                Rectangle {
-                    x: faces.step
-                    width: faces.slotSize
-                    height: width
-                    radius: width / 2
-                    antialiasing: true
-                }
-            }
+            visible: root.faceIds.length > 0
+            implicitWidth: Math.max(0, (root.faceIds.length - 1) * root.portraitStep + root.portraitSize)
+            implicitHeight: 24
 
             Repeater {
-                model: root.faceIds.length
+                model: Voice.others.length
 
-                Item {
-                    id: slot
+                Indicator {
+                    id: portrait
 
                     required property int index
-                    readonly property string occupantId: root.faceIds[index] ?? ""
-                    property string shownId
-                    property var leavingEntry: ({})
-                    readonly property var entry: Voice.participants.find(candidate => candidate.id === shownId) ?? ({})
-                    readonly property var underlayEntry: arrival.running ? leavingEntry : entry
+                    readonly property var person: Voice.others[index] ?? ({})
+                    readonly property int seat: root.faceIds.indexOf(person.id)
 
-                    x: index * faces.step
-                    width: faces.slotSize
-                    height: faces.slotSize
-                    layer.enabled: index < faces.tokenCount - 1
-                    layer.effect: MultiEffect {
-                        maskEnabled: true
-                        maskInverted: true
-                        maskSource: neighbourCutout
-                        maskThresholdMin: 0.5
-                        maskSpreadAtMin: 1
-                    }
-
-                    Component.onCompleted: shownId = occupantId
-                    onOccupantIdChanged: {
-                        if (shownId !== "" && occupantId !== shownId) {
-                            leavingEntry = entry;
-                            arrival.restart();
-                        }
-                        shownId = occupantId;
-                    }
-
-                    NumberAnimation {
-                        id: arrival
-                        target: face
-                        property: "opacity"
-                        from: 0
-                        to: 1
-                        duration: Theme.duration
-                        easing.type: Easing.OutCubic
-                    }
+                    visible: seat >= 0
+                    x: seat * root.portraitStep
+                    active: Boolean(person.speaking)
 
                     Avatar {
-                        visible: arrival.running
-                        x: faces.ringReach
-                        y: faces.ringReach
-                        size: faces.faceSize
-                        source: slot.underlayEntry.avatar ?? ""
-                        fallbackText: slot.underlayEntry.name ?? "?"
-                    }
-
-                    Avatar {
-                        id: face
-                        x: faces.ringReach
-                        y: faces.ringReach
-                        size: faces.faceSize
-                        ringGap: faces.ringGap
-                        ringWidth: faces.ringWidth
-                        source: slot.entry.avatar ?? ""
-                        fallbackText: slot.entry.name ?? "?"
-                        speaking: Boolean(slot.entry.speaking)
-                        ringColor: root.ringColor
+                        size: root.portraitSize
+                        source: portrait.person.avatar ?? ""
+                        fallbackText: portrait.person.name ?? ""
                     }
                 }
             }
+        }
 
-            Avatar {
-                visible: root.lineup.overflowCount > 0
-                x: root.faceIds.length * faces.step + faces.ringReach
-                y: faces.ringReach
-                size: faces.faceSize
-                ringGap: faces.ringGap
-                ringWidth: faces.ringWidth
-                label: `+${root.lineup.overflowCount}`
-                speaking: root.lineup.hiddenSpeaking
-                ringColor: root.ringColor
+        Indicator {
+            visible: root.extra > 0
+            Layout.leftMargin: -4
+            active: root.hiddenSpeaker
+
+            Txt {
+                text: "+" + root.extra
+                font.pixelSize: Theme.fontSmall
+                font.weight: Font.DemiBold
+                color: root.hiddenSpeaker ? root.ink : Theme.barMuted
             }
         }
 
         Txt {
+            Layout.fillWidth: true
             Layout.maximumWidth: 105
             text: Voice.channel || "Voice"
             font.pixelSize: Theme.fontSmall + 1
             font.weight: Font.DemiBold
-            color: root.fgColor
+            color: Theme.barText
         }
 
-        Icon {
-            name: Voice.deafened ? "headset_off" : Voice.muted ? "mic_off" : "mic"
-            size: 15
-            color: root.highlighted ? Theme.accentText : root.stateTint
+        Indicator {
+            active: Voice.selfEntry?.speaking ?? false
+
+            Icon {
+                name: Voice.deafened ? "headset_off" : Voice.muted ? "mic_off" : "mic"
+                size: 16
+                color: Voice.deafened || Voice.muted ? Theme.error : Theme.barText
+            }
+        }
+    }
+
+    component Indicator: Item {
+        id: indicator
+
+        required property bool active
+        default property alias content: body.data
+
+        implicitWidth: body.childrenRect.width
+        implicitHeight: 24
+
+        Item {
+            id: body
+            y: Math.round((parent.height - childrenRect.height) / 2) - 1
+        }
+
+        Rectangle {
+            anchors { bottom: parent.bottom; bottomMargin: 1; horizontalCenter: parent.horizontalCenter }
+            width: 11
+            height: 2
+            radius: 1
+            color: root.ink
+            opacity: indicator.active ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
         }
     }
 }
