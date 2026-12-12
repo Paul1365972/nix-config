@@ -7,7 +7,6 @@ _: {
           packages = with pkgs; [
             inter
             nunito
-            fraunces
             departure-mono
             material-symbols
             nerd-fonts.jetbrains-mono

@@ -66,11 +66,11 @@ var list = [
     },
     {
         key: "higan", name: "Higan", mood: "Warm dusk and drifting petals",
-        font: "Nunito", displayFont: "Fraunces", displayWeight: 400, displaySize: 102,
+        font: "Nunito", displayFont: "Nunito", displayWeight: 300, displaySize: 96,
         radius: 18, pills: true, panelOpacity: 0.86, borderWidth: 1, surfaceGlow: true,
         shadowDx: 0, shadowDy: 0, morphPill: false,
         barHeight: 34, edgeGap: 5, barGap: 5,
-        visualizer: "ribbons", artwork: "sleeve", clock: "serif", wallpaper: "higan.jpg",
+        visualizer: "ribbons", artwork: "sleeve", clock: "light", wallpaper: "higan.jpg",
         backdrop: "petals", ribbonSkew: -12,
         gapsIn: 4, gapsOut: 8, rounding: 16, borderSize: 0, blur: true, shadow: true, motion: "drift",
         moduleFaces: { workspaces: "icons" }, widgetFaces: { picture: "polaroid" },

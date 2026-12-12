@@ -131,8 +131,8 @@ ClippingRectangle {
             Layout.fillWidth: true
             text: root.player?.trackTitle || "Unknown track"
             font.family: Theme.displayFamily
-            font.pixelSize: root.sleeve ? 24 : root.scope ? 18 : 20
-            font.weight: root.printed ? Font.ExtraBold : root.sleeve ? Font.Normal : Font.DemiBold
+            font.pixelSize: root.sleeve ? 22 : root.scope ? 18 : 20
+            font.weight: root.printed ? Font.ExtraBold : Font.DemiBold
             maximumLineCount: root.scope ? 1 : 2
             wrapMode: Text.Wrap
         }

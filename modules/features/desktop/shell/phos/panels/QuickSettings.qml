@@ -119,8 +119,8 @@ Popout {
 
                             Txt {
                                 text: Power.hasBattery ? `${Power.percent}%` : "Plugged in"
-                                font.family: Theme.soft || Theme.precise ? Theme.displayFamily : Theme.fontFamily
-                                font.pixelSize: Theme.soft ? 29 : Theme.fontHeadline
+                                font.family: Theme.displayFamily
+                                font.pixelSize: Theme.fontHeadline
                                 font.weight: Font.DemiBold
                             }
 

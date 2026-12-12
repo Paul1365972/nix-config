@@ -9,7 +9,6 @@ Column {
     property bool overImage: false
 
     readonly property bool outlined: Theme.look.clock === "outline"
-    readonly property bool serif: Theme.look.clock === "serif"
     readonly property bool digital: Theme.look.clock === "digital"
     readonly property color ink: overImage ? "#ffffff" : Theme.text
     readonly property string dateText: digital
@@ -23,7 +22,7 @@ Column {
         text: Qt.formatDateTime(root.now, "HH:mm")
         font.family: Theme.displayFamily
         font.pixelSize: Math.round(Theme.fontDisplay * 1.45)
-        font.weight: root.outlined ? Font.Black : root.serif || root.digital ? Font.Normal : Font.Bold
+        font.weight: root.outlined ? Font.Black : Theme.look.clock === "plain" ? Font.Bold : Theme.look.displayWeight
         font.letterSpacing: root.outlined ? 3 : root.digital ? 2 : 0
         fillColor: root.outlined ? "#ffffff" : root.ink
         strokeColor: root.outlined ? Theme.barSurface : Theme.frame
@@ -61,10 +60,8 @@ Column {
                 anchors.centerIn: parent
                 text: root.outlined ? root.dateText.toUpperCase() : root.dateText
                 color: root.outlined ? Theme.accentText : root.ink
-                font.family: root.serif ? Theme.displayFamily : Theme.fontFamily
-                font.italic: root.serif
                 font.pixelSize: root.digital ? Theme.fontBody : Theme.fontTitle
-                font.weight: root.outlined ? Font.ExtraBold : root.serif ? Font.Normal : Font.Medium
+                font.weight: root.outlined ? Font.ExtraBold : Font.Medium
                 font.letterSpacing: root.outlined ? 1.2 : root.digital ? 1.6 : 0
             }
         }
