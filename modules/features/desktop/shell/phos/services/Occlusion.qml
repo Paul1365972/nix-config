@@ -5,6 +5,17 @@ import Quickshell
 import Quickshell.Hyprland
 
 Singleton {
+    id: root
+
+    readonly property var layoutEvents: [
+        "openwindow", "closewindow", "movewindowv2", "changefloatingmode", "fullscreen",
+        "workspacev2", "moveworkspacev2", "monitoraddedv2", "monitorremoved", "configreloaded", "activespecial"
+    ]
+
+    function refresh(): void {
+        Hyprland.refreshToplevels();
+    }
+
     function covered(screen: ShellScreen, rect: var): bool {
         if (!screen)
             return false;
@@ -40,10 +51,8 @@ Singleton {
     Connections {
         target: Hyprland
         function onRawEvent(event: HyprlandEvent): void {
-            const name = event.name;
-            if (name === "openlayer" || name === "closelayer" || name === "screencast")
-                return;
-            Hyprland.refreshToplevels();
+            if (root.layoutEvents.includes(event.name))
+                Qt.callLater(root.refresh);
         }
     }
 }

@@ -10,6 +10,8 @@ Scope {
 
     readonly property int fetchCardDensity: 2
     property bool light
+    property bool animations
+    property string interfaceFont
     property string greeterWallpaper
     property string greeterLook
     property string fetchCard
@@ -19,6 +21,8 @@ Scope {
 
     readonly property var pending: Look.editing ? null : ({
         light: Theme.light,
+        animations: !Theme.reducedMotion,
+        interfaceFont: Theme.fontFamily + " 11",
         greeterWallpaper: Wallpapers.lockPath || Wallpapers.path,
         greeterLook: JSON.stringify({
             current: {
@@ -45,7 +49,9 @@ Scope {
             `selection_foreground ${Theme.accentText}`,
             `selection_background ${Theme.accent}`,
             `cursor ${Theme.accent}`,
-            `cursor_text_color ${Theme.background}`,
+            `cursor_text_color ${Theme.accentText}`,
+            `cursor_trail ${!Theme.reducedMotion && Theme.spring ? 3 : 0}`,
+            `bell_border_color ${Theme.warning}`,
             `url_color ${Theme.secondary}`,
             `active_border_color ${Theme.accent}`,
             `inactive_border_color ${Theme.outline}`,
@@ -57,9 +63,19 @@ Scope {
             ...Theme.look.terminal.map((color, index) => `color${index} ${color}`)
         ].join("\n") + "\n",
         gtkColors: [
-            `@define-color accent_color ${Theme.accent};`,
+            `@define-color accent_color ${Theme.accentInk};`,
             `@define-color accent_bg_color ${Theme.accent};`,
-            `@define-color accent_fg_color ${Theme.accentText};`
+            `@define-color accent_fg_color ${Theme.accentText};`,
+            `@define-color theme_selected_bg_color ${Theme.accent};`,
+            `@define-color theme_selected_fg_color ${Theme.accentText};`,
+            `@define-color window_bg_color ${Theme.background};`,
+            `@define-color window_fg_color ${Theme.text};`,
+            `@define-color view_bg_color ${Theme.surface};`,
+            `@define-color view_fg_color ${Theme.text};`,
+            `@define-color headerbar_bg_color ${Theme.surfaceHigh};`,
+            `@define-color headerbar_fg_color ${Theme.text};`,
+            `@define-color popover_bg_color ${Theme.surface};`,
+            `@define-color popover_fg_color ${Theme.text};`
         ].join("\n") + "\n"
     })
 
@@ -128,11 +144,14 @@ Scope {
         command: ["sh", "-c",
             `dconf write /org/gnome/desktop/interface/color-scheme "'$1'" && ` +
             `dconf write /org/gnome/desktop/interface/gtk-theme "'$2'" && ` +
-            `dconf write /org/gnome/desktop/interface/icon-theme "'$3'"`,
+            `dconf write /org/gnome/desktop/interface/icon-theme "'$3'" && ` +
+            `dconf write /org/gnome/desktop/interface/font-name "'$4'" && ` +
+            `dconf write /org/gnome/desktop/interface/enable-animations "$5"`,
             "sh",
             root.light ? "prefer-light" : "prefer-dark",
             root.light ? "adw-gtk3" : "adw-gtk3-dark",
-            root.light ? "Papirus" : "Papirus-Dark"
+            root.light ? "Papirus" : "Papirus-Dark",
+            root.interfaceFont, root.animations ? "true" : "false"
         ]
         onCommandChanged: request()
     }

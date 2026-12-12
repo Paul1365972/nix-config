@@ -9,7 +9,7 @@ var list = [
         barHeight: 32, edgeGap: 4, barGap: 4,
         visualizer: "bars", artwork: "cover", clock: "plain",
         backdrop: "glow", ribbonSkew: -14,
-        gapsIn: 3, gapsOut: 6, rounding: 12, borderSize: 1, blur: true, shadow: true, motion: "smooth",
+        gapsIn: 3, gapsOut: 6, rounding: 12, borderSize: 1, blur: true, shadow: true, motion: "smooth", wallpaperTransition: "fade",
         moduleFaces: { privacy: "icons" }, widgetFaces: {},
         palettes: ["ember", "harbor", "graphite"],
         defaults: {
@@ -35,7 +35,7 @@ var list = [
         barHeight: 34, edgeGap: 4, barGap: 5,
         visualizer: "highway", artwork: "print", clock: "outline",
         backdrop: "sekaipop", ribbonSkew: -14,
-        gapsIn: 4, gapsOut: 8, rounding: 16, borderSize: 2, blur: false, shadow: true, motion: "spring",
+        gapsIn: 4, gapsOut: 8, rounding: 16, borderSize: 2, blur: false, shadow: true, motion: "spring", wallpaperTransition: "dots",
         moduleFaces: { workspaces: "numbers", clock: "badge" }, widgetFaces: { picture: "tape" },
         palettes: [
             "plum", "vs", "ln", "mmj", "vbs", "wxs", "n25",
@@ -72,7 +72,7 @@ var list = [
         barHeight: 34, edgeGap: 5, barGap: 5,
         visualizer: "ribbons", artwork: "sleeve", clock: "light", wallpaper: "higan.jpg",
         backdrop: "petals", ribbonSkew: -12,
-        gapsIn: 4, gapsOut: 8, rounding: 16, borderSize: 0, blur: true, shadow: true, motion: "drift",
+        gapsIn: 4, gapsOut: 8, rounding: 16, borderSize: 0, blur: true, shadow: true, motion: "drift", wallpaperTransition: "fade",
         moduleFaces: { workspaces: "icons" }, widgetFaces: { picture: "polaroid" },
         palettes: ["dusk", "wisteria", "matcha"],
         defaults: {
@@ -98,7 +98,7 @@ var list = [
         barHeight: 28, edgeGap: 4, barGap: 2,
         visualizer: "phosphor", artwork: "scope", clock: "digital", wallpaper: "tsuki.png",
         backdrop: "reticle", ribbonSkew: -6,
-        gapsIn: 2, gapsOut: 4, rounding: 0, borderSize: 1, blur: false, shadow: false, motion: "snap",
+        gapsIn: 2, gapsOut: 4, rounding: 0, borderSize: 1, blur: false, shadow: false, motion: "snap", wallpaperTransition: "scan",
         moduleFaces: { workspaces: "numbers" }, widgetFaces: { plainClock: "tactical" },
         palettes: ["noir", "parchment", "phosphor"],
         defaults: {

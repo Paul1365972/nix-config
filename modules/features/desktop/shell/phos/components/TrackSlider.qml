@@ -43,32 +43,12 @@ MouseArea {
         }
     }
 
-    Rectangle {
-        id: track
+    LevelMeter {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: Theme.spring ? 16 : Theme.precise ? 10 : 7
-        radius: Theme.radiusFull
-        color: Qt.alpha(Theme.text, 0.2)
-
-        Rectangle {
-            width: parent.width * area.fraction
-            height: parent.height
-            radius: parent.radius
-            color: area.tint
-            Behavior on width { enabled: !area.pressed; NumberAnimation { duration: Theme.durationFast } }
-        }
-
-        Repeater {
-            model: Theme.precise ? 19 : 0
-            Rectangle {
-                required property int index
-                x: Math.round(track.width * (index + 1) / 20)
-                width: 2
-                height: track.height
-                color: Theme.surface
-            }
-        }
+        fraction: area.fraction
+        tint: area.tint
+        instant: area.pressed
 
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter

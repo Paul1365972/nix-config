@@ -12,11 +12,10 @@ Singleton {
     readonly property list<Notification> history: server.trackedNotifications.values.filter(notification => !notification.transient).reverse()
     property list<Notification> popups: []
     readonly property int count: history.length
-    readonly property alias historyModel: historyModel
     readonly property alias popupModel: popupModel
 
-    property var arrivals: ({})
-    property var mutes: ({})
+    readonly property var arrivals: Object.create(null)
+    property var mutes: Object.create(null)
     property string copied: ""
 
     readonly property bool burstMuting: Settings.notificationBurstMuting
@@ -33,10 +32,13 @@ Singleton {
             notification.expire();
     }
 
+    function readHistory(): void {
+        popups = popups.filter(notification => notification.transient);
+    }
+
     function clearAll(): void {
-        for (const notification of server.trackedNotifications.values.slice())
+        for (const notification of history.slice())
             notification.dismiss();
-        popups = [];
     }
 
     function sender(notification: Notification): string {
@@ -50,21 +52,21 @@ Singleton {
         const now = Date.now();
         const mute = mutes[name];
         if (mute !== undefined && mute.until > now) {
-            mutes = Object.assign({}, mutes, { [name]: { until: mute.until, heldBack: mute.heldBack + 1 } });
+            mutes = Object.assign(Object.create(null), mutes, { [name]: { until: mute.until, heldBack: mute.heldBack + 1 } });
             return true;
         }
         arrivals[name] = (arrivals[name] ?? []).filter(time => now - time < burstWindow).concat([now]);
         if (arrivals[name].length <= burstLimit)
             return false;
         delete arrivals[name];
-        mutes = Object.assign({}, mutes, { [name]: { until: now + muteDuration, heldBack: 1 } });
+        mutes = Object.assign(Object.create(null), mutes, { [name]: { until: now + muteDuration, heldBack: 1 } });
         for (const popup of popups.filter(candidate => sender(candidate) === name))
             dismissPopup(popup);
         return true;
     }
 
     function unmute(name: string): void {
-        const remaining = Object.assign({}, mutes);
+        const remaining = Object.assign(Object.create(null), mutes);
         delete remaining[name];
         mutes = remaining;
     }
@@ -78,11 +80,6 @@ Singleton {
     function open(link: string): void {
         if (NotificationText.opens(link))
             Qt.openUrlExternally(link);
-    }
-
-    ScriptModel {
-        id: historyModel
-        values: Array.from(root.history)
     }
 
     ScriptModel {
@@ -109,7 +106,7 @@ Singleton {
         onNotification: notification => {
             notification.tracked = true;
             notification.closed.connect(() => root.popups = root.popups.filter(candidate => candidate !== notification));
-            if (notification.lastGeneration)
+            if (notification.lastGeneration || (Shell.active === "calendar" && !notification.transient))
                 return;
             const quiet = root.burstMuted(notification) || Settings.doNotDisturb;
             if (quiet && notification.urgency !== NotificationUrgency.Critical) {
@@ -117,6 +114,8 @@ Singleton {
                     notification.expire();
                 return;
             }
+            if (root.popups.includes(notification))
+                root.popups = root.popups.filter(candidate => candidate !== notification);
             if (root.popups.length === 4)
                 root.dismissPopup(root.popups[3]);
             root.popups = [notification, ...root.popups];

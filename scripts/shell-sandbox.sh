@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: shell-sandbox.sh start sway|hyprland | shell <box> | run <box> <command>... | ipc <box> <target> <function> [argument]... | shot <box> <name> [output] | log <box> | stop <box>"
+usage="usage: shell-sandbox.sh start software|sway|hyprland | review <box> [reference] | shell <box> | run <box> <command>... | ipc <box> <target> <function> [argument]... | shot <box> <name> [output] | log <box> | stop <box>"
 script=$(realpath "$0")
 repository=$(dirname "$(dirname "$script")")
 configuration="$repository#nixosConfigurations.phos"
@@ -36,7 +36,7 @@ start() {
     "$configuration.config.home-manager.users.$USER.programs.quickshell.package"
   )
   case $mode in
-    sway)
+    software | sway)
       desktop=sway names+=(sway) installables+=("$configuration.pkgs.sway^out")
       ;;
     hyprland)
@@ -49,15 +49,33 @@ start() {
       ;;
     *) fail "$usage" ;;
   esac
-  local built
-  mapfile -t built < <(nix build --no-link --print-out-paths "${installables[@]}")
+  local paths built fonts
+  if [[ $mode == software ]]; then
+    names+=(libnotify dconf)
+    installables+=("$configuration.pkgs.libnotify^out" "$configuration.pkgs.dconf^out")
+    fonts=$(nix build --impure --no-link --print-out-paths --expr "
+      let pkgs = (builtins.getFlake \"$repository\").nixosConfigurations.phos.pkgs;
+      in pkgs.makeFontsConf {
+        fontDirectories = with pkgs; [ inter nunito departure-mono material-symbols nerd-fonts.jetbrains-mono ];
+      }")
+  fi
+  paths=$(nix build --no-link --print-out-paths "${installables[@]}")
+  mapfile -t built <<< "$paths"
+  ((${#built[@]} == ${#names[@]})) || fail "unexpected build outputs"
 
   box=$(mktemp --directory --tmpdir shell-sandbox.XXXXXX)
   mkdir -p "$box/home" "$box/greeter" "$box/shots"
   paste <(printf "%s\n" "${names[@]}") <(printf "%s\n" "${built[@]}") > "$box/tools"
   load_tools
 
+  if [[ $mode == software ]]; then
+    mkdir -p "$box/home/Pictures"
+    cp -R "$repository/modules/features/desktop/shell/wallpapers" "$box/home/Pictures/Wallpapers"
+  fi
   {
+    if [[ $mode == software ]]; then
+      printf '%s\n' "WLR_RENDERER=pixman" "LIBGL_ALWAYS_SOFTWARE=1" "FONTCONFIG_FILE=$fonts"
+    fi
     for name in "${passed_variables[@]}" $(compgen -e LC_); do
       if [[ -v $name ]]; then printf '%s=%s\n' "$name" "${!name}"; fi
     done
@@ -78,7 +96,7 @@ start() {
   mapfile -t environment < "$box/environment"
 
   case $mode in
-    sway)
+    software | sway)
       cat > "$box/sway.conf" <<EOF
 xwayland disable
 output HEADLESS-1 mode --custom 2560x1600@60Hz scale 1.6
@@ -117,16 +135,20 @@ EOF
   esac
 
   mounts=(
-    --dev-bind / / --proc /proc
+    --proc /proc
     --tmpfs /tmp --bind "$box" "$box"
     --perms 0700 --tmpfs "$runtime"
-    --tmpfs /dev/input --tmpfs /dev/dri
-    --bind "$box/greeter" /var/lib/phos-greeter
   )
-  for node in /dev/dri/renderD*; do
-    mounts+=(--dev-bind "$node" "$node")
-  done
-  if [[ -d $HOME/Pictures/Wallpapers ]]; then
+  if [[ $mode == software ]]; then
+    mounts=(--ro-bind / / "${mounts[@]}" --dev /dev --tmpfs /var/lib --tmpfs /run/dbus)
+  else
+    mounts=(--dev-bind / / "${mounts[@]}" --tmpfs /dev/input --tmpfs /dev/dri)
+    for node in /dev/dri/renderD*; do
+      if [[ -c $node ]]; then mounts+=(--dev-bind "$node" "$node"); fi
+    done
+  fi
+  mounts+=(--bind "$box/greeter" /var/lib/phos-greeter)
+  if [[ $mode != software && -d $HOME/Pictures/Wallpapers ]]; then
     mkdir -p "$box/home/Pictures/Wallpapers"
     mounts+=(--ro-bind "$HOME/Pictures/Wallpapers" "$box/home/Pictures/Wallpapers")
   fi
@@ -156,11 +178,14 @@ inside() {
   local mode=$2 bus host_display
   load_tools
   exec 3>&1 >> "$box/sandbox.log" 2>&1
+  if [[ $mode == software ]]; then
+    export XDG_DATA_DIRS="${tool[dconf]}/share:${XDG_DATA_DIRS:-/usr/share}"
+  fi
   exec {bus}< <(exec "${tool[dbus]}/bin/dbus-daemon" --session --nofork --address="$DBUS_SESSION_BUS_ADDRESS" --print-address)
   read -r _ <&"$bus" || fail "the session bus did not start"
   exec {bus}<&-
   case $mode in
-    sway)
+    software | sway)
       launch session env WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 "${tool[sway]}/bin/sway" --config "$box/sway.conf"
       ;;
     hyprland)
@@ -251,17 +276,43 @@ enter() {
   nsenter --target "$sandbox" --user --mount --pid --preserve-credentials --wd="$PWD" -- env -i "${environment[@]}" "$@"
 }
 
-shell() {
-  local source=$repository/modules/features/desktop/shell/phos untracked phos
-  [[ ! -f $box/shell.path ]] || fail "a shell already runs in $box; stop the sandbox and start a new one for another build"
+build_shell() {
+  local source=$repository/modules/features/desktop/shell/phos untracked
+  [[ -f $box/shell.path ]] && fail "a shell already runs in $box"
   untracked=$(git -C "$repository" ls-files --others --exclude-standard -- "$source")
   [[ -z $untracked ]] || printf 'These untracked files run here, but a deploy leaves them out until they are git added:\n%s\n' "$untracked" >&2
   phos=$(nix build --impure --no-link --print-out-paths --expr "
     (builtins.getFlake \"$repository\").nixosConfigurations.phos.config.home-manager.users.$USER.programs.quickshell.configs.phos.fromSource
       (builtins.path { path = /. + \"$source\"; name = \"phos\"; })")
+}
+
+shell() {
+  local phos
+  build_shell
   enter "${tool[quickshell]}/bin/qs" --daemonize --path "$phos/shell.qml"
   [[ $(enter "${tool[quickshell]}/bin/qs" list --json --path "$phos/shell.qml") == "["* ]] || fail "the shell exited while loading; read why with: shell-sandbox.sh log $box"
   echo "$phos" > "$box/shell.path"
+}
+
+review() {
+  local phos directory preset magick reference=${1:-} changed=0
+  if [[ -n $reference ]]; then
+    magick=$(nix build --no-link --print-out-paths "$configuration.pkgs.imagemagick^out")/bin/magick
+  fi
+  build_shell
+  directory=$(mktemp -d "$box/review.XXXXXX")
+  cp -rs "$phos"/. "$directory/"
+  cp "$repository/scripts/Review.qml" "$directory/"
+  enter env PHOS_REVIEW="$directory" "${tool[quickshell]}/bin/qs" --path "$directory/Review.qml"
+  for preset in studio higan sekaipop tsuki; do
+    [[ -s $directory/$preset.png ]] || fail "missing capture for $preset"
+    if [[ -n $reference ]] && ! "$magick" compare -metric AE -fuzz 2% "$reference/$preset.png" "$directory/$preset.png" "$directory/$preset-diff.png" 2>"$directory/$preset-metric.txt"; then
+      echo "different rendering for $preset, see $directory/$preset-metric.txt" >&2
+      changed=1
+    fi
+  done
+  echo "$directory"
+  return "$changed"
 }
 
 run() {
@@ -289,6 +340,7 @@ stop() {
   if running; then
     exec {namespace}< "/proc/$sandbox/ns/pid"
     kill -KILL "$sandbox"
+    pidwait -F "$box/sandbox.pid" || ! running
   fi
   flock --exclusive "$box/sandbox.lock" true
   if [[ -v namespace ]]; then
@@ -303,7 +355,7 @@ stop() {
 case ${1:-} in
   start) start "${2:-}" ;;
   inside | announce) "$@" ;;
-  shell | run | ipc | log | shot | stop)
+  shell | review | run | ipc | log | shot | stop)
     open_box "${2:-}"
     "$1" "${@:3}"
     ;;

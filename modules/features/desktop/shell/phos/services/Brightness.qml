@@ -28,16 +28,16 @@ Singleton {
             stepper.step(target, tenths);
     }
 
-    Component.onCompleted: {
+    function refresh(): void {
         ctl.run(["info"]);
-        monitorDetection.running = true;
+        monitorDetection.request();
     }
+
+    Component.onCompleted: refresh()
 
     Connections {
         target: Quickshell
-        function onScreensChanged(): void {
-            monitorDetection.running = true;
-        }
+        function onScreensChanged(): void { monitorDetection.request(); }
     }
 
     Process {
@@ -73,7 +73,7 @@ Singleton {
         }
     }
 
-    Process {
+    CoalescingProcess {
         id: monitorDetection
 
         command: ["ddcutil", "detect", "--terse"]

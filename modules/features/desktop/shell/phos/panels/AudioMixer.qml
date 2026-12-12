@@ -55,6 +55,17 @@ ColumnLayout {
         onChosen: node => Pipewire.preferredDefaultAudioSource = node
     }
 
+    LevelSlider {
+        Layout.fillWidth: true
+        visible: Boolean(Audio.source?.audio)
+        label: "Microphone"
+        icon: muted ? "mic_off" : "mic"
+        muted: Audio.microphoneMuted
+        value: Audio.microphoneVolume
+        onMoved: level => Audio.setMicrophoneVolume(level)
+        onIconClicked: Audio.toggleMicrophone()
+    }
+
     ColumnLayout {
         visible: root.streams.length > 0
         Layout.fillWidth: true

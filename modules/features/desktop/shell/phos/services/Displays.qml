@@ -61,9 +61,19 @@ Singleton {
         query.request();
     }
 
+    function resume(): void {
+        if (confirming)
+            revert();
+        restored = false;
+        refresh();
+    }
+
     function receive(json: string): void {
         const previousSet = setKey;
-        monitors = DisplayMath.parse(json);
+        const connected = DisplayMath.parse(json);
+        if (!connected.length)
+            return;
+        monitors = connected;
         loaded = true;
         const present = monitors.map(monitor => monitor.name);
         const departed = configured.filter(name => !present.includes(name));

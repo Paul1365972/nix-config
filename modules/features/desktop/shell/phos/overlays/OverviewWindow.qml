@@ -11,6 +11,7 @@ Item {
     required property var window
     required property var frame
     required property real zoom
+    property bool matches: true
     property bool marked: false
     property bool lifted: false
 
@@ -21,15 +22,17 @@ Item {
     signal lift(point position)
     signal carried(point position)
     signal released
+    signal cancelled
 
     x: (window.x - frame.x) * zoom
     y: (window.y - frame.y) * zoom
     width: Math.max(12, window.width * zoom)
     height: Math.max(12, window.height * zoom)
     z: hovered || marked ? 1 : 0
-    opacity: lifted ? 0.35 : 1
+    opacity: lifted || (!matches && !hovered) ? 0.35 : 1
 
     ClippingRectangle {
+        id: tile
         anchors.fill: parent
         radius: Math.min(Theme.radiusSmall, 8)
         color: Theme.surfaceHigh
@@ -39,8 +42,9 @@ Item {
         ScreencopyView {
             id: preview
             anchors.fill: parent
+            anchors.margins: tile.border.width
             captureSource: root.window.source
-            live: true
+            live: !hasContent || root.hovered || root.marked
             visible: hasContent
         }
 
@@ -52,7 +56,7 @@ Item {
         }
 
         Rectangle {
-            visible: (root.hovered || root.marked) && parent.height > 44
+            visible: (root.hovered || root.marked || !preview.hasContent) && parent.height > 72 && parent.width > 68
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             height: 20
             color: Qt.alpha(Theme.background, 0.86)
@@ -97,7 +101,7 @@ Item {
         }
         onCanceled: {
             if (carrying)
-                root.released();
+                root.cancelled();
             carrying = false;
         }
     }

@@ -9,6 +9,8 @@ Item {
     required property string path
     required property string motion
     required property color beam
+    required property bool preview
+    readonly property bool wipe: motion === "scan" || motion === "dots"
     property bool playing: true
 
     readonly property bool moving: Wallpapers.animated(path)
@@ -24,20 +26,20 @@ Item {
     NumberAnimation on progress {
         running: root.ready && root.motion !== "cut"
         to: 1
-        duration: root.motion === "scan" ? Theme.durationSlow * 1.6 : Theme.duration
-        easing.type: root.motion === "scan" ? Easing.InOutCubic : Easing.OutCubic
+        duration: Theme.reducedMotion ? 0 : root.preview ? 220 : root.wipe ? 460 : 300
+        easing.type: root.wipe ? Easing.InOutQuad : Easing.OutCubic
     }
 
     Item {
         anchors.fill: parent
-        layer.enabled: root.motion === "scan" && root.progress < 1
+        layer.enabled: root.wipe && root.progress < 1
         layer.smooth: true
         layer.effect: ShaderEffect {
             property var source
             property real progress: root.progress
             property real viewWidth: root.width
             property real viewHeight: root.height
-            property real shear: Math.tan((Theme.look.ribbonSkew || -12) * Math.PI / 180)
+            property real dots: root.motion === "dots" ? 1 : 0
             property color beam: root.beam
             fragmentShader: Qt.resolvedUrl("../shaders/scan.frag.qsb")
         }

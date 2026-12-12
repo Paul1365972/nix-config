@@ -23,6 +23,7 @@ Singleton {
     property string sessionChoice: ""
 
     readonly property var surfaces: Panels.list.concat(Overlays.list).filter(surface => !surface.always).map(surface => surface.name)
+    readonly property bool overlayOpen: Overlays.list.some(surface => !surface.always && surface.name === active)
     readonly property bool powerSaving: PowerProfiles.profile === PowerProfile.PowerSaver
     readonly property alias now: clock.date
     readonly property ShellScreen focusedScreen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0] ?? null
@@ -88,6 +89,16 @@ Singleton {
         Settings.nightLight = Settings.nightLight === "auto" ? "on" : Settings.nightLight === "on" ? "off" : "auto";
     }
 
+    Connections {
+        target: Quickshell
+        function onScreensChanged(): void {
+            if (root.active && !Quickshell.screens.includes(root.screen))
+                root.close();
+            if (root.menuOpen && !Quickshell.screens.includes(root.menuScreen))
+                root.closeMenu();
+        }
+    }
+
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
@@ -108,5 +119,11 @@ Singleton {
         }
         function edit(tab: string): void { root.openEdit(root.focusedScreen, tab); }
         function close(): void { root.close(); }
+        function resume(): void {
+            Brightness.refresh();
+            Displays.resume();
+            Hyprland.refreshMonitors();
+            Occlusion.refresh();
+        }
     }
 }

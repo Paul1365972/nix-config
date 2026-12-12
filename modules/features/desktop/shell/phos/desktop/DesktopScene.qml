@@ -44,21 +44,23 @@ Item {
         color: Theme.background
     }
 
+    Backdrop {
+        anchors.fill: parent
+        pictured: wallpaper.imageShown
+        allowOverlayEffects: root.nativeBackdrop
+        animated: root.animated && !root.editMode
+        z: wallpaper.imageShown ? 1 : 0
+    }
+
     WallpaperLayer {
         id: wallpaper
         anchors.fill: parent
         animated: root.animated && !root.editMode
     }
 
-    Backdrop {
-        anchors.fill: parent
-        pictured: wallpaper.imageShown
-        allowOverlayEffects: root.nativeBackdrop
-        animated: root.animated && !root.editMode
-    }
-
     Item {
         id: widgetLayer
+        z: 1
         anchors.fill: parent
         opacity: 1 - Theme.veil
 

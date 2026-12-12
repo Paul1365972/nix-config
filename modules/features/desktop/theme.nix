@@ -81,6 +81,8 @@ _: {
             color-scheme = "prefer-dark";
             gtk-theme = "adw-gtk3-dark";
             icon-theme = "Papirus-Dark";
+            cursor-theme = config.home.pointerCursor.name;
+            cursor-size = config.home.pointerCursor.size;
             monospace-font-name = "JetBrainsMono Nerd Font 11";
           };
           "org/gnome/desktop/wm/preferences".button-layout = windowButtons;

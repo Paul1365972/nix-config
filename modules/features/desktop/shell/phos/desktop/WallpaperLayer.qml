@@ -11,21 +11,19 @@ Item {
     property Loader displayed: front
     readonly property Loader incoming: displayed === front ? back : front
     readonly property bool imageShown: Boolean(displayed.item?.path)
-    property bool browsing: false
 
     function show(path: string): void {
-        const preview = Wallpapers.previewing || browsing;
-        browsing = Wallpapers.previewing;
         const next = incoming;
         next.source = "";
         if ((displayed.item?.path ?? "") === path) {
             Wallpapers.resolved(path, true);
             return;
         }
-        const cut = path === "" || !imageShown || Theme.reducedMotion;
-        const motion = cut ? "cut" : preview || Theme.soft ? "fade" : "scan";
+        const cut = path === "" || Theme.reducedMotion;
+        const motion = cut ? "cut" : Theme.look.wallpaperTransition;
         next.setSource(Qt.resolvedUrl("WallpaperPane.qml"), {
             path: path, motion: motion, beam: Theme.accent,
+            preview: Wallpapers.previewing,
             playing: Qt.binding(() => root.animated)
         });
     }

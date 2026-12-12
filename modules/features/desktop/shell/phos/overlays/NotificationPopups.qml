@@ -11,14 +11,13 @@ import qs.components
 PanelWindow {
     id: root
 
-    readonly property int cardWidth: 390
-    readonly property bool covered: ["launcher", "clipboard", "session", "shortcuts"].includes(Shell.active)
+    readonly property int cardWidth: Math.min(390, (stage?.width ?? 420) - 28)
     property ShellScreen pinned: Shell.focusedScreen
     readonly property ShellScreen stage: Quickshell.screens.includes(pinned) ? pinned : Shell.focusedScreen
     property int cards: 0
 
     screen: stage
-    visible: stage !== null && (Notifications.popups.length > 0 || cards > 0) && !covered
+    visible: stage !== null && (Notifications.popups.length > 0 || cards > 0) && !Shell.overlayOpen
     anchors { top: true; right: true }
     margins { top: 8; right: 10 }
     implicitWidth: cardWidth + Theme.hardShadow + 4
@@ -50,11 +49,12 @@ PanelWindow {
         width: root.cardWidth
         height: parent.height
         spacing: 8
-        interactive: false
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
         model: Notifications.popupModel
 
         add: Transition {
-            NumberAnimation { property: "x"; from: root.cardWidth + 20; to: 0; duration: Theme.durationSlow; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
+            NumberAnimation { property: "x"; from: root.cardWidth + 20; to: 0; duration: Theme.durationSlow; easing.type: Theme.enterCurve; easing.overshoot: 0.9 }
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.duration }
         }
 
@@ -81,8 +81,8 @@ PanelWindow {
             Component.onDestruction: root.cards--
 
             Timer {
-                interval: card.modelData.expireTimeout > 0 ? card.modelData.expireTimeout : 6000
-                running: !card.critical && !card.hovered && card.modelData.expireTimeout !== 0
+                interval: card.modelData?.expireTimeout > 0 ? card.modelData.expireTimeout : 6000
+                running: card.modelData !== null && !card.critical && !card.hovered && card.modelData.expireTimeout !== 0
                 onTriggered: Notifications.dismissPopup(card.modelData)
             }
         }

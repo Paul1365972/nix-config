@@ -15,13 +15,14 @@ Card {
     required property Notification notification
     property bool compact: false
     readonly property bool critical: notification?.urgency === NotificationUrgency.Critical
-    readonly property bool hovered: area.containsMouse
+    readonly property bool hovered: hover.hovered
+    HoverHandler { id: hover }
     readonly property var defaultAction: notification?.actions.find(action => action.identifier === "default") ?? null
     readonly property var buttons: notification?.actions.filter(action => action.identifier !== "default") ?? []
     readonly property string oneTimeCode: NotificationText.oneTimeCode(notification?.summary ?? "", notification?.body ?? "")
     readonly property bool codeCopied: oneTimeCode !== "" && Notifications.copied === oneTimeCode
     readonly property string appIcon: Quickshell.iconPath(notification?.appIcon || notification?.desktopEntry || "", true)
-    readonly property bool pictured: (notification?.image ?? "") !== "" || appIcon !== ""
+    readonly property bool pictured: Boolean(notification?.image)
 
     signal dismissed
 
@@ -32,8 +33,11 @@ Card {
     border.width: compact ? 0 : Math.max(1, Theme.borderWidth)
     border.color: critical ? Theme.error : Theme.frame
 
-    MouseArea {
+    Clickable {
         id: area
+        keyboard: root.defaultAction !== null
+        radius: root.radius
+        Accessible.name: root.notification?.summary ?? ""
 
         anchors.fill: parent
         hoverEnabled: true
@@ -52,16 +56,17 @@ Card {
         spacing: 12
 
         ClippingRectangle {
+            visible: !root.compact || root.pictured
             Layout.alignment: Qt.AlignTop
-            Layout.preferredWidth: 40
-            Layout.preferredHeight: 40
+            Layout.preferredWidth: root.pictured ? 68 : 34
+            Layout.preferredHeight: Layout.preferredWidth
             radius: Theme.radiusSmall
             color: root.compact ? Theme.surface : Theme.surfaceHigh
 
             AppIcon {
                 anchors.fill: parent
                 anchors.margins: root.notification?.image ? 0 : 6
-                size: 22
+                size: root.pictured ? 68 : 22
                 icon: root.notification?.image || root.appIcon
                 fallback: root.critical ? "priority_high" : "notifications"
                 fallbackColor: root.critical ? Theme.error : Theme.accentInk
@@ -83,7 +88,7 @@ Card {
                 }
 
                 Txt {
-                    visible: !root.pictured && text !== ""
+                    visible: !root.compact && text !== ""
                     Layout.maximumWidth: 110
                     text: root.notification?.appName ?? ""
                     color: Theme.textFaint
@@ -93,6 +98,8 @@ Card {
                 IconButton {
                     implicitWidth: 24
                     implicitHeight: 24
+                    keyboard: true
+                    Accessible.name: "Dismiss notification"
                     icon: "close"
                     iconSize: 16
                     onClicked: root.notification?.dismiss()
@@ -118,15 +125,16 @@ Card {
                 }
             }
 
-            RowLayout {
+            Flow {
+                id: actions
                 Layout.fillWidth: true
+                Layout.preferredWidth: 0
                 Layout.topMargin: 6
                 visible: root.oneTimeCode !== "" || root.buttons.length > 0
                 spacing: 6
 
                 Action {
                     visible: root.oneTimeCode !== ""
-                    Layout.fillWidth: false
                     icon: root.codeCopied ? "check" : "content_copy"
                     label: root.codeCopied ? "Copied" : `Copy ${root.oneTimeCode}`
                     onClicked: Notifications.copy(root.oneTimeCode)
@@ -150,7 +158,9 @@ Card {
     }
 
     component Action: Chip {
-        Layout.fillWidth: true
+        keyboard: true
+        Accessible.name: label
+        width: Math.min(implicitWidth, parent.width)
         implicitHeight: 30
         radius: Theme.radiusSmall
         restColor: root.compact ? Theme.surface : Theme.surfaceHigh

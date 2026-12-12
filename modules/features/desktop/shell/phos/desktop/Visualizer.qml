@@ -23,7 +23,7 @@ Item {
     readonly property bool running: visible && animated && width > 0 && height > 0
     readonly property bool listening: running && !sample
     readonly property bool resting: !sample && Cava.silent && presence < 0.01
-    readonly property bool trailing: running && !calm && persistences[shownFace] > 0
+    readonly property bool trailing: running && !resting && !calm && persistences[shownFace] > 0
     readonly property real shear: Math.tan((Theme.look.ribbonSkew || -12) * Math.PI / 180)
     readonly property real timeWrap: Math.PI * 64
 
@@ -104,6 +104,7 @@ Item {
 
     Subscription { active: root.listening; onAdjust: delta => Cava.readers += delta }
     onRunningChanged: lastTick = 0
+    onRestingChanged: lastTick = 0
     onSampleChanged: if (sample) prime()
     Component.onCompleted: if (sample) prime()
 
@@ -113,8 +114,8 @@ Item {
     }
 
     Timer {
-        running: root.running && (root.calm || root.resting)
-        interval: root.resting ? 50 : 33
+        running: root.running && root.calm && !root.resting
+        interval: 33
         repeat: true
         onTriggered: root.tick()
     }

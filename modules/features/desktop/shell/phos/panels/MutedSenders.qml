@@ -56,6 +56,8 @@ Column {
                     implicitHeight: 30
                     restColor: Theme.surface
                     icon: "notifications_active"
+                    keyboard: true
+                    Accessible.name: "Unmute " + entry.modelData.sender
                     label: "Unmute"
                     onClicked: Notifications.unmute(entry.modelData.sender)
                 }

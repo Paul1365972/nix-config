@@ -22,7 +22,7 @@ Popout {
         equalizer: { title: "Equalizer", detail: Equalizer.outputLabel || "No output", parent: "sound", body: equalizerPage }
     })
     readonly property var current: pages[page] ?? null
-    readonly property var connectedBluetooth: Bluetooth.devices.values.filter(device => device.connected)
+    readonly property var connectedBluetooth: Bluetooth.defaultAdapter?.devices.values.filter(device => device.connected) ?? []
 
     function open(next: string): void {
         travel = 1;
@@ -205,12 +205,13 @@ Popout {
                 ToggleTile {
                     icon: root.connectedBluetooth.length > 0 ? "bluetooth_connected" : "bluetooth"
                     label: "Bluetooth"
-                    detail: !(Bluetooth.defaultAdapter?.enabled ?? false) ? "Off"
+                    detail: !Bluetooth.defaultAdapter ? "Unavailable" : !Bluetooth.defaultAdapter.enabled ? "Off"
                         : root.connectedBluetooth.length === 1 ? root.connectedBluetooth[0].name
                         : root.connectedBluetooth.length > 1 ? `${root.connectedBluetooth.length} devices`
                         : "On"
                     active: Bluetooth.defaultAdapter?.enabled ?? false
-                    expandable: true
+                    expandable: Boolean(Bluetooth.defaultAdapter)
+                    enabled: Boolean(Bluetooth.defaultAdapter)
                     onClicked: { if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; }
                     onExpand: root.open("bluetooth")
                 }

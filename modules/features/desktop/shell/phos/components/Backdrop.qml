@@ -18,6 +18,19 @@ Item {
         return value - Math.floor(value);
     }
 
+    property real arrival: 1
+
+    NumberAnimation {
+        target: root
+        property: "arrival"
+        running: root.animated && root.visible && ((root.look.backdrop === "petals" && root.allowOverlayEffects) || (root.look.backdrop === "sekaipop" && !root.pictured))
+        from: 0
+        to: 1
+        duration: root.look.backdrop === "petals" ? 2100 : 1250
+        easing.type: Easing.OutCubic
+        onStopped: root.arrival = 1
+    }
+
     clip: true
 
     Loader {
@@ -93,7 +106,7 @@ Item {
                     readonly property real baseY: root.scatter(index, 3) * stage.height
 
                     x: root.scatter(index, 2) * stage.width
-                    y: baseY
+                    y: baseY + (1 - root.arrival) * baseSize * 1.8
                     width: baseSize
                     height: baseSize
                     radius: index % 2 === 0 ? baseSize / 2 : 3
@@ -101,25 +114,6 @@ Item {
                     color: Qt.alpha("#ffffff", 0.55)
                     border.width: 1.5
                     border.color: Qt.alpha(root.colors[3], 0.18)
-
-                    SequentialAnimation {
-                        running: root.animated && !root.pictured && stage.height > 0
-                        loops: Animation.Infinite
-                        YAnimator {
-                            target: sparkle
-                            from: sparkle.baseY
-                            to: sparkle.baseY - 14
-                            duration: 3800 + root.scatter(sparkle.index, 4) * 3200
-                            easing.type: Easing.InOutSine
-                        }
-                        YAnimator {
-                            target: sparkle
-                            from: sparkle.baseY - 14
-                            to: sparkle.baseY
-                            duration: 3800 + root.scatter(sparkle.index, 4) * 3200
-                            easing.type: Easing.InOutSine
-                        }
-                    }
                 }
             }
         }
@@ -146,43 +140,19 @@ Item {
                     readonly property real restX: root.scatter(index, 5) * field.width
                     readonly property real restY: start * field.height
                     readonly property real restRotation: root.scatter(index, 6) * 360
-                    readonly property real fall: 26000 + root.scatter(index, 3) * 28000
                     readonly property real drift: field.width * (0.02 + root.scatter(index, 4) * 0.05)
 
-                    x: restX
-                    y: restY
+                    x: restX + (1 - root.arrival) * drift * (index % 2 ? 1 : -1)
+                    y: restY - (1 - root.arrival) * (size * 4 + field.height * 0.06)
                     width: size
                     height: size * 0.55
                     topLeftRadius: height
                     bottomRightRadius: height
                     topRightRadius: height * 0.15
                     bottomLeftRadius: height * 0.15
-                    rotation: restRotation
+                    rotation: restRotation + (1 - root.arrival) * 90
                     color: Qt.darker(root.colors[1], 1 + root.scatter(index, 7) * 0.35)
                     opacity: 0.58 + root.scatter(index, 8) * 0.38
-
-                    SequentialAnimation {
-                        running: root.animated && field.height > 0
-                        loops: Animation.Infinite
-                        YAnimator { target: petal; from: petal.restY; to: field.height + petal.size; duration: petal.fall * (1 - petal.start) }
-                        YAnimator { target: petal; from: -petal.size; to: petal.restY; duration: petal.fall * petal.start }
-                    }
-
-                    SequentialAnimation {
-                        running: root.animated && field.height > 0
-                        loops: Animation.Infinite
-                        XAnimator { target: petal; from: petal.restX; to: petal.restX + petal.drift; duration: 5000 + petal.fall / 8; easing.type: Easing.InOutSine }
-                        XAnimator { target: petal; from: petal.restX + petal.drift; to: petal.restX; duration: 5000 + petal.fall / 8; easing.type: Easing.InOutSine }
-                    }
-
-                    RotationAnimator {
-                        target: petal
-                        running: root.animated && field.height > 0
-                        loops: Animation.Infinite
-                        from: petal.restRotation
-                        to: petal.restRotation + 360
-                        duration: petal.fall / 3
-                    }
                 }
             }
         }

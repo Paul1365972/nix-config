@@ -65,6 +65,7 @@ in
             "hyprland"
             "gtk"
           ];
+          "org.freedesktop.impl.portal.Settings" = [ "gtk" ];
           "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
           "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
         };
@@ -110,7 +111,6 @@ in
           window_padding_width = 10;
           confirm_os_window_close = 0;
           enable_audio_bell = false;
-          cursor_trail = 3;
           tab_bar_style = "powerline";
         };
         keybindings = {
@@ -131,7 +131,7 @@ in
             lock_cmd = "qs -c phos ipc call lock lock";
             inhibit_sleep = 3;
             before_sleep_cmd = "loginctl lock-session";
-            after_sleep_cmd = dpms "on";
+            after_sleep_cmd = "${dpms "on"}; qs -c phos ipc call shell resume";
           };
           listener = [
             {

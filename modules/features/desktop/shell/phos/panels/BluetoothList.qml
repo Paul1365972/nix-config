@@ -10,7 +10,7 @@ import qs.components
 ColumnLayout {
     id: root
 
-    readonly property var devices: Bluetooth.devices.values.slice().sort((left, right) => (right.connected - left.connected) || (right.paired - left.paired) || left.name.localeCompare(right.name))
+    readonly property var devices: (Bluetooth.defaultAdapter?.enabled ? Bluetooth.defaultAdapter.devices.values.slice() : []).sort((left, right) => (right.connected - left.connected) || (right.paired - left.paired) || left.name.localeCompare(right.name))
 
     spacing: 4
     Binding {
@@ -22,7 +22,7 @@ ColumnLayout {
 
     Txt {
         visible: root.devices.length === 0
-        text: Bluetooth.defaultAdapter?.enabled ? "Looking for devices…" : "Bluetooth is off"
+        text: !Bluetooth.defaultAdapter ? "No Bluetooth adapter" : Bluetooth.defaultAdapter.enabled ? "Looking for devices…" : "Bluetooth is off"
         color: Theme.textMuted
     }
 
@@ -58,6 +58,7 @@ ColumnLayout {
                 }
             }
 
+            enabled: modelData.state !== BluetoothDeviceState.Connecting && modelData.state !== BluetoothDeviceState.Disconnecting
             label: modelData.name || modelData.address
             icon: modelData.connected ? "bluetooth_connected" : "bluetooth"
             highlighted: modelData.connected
@@ -66,6 +67,8 @@ ColumnLayout {
                     return "Cancel pairing";
                 if (modelData.state === BluetoothDeviceState.Connecting)
                     return "Connecting…";
+                if (modelData.state === BluetoothDeviceState.Disconnecting)
+                    return "Disconnecting…";
                 if (row.failure)
                     return row.failure;
                 if (modelData.batteryAvailable)

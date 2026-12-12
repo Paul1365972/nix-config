@@ -1,5 +1,5 @@
 import QtQuick
-import Quickshell
+import qs.services
 import Quickshell.Hyprland
 
 QtObject {
@@ -9,14 +9,17 @@ QtObject {
         "special:terminal": { label: "Drop-down terminal", icon: "terminal" },
         "special:minimized": { label: "Minimised", icon: "minimize" }
     })
-    readonly property var layoutEvents: ["openwindow", "closewindow", "movewindowv2", "changefloatingmode", "fullscreen"]
 
     readonly property int focusedId: Hyprland.focusedWorkspace?.id ?? 1
     readonly property var focusedFrame: frameOf(Hyprland.focusedMonitor)
     readonly property var windows: Hyprland.toplevels.values.map(describe).filter(window => window !== null)
-    readonly property int count: Math.ceil(Math.max(5, focusedId, ...windows.map(window => window.workspaceId)) / 5) * 5
-    readonly property var numbered: Array.from({ length: count }, (unused, index) => {
-        const id = index + 1;
+    readonly property var ids: {
+        const used = [focusedId, ...windows.map(window => window.workspaceId)];
+        const count = used.some(id => id >= 6 && id <= 10) ? 10 : 5;
+        const extra = [...new Set(used.filter(id => id > 10))].sort((a, b) => a - b);
+        return Array.from({ length: count }, (_, index) => index + 1).concat(extra);
+    }
+    readonly property var numbered: ids.map(id => {
         const workspace = Hyprland.workspaces.values.find(candidate => candidate.id === id) ?? null;
         return {
             key: String(id),
@@ -40,14 +43,6 @@ QtObject {
         windows: windows.filter(window => window.workspaceKey === key)
     }))
 
-    readonly property Connections events: Connections {
-        target: Hyprland
-        function onRawEvent(event: HyprlandEvent): void {
-            if (root.layoutEvents.includes(event.name))
-                Hyprland.refreshToplevels();
-        }
-    }
-
     function frameOf(monitor: HyprlandMonitor): var {
         if (!monitor)
             return { x: 0, y: 0, width: 1600, height: 1000 };
@@ -69,7 +64,7 @@ QtObject {
             y: facts.at[1],
             width: facts.size[0],
             height: facts.size[1],
-            workspaceKey: toplevel.workspace.name,
+            workspaceKey: toplevel.workspace.id > 0 ? String(toplevel.workspace.id) : toplevel.workspace.name,
             workspaceId: toplevel.workspace.id,
             active: toplevel.activated,
             source: toplevel.wayland
@@ -82,7 +77,7 @@ QtObject {
 
     function refresh(): void {
         Hyprland.refreshMonitors();
-        Hyprland.refreshToplevels();
+        Occlusion.refresh();
     }
 
     function activate(workspace: var): void {

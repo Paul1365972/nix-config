@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import Quickshell.Services.Notifications
 import qs.theme
 import qs.services
 import qs.components
@@ -15,12 +14,15 @@ Popout {
     Subscription { onAdjust: delta => Weather.readers += delta }
 
     property date shown: new Date()
+    property bool monthVisible: contentLimit >= 640 || (!Notifications.count && contentLimit >= 520)
+    Component.onCompleted: Notifications.readHistory()
     readonly property var locale: Qt.locale()
 
     name: "calendar"
     cardWidth: 420
 
     RowLayout {
+        id: dateHeader
         width: parent.width
         spacing: 14
 
@@ -69,9 +71,18 @@ Popout {
                 }
             }
         }
+
+        IconButton {
+            keyboard: true
+            Accessible.name: root.monthVisible ? "Hide calendar" : "Show calendar"
+            icon: root.monthVisible ? "expand_less" : "calendar_month"
+            onClicked: root.monthVisible = !root.monthVisible
+        }
     }
 
     Box {
+        id: calendar
+        visible: root.monthVisible
         width: parent.width
         height: month.implicitHeight + 20
         color: Theme.surfaceHigh
@@ -93,8 +104,8 @@ Popout {
                     font.weight: Font.DemiBold
                 }
 
-                IconButton { icon: "chevron_left"; onClicked: root.shown = new Date(root.shown.getFullYear(), root.shown.getMonth() - 1, 1) }
-                IconButton { icon: "chevron_right"; onClicked: root.shown = new Date(root.shown.getFullYear(), root.shown.getMonth() + 1, 1) }
+                IconButton { keyboard: true; Accessible.name: "Previous month"; icon: "chevron_left"; onClicked: root.shown = new Date(root.shown.getFullYear(), root.shown.getMonth() - 1, 1) }
+                IconButton { keyboard: true; Accessible.name: "Next month"; icon: "chevron_right"; onClicked: root.shown = new Date(root.shown.getFullYear(), root.shown.getMonth() + 1, 1) }
             }
 
             Controls.DayOfWeekRow {
@@ -146,27 +157,34 @@ Popout {
     }
 
     RowLayout {
+        id: toolbar
         width: parent.width
 
         Txt {
             Layout.fillWidth: true
-            text: "Notifications"
+            text: Notifications.count ? "Notifications  " + Notifications.count : "Notifications"
             font.weight: Font.DemiBold
         }
 
         IconButton {
+            keyboard: true
+            Accessible.name: "Mute repeated notifications"
             icon: "speed"
             highlighted: Settings.notificationBurstMuting
             onClicked: Settings.notificationBurstMuting = !Settings.notificationBurstMuting
         }
 
         IconButton {
+            keyboard: true
+            Accessible.name: "Do not disturb"
             icon: Settings.doNotDisturb ? "notifications_off" : "notifications_active"
             highlighted: Settings.doNotDisturb
             onClicked: Settings.doNotDisturb = !Settings.doNotDisturb
         }
 
         IconButton {
+            keyboard: true
+            Accessible.name: "Clear all notifications"
             icon: "clear_all"
             enabled: Notifications.count > 0
             opacity: enabled ? 1 : 0.35
@@ -174,35 +192,14 @@ Popout {
         }
     }
 
-    MutedSenders { width: parent.width }
+    MutedSenders { id: muted; width: parent.width }
 
-    ListView {
-        id: list
+    NotificationHistory {
+        readonly property int reserved: dateHeader.height + toolbar.height + 2 * root.contentSpacing
+            + (calendar.visible ? calendar.height + root.contentSpacing : 0)
+            + (muted.visible ? muted.height + root.contentSpacing : 0)
         width: parent.width
-        height: Math.min(contentHeight, 320)
-        visible: Notifications.count > 0
-        model: Notifications.historyModel
-        spacing: 6
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-
-        remove: Transition {
-            NumberAnimation { property: "x"; to: list.width; duration: Theme.duration; easing.type: Easing.InCubic }
-            NumberAnimation { property: "opacity"; to: 0; duration: Theme.duration; easing.type: Easing.InCubic }
-        }
-
-        displaced: Transition {
-            NumberAnimation { property: "y"; duration: Theme.duration; easing.type: Easing.OutCubic }
-            NumberAnimation { property: "x"; to: 0; duration: Theme.duration; easing.type: Easing.OutCubic }
-            NumberAnimation { property: "opacity"; to: 1; duration: Theme.duration }
-        }
-
-        delegate: NotificationCard {
-            required property Notification modelData
-            width: list.width
-            notification: modelData
-            compact: true
-        }
+        height: Math.min(contentHeight, Math.max(130, Math.min(420, root.contentLimit - reserved)))
     }
 
     EmptyState {

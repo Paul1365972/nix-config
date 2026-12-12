@@ -46,6 +46,16 @@ Singleton {
         sink.audio.volume = Math.max(0, Math.min(1.5, value));
     }
 
+    function setMicrophoneVolume(level: real): void {
+        if (source?.audio)
+            source.audio.volume = Math.max(0, Math.min(1, level));
+    }
+
+    function toggleMicrophone(): void {
+        if (source?.audio)
+            source.audio.muted = !source.audio.muted;
+    }
+
     function step(delta: real): void {
         setVolume(volume + delta);
     }
