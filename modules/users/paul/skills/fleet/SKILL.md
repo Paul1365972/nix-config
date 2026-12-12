@@ -23,7 +23,7 @@ All devices are on Tailscale; the NixOS hosts deploy from `nix-config`'s `main` 
 ## phos-win
 
 - Projects live under `C:\Users\paul\Programming`, with the same layout.
-- `C:\Users\paul\GeoMesh` is the company NAS: find things there by listing folders, never by a recursive search.
+- `C:\Users\paul\GeoMesh` is the company NAS: find things there by listing folders, never by a recursive search, which reads every file over the network.
 - An outbound firewall can block a new program until I allow it.
 - Extra compute: `boat` for parallel disposable sandboxes; `aws` signed in with private and company profiles.
 - This is my workstation: heavy or parallel jobs (benchmarks, synthesis, batches of builds) go to `boat` or `hcloud`.
@@ -37,6 +37,5 @@ All devices are on Tailscale; the NixOS hosts deploy from `nix-config`'s `main` 
 - Trello: the `trello-official` MCP first; for what it can't do, such as card members, the REST API with the key (username) and token (password) from "Trello API (Claude Code REST)" in the "GeoMesh - API-Keys" vault.
   Change only cards I am a member of.
 - Browser: use the T3 preview browser by default; for logged-in work, Company Chrome (`geo-mesh.de`) is reachable via Claude in Chrome only, and Private Chrome has no agent integration.
-  Never close, copy, or debug-launch Chrome.
 - Tools: `tectonic`, `pdftotext`, `pdftoppm`, `magick`, `ffmpeg`, `yt-dlp`, `blender`, `jq`, `zstd`, `xz`, `kache`, `cargo-binstall`, `wasm-bindgen`, `wasm-opt`, `tracy-profiler`, Wireshark, RenderDoc.
 - Missing: `python` (use `uv`), Docker, `sqlite3` (use `bun:sqlite`), `pandoc`.
