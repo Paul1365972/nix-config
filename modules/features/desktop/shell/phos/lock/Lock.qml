@@ -53,7 +53,7 @@ Scope {
         onLockedChanged: {
             if (!locked)
                 return;
-            Shell.active = "";
+            Shell.close();
             root.password = "";
             root.failed = false;
         }

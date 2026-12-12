@@ -104,15 +104,16 @@ Item {
     }
 
     Behavior on position {
-        enabled: !root.instant
+        enabled: !root.instant && Theme.animate
         SpringAnimation {
-            spring: Theme.look.motion === "snap" ? 6 : 3.6
-            damping: Theme.look.motion === "spring" ? 0.3 : Theme.look.motion === "snap" ? 0.62 : 0.42
+            spring: Theme.precise ? 6 : 3.6
+            damping: Theme.spring ? 0.3 : Theme.precise ? 0.62 : 0.42
             epsilon: 0.0005
         }
     }
 
     Behavior on hoverPoint {
+        enabled: Theme.animate
         SpringAnimation { spring: 7; damping: 0.55; epsilon: 0.001 }
     }
 
@@ -203,6 +204,7 @@ Item {
                         id: picture
                         anchors.fill: parent
                         source: slot.image
+                        cache: false
                         sourceSize.height: root.decodeHeight
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true

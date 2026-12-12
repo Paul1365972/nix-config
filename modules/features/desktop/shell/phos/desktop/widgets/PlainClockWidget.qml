@@ -9,6 +9,8 @@ import ".."
 Card {
     id: root
 
+    Subscription { active: root.host.exposed && root.host.options.weather; onAdjust: delta => Weather.readers += delta }
+
     required property WidgetHost host
 
     readonly property bool tactical: host.face === "tactical"

@@ -1,5 +1,5 @@
 import QtQuick
-import qs.services
+import qs.theme
 
 Icon {
     id: root
@@ -7,7 +7,7 @@ Icon {
     property bool busy: false
 
     RotationAnimation on rotation {
-        running: root.busy && !Shell.powerSaving
+        running: root.busy && root.visible && !Theme.reducedMotion
         from: 0
         to: 360
         duration: 1600

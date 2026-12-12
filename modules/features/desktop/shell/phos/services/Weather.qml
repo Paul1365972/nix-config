@@ -9,6 +9,8 @@ Singleton {
 
     readonly property bool online: Networking.connectivity === NetworkConnectivity.Full
 
+    property int readers: 0
+    property var pending: null
     property var payload: null
     property date fetchedAt: new Date()
     readonly property var current: payload?.current_condition?.[0] ?? null
@@ -85,9 +87,15 @@ Singleton {
     }
 
     function refresh(): void {
+        if (pending)
+            return;
         const request = new XMLHttpRequest();
+        pending = request;
         request.onreadystatechange = () => {
-            if (request.readyState !== XMLHttpRequest.DONE || request.status !== 200)
+            if (request.readyState !== XMLHttpRequest.DONE)
+                return;
+            root.pending = null;
+            if (request.status !== 200)
                 return;
             try {
                 const parsed = JSON.parse(request.responseText);
@@ -103,9 +111,12 @@ Singleton {
 
     Timer {
         interval: 30 * 60 * 1000
-        running: root.online
+        running: root.online && root.readers > 0
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.refresh()
+        onTriggered: {
+            if (!root.ready || Date.now() - root.fetchedAt.getTime() >= interval)
+                root.refresh();
+        }
     }
 }

@@ -24,7 +24,6 @@ Item {
         anchors.fill: parent
         sourceComponent: ({
             glow: glow,
-            cream: cream,
             sekaipop: sekaipop,
             petals: petals,
             reticle: reticle
@@ -68,18 +67,6 @@ Item {
             Halo { centerX: 0.16; centerY: 0.20; reach: 0.62; tint: Qt.alpha(root.colors[0], 0.46) }
             Halo { centerX: 0.88; centerY: 0.84; reach: 0.58; tint: Qt.alpha(root.colors[1], 0.38) }
             Halo { centerX: 0.72; centerY: 0.16; reach: 0.36; tint: Qt.alpha(root.colors[2], 0.30) }
-        }
-    }
-
-    Component {
-        id: cream
-
-        Rectangle {
-            visible: !root.pictured
-            color: root.colors[2]
-
-            Halo { centerX: 0.18; centerY: 0.24; reach: 0.65; tint: Qt.alpha(root.colors[0], 0.72) }
-            Halo { centerX: 0.82; centerY: 0.76; reach: 0.65; tint: Qt.alpha(root.colors[1], 0.72) }
         }
     }
 

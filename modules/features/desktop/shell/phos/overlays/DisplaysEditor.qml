@@ -54,7 +54,7 @@ Overlay {
         if (!dirty)
             return;
         Displays.apply(layout);
-        Shell.active = "";
+        Shell.close();
     }
 
     name: "displays"

@@ -3,225 +3,186 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.Mpris
-import Quickshell.Widgets
 import qs.theme
 import qs.services
 import qs.components
-import qs.desktop
 import "../services/Duration.js" as Duration
 
 Popout {
     id: root
 
     readonly property MprisPlayer player: Media.player
-    readonly property bool hasPlayer: player !== null
-    readonly property bool isVinyl: Theme.look.key === "studio"
-    readonly property bool playing: player?.isPlaying ?? false
+    readonly property bool timed: (player?.lengthSupported ?? false) && player.length > 0
+    property string page: ""
+    property int travel: 1
+    readonly property var tabs: [
+        { key: "lyrics", label: "Lyrics", icon: "lyrics", body: lyricsPage },
+        { key: "sound", label: "Sound", icon: "speaker", body: soundPage },
+        { key: "eq", label: "EQ", icon: "equalizer", body: equalizerPage }
+    ]
+    readonly property int index: tabs.findIndex(tab => tab.key === page)
 
     name: "media"
-    cardWidth: 400
+    cardWidth: 414
+    nested: page !== ""
+    onBackRequested: page = ""
 
     Timer {
         interval: 1000
         repeat: true
-        running: root.playing
+        running: root.timed && root.player.isPlaying
         onTriggered: root.player?.positionChanged()
     }
 
-    ClippingRectangle {
-        visible: root.hasPlayer
+    Column {
+        id: playback
         width: parent.width
-        height: 204
-        radius: Theme.radius
-        color: Theme.surfaceHigh
-        border.width: Theme.borderWidth > 1 ? Theme.borderWidth : 0
-        border.color: Theme.frame
+        spacing: 6
+        visible: root.player !== null
 
-        Item {
-            width: parent.width - 16
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
-            height: parent.height * 0.52
-            opacity: Theme.borderWidth > 1 ? 0.85 : 0.55
+        NowPlaying { id: hero; width: parent.width }
 
-            Visualizer {
-                anchors.fill: parent
-                face: "bars"
-            }
-        }
+        RowLayout {
+            visible: root.timed
+            width: parent.width
+            spacing: 10
 
-        ClippingRectangle {
-            id: disc
-            anchors.centerIn: parent
-            width: 148
-            height: 148
-            radius: root.isVinyl ? 74 : Theme.radius
-            color: Theme.surface
-            border.width: root.isVinyl ? 3 : Theme.borderWidth
-            border.color: root.isVinyl ? Qt.alpha(Theme.accent, 0.7) : Theme.frame
-
-            RotationAnimator {
-                target: disc
-                from: 0
-                to: 360
-                duration: 14000
-                loops: Animation.Infinite
-                running: root.isVinyl && root.playing && !Shell.powerSaving
+            Txt {
+                text: Duration.clock(seek.fraction * (root.player?.length ?? 0))
+                color: Theme.textMuted
+                font.pixelSize: Theme.fontSmall
+                font.family: Theme.monoFamily
             }
 
-            Image {
-                id: art
-                anchors.fill: parent
-                source: root.player?.trackArtUrl ?? ""
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-            }
-
-            Icon {
-                anchors.centerIn: parent
-                visible: art.status !== Image.Ready
-                name: "music_note"
-                size: 54
-                color: Theme.textFaint
-            }
-
-            Rectangle {
-                visible: root.isVinyl
-                anchors.centerIn: parent
-                width: 28
-                height: 28
-                radius: 14
-                color: Theme.background
-                border.width: 4
-                border.color: Theme.accent
-            }
-        }
-    }
-
-    ColumnLayout {
-        visible: root.hasPlayer
-        width: parent.width
-        spacing: 2
-
-        Txt {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            text: root.player?.trackTitle || "Nothing playing"
-            font.pixelSize: Theme.fontTitle
-            font.weight: Font.DemiBold
-        }
-
-        Txt {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            text: [root.player?.trackArtist, root.player?.trackAlbum].filter(Boolean).join("  ·  ")
-            color: Theme.textMuted
-        }
-    }
-
-    ColumnLayout {
-        width: parent.width
-        visible: root.player?.lengthSupported ?? false
-        spacing: 4
-
-        Box {
-            Layout.fillWidth: true
-            implicitHeight: 7
-            radius: Theme.radiusFull
-            color: Theme.surfaceHigh
-            border.width: Theme.borderWidth > 1 ? 1.5 : 0
-            border.color: Theme.frame
-
-            Box {
-                width: parent.width * Math.min(1, (root.player?.position ?? 0) / Math.max(1, root.player?.length ?? 1))
-                height: parent.height
-                radius: Theme.radiusFull
-                color: Theme.accent
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                anchors.margins: -6
+            TrackSlider {
+                id: seek
+                Layout.fillWidth: true
                 enabled: root.player?.canSeek ?? false
-                cursorShape: Qt.PointingHandCursor
-                onClicked: mouse => {
-                    if (root.player)
-                        root.player.position = root.player.length * Math.max(0, Math.min(1, (mouse.x - 6) / (width - 12)));
-                }
+                label: "Track position"
+                description: Duration.clock(fraction * (root.player?.length ?? 0))
+                value: root.timed ? root.player.position / root.player.length : 0
+                increment: root.timed ? 5 / root.player.length : 0
+                deferred: true
+                tint: hero.ink
+                onMoved: value => { if (root.timed) root.player.position = root.player.length * value; }
+            }
+
+            Txt {
+                text: Duration.clock(root.player?.length ?? 0)
+                color: Theme.textMuted
+                font.pixelSize: Theme.fontSmall
+                font.family: Theme.monoFamily
             }
         }
 
         RowLayout {
-            Layout.fillWidth: true
-            Txt { text: Duration.clock(root.player?.position ?? 0); color: Theme.textFaint; font.pixelSize: Theme.fontSmall }
+            width: parent.width
+            spacing: 14
+
+            IconButton {
+                icon: "shuffle"
+                keyboard: true
+                Accessible.name: "Shuffle"
+                enabled: root.player?.shuffleSupported ?? false
+                opacity: enabled ? 1 : 0
+                highlighted: root.player?.shuffle ?? false
+                onClicked: root.player.shuffle = !root.player.shuffle
+            }
             Item { Layout.fillWidth: true }
-            Txt { text: Duration.clock(root.player?.length ?? 0); color: Theme.textFaint; font.pixelSize: Theme.fontSmall }
+            Transport {
+                icon: "skip_previous"
+                Accessible.name: "Previous"
+                enabled: root.player?.canGoPrevious ?? false
+                onClicked: root.player?.previous()
+            }
+            Transport {
+                implicitWidth: 50
+                implicitHeight: 50
+                icon: root.player?.isPlaying ? "pause" : "play_arrow"
+                iconSize: 28
+                highlighted: true
+                tactileShadow: true
+                Accessible.name: root.player?.isPlaying ? "Pause" : "Play"
+                enabled: root.player?.canTogglePlaying ?? false
+                onClicked: root.player?.togglePlaying()
+            }
+            Transport {
+                icon: "skip_next"
+                Accessible.name: "Next"
+                enabled: root.player?.canGoNext ?? false
+                onClicked: root.player?.next()
+            }
+            Item { Layout.fillWidth: true }
+            IconButton {
+                keyboard: true
+                Accessible.name: "Repeat"
+                icon: root.player?.loopState === MprisLoopState.Track ? "repeat_one" : "repeat"
+                enabled: root.player?.loopSupported ?? false
+                opacity: enabled ? 1 : 0
+                highlighted: enabled && root.player.loopState !== MprisLoopState.None
+                onClicked: {
+                    const state = root.player.loopState;
+                    root.player.loopState = state === MprisLoopState.None ? MprisLoopState.Playlist
+                        : state === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None;
+                }
+            }
         }
     }
 
-    RowLayout {
-        visible: root.hasPlayer
+    component Transport: IconButton {
+        iconSize: 25
+        keyboard: true
+        filled: true
+        opacity: enabled ? 1 : 0.4
+    }
+
+    Segmented {
+        id: selector
+        visible: playback.visible
         width: parent.width
-
-        IconButton {
-            icon: "shuffle"
-            enabled: root.player?.shuffleSupported ?? false
-            opacity: enabled ? 1 : 0
-            highlighted: root.player?.shuffle ?? false
-            onClicked: root.player.shuffle = !root.player.shuffle
-        }
-
-        Item { Layout.fillWidth: true }
-
-        IconButton {
-            icon: "skip_previous"
-            iconSize: 26
-            filled: true
-            tactileShadow: Theme.hardShadow > 0
-            enabled: root.player?.canGoPrevious ?? false
-            onClicked: root.player?.previous()
-        }
-
-        IconButton {
-            implicitWidth: 54
-            implicitHeight: 54
-            icon: root.player?.isPlaying ? "pause" : "play_arrow"
-            iconSize: 30
-            filled: true
-            highlighted: true
-            tactileShadow: Theme.hardShadow > 0
-            onClicked: root.player?.togglePlaying()
-        }
-
-        IconButton {
-            icon: "skip_next"
-            iconSize: 26
-            filled: true
-            tactileShadow: Theme.hardShadow > 0
-            enabled: root.player?.canGoNext ?? false
-            onClicked: root.player?.next()
-        }
-
-        Item { Layout.fillWidth: true }
-
-        IconButton {
-            icon: "swap_horiz"
-            enabled: Media.players.length > 1
-            opacity: enabled ? 1 : 0
-            onClicked: Media.cycle()
+        options: root.tabs
+        currentKey: root.page
+        onSelected: key => {
+            root.travel = options.findIndex(tab => tab.key === key) < root.index ? -1 : 1;
+            root.page = key === root.page ? "" : key;
         }
     }
 
-    Txt {
-        visible: root.hasPlayer
+    PageViewport {
+        visible: playback.visible && root.index >= 0
         width: parent.width
-        horizontalAlignment: Text.AlignHCenter
-        text: root.player?.identity ?? ""
-        color: Theme.textFaint
-        font.pixelSize: Theme.fontSmall
+        page: visible ? root.tabs[root.index]?.body ?? null : null
+        direction: root.travel
+        limit: Math.max(130, root.contentLimit - playback.height - selector.height - 2 * root.contentSpacing)
+    }
+
+    Component {
+        id: lyricsPage
+
+        LyricsView {
+            implicitHeight: 180
+            reading: visible
+            lookup: false
+            consentLabel: "Allow while open"
+            onConsent: lookup = true
+        }
+    }
+
+    Component { id: soundPage; AudioMixer { includeEqualizer: false } }
+    Component {
+        id: equalizerPage
+        ColumnLayout {
+            RowLayout {
+                Layout.fillWidth: true
+                Txt { Layout.fillWidth: true; text: Equalizer.outputLabel || "No output" }
+                EqualizerSwitch {}
+            }
+            EqualizerControls { Layout.fillWidth: true }
+        }
     }
 
     EmptyState {
-        visible: !root.hasPlayer
+        visible: !playback.visible
         width: parent.width
         icon: "music_off"
         title: "Nothing playing"

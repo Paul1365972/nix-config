@@ -74,6 +74,7 @@ Item {
         antialiasing: true
 
         WidgetCard {
+            host: root.host
             visible: root.face === "plain"
             anchors.fill: parent
         }

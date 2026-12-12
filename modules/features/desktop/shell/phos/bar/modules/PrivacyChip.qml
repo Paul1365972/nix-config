@@ -15,7 +15,6 @@ BarModule {
     idle: !Privacy.active
     idleReason: "Appears while an app uses the camera, microphone or screen"
     implicitWidth: row.implicitWidth + padding * 2
-    chipBorder: Theme.look.comicChips
 
     RowLayout {
         id: row

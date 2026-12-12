@@ -11,18 +11,15 @@ BarModule {
 
     readonly property bool badge: face === "badge"
     readonly property bool dated: face === "full"
-    readonly property bool comic: Theme.look.comicChips && !badge
     readonly property date now: options.seconds ? ticker.date : Shell.now
     readonly property string timeFormat: `${options.twelveHour ? "h" : "HH"}:mm${options.seconds ? ":ss" : ""}${options.twelveHour ? " AP" : ""}`
-    readonly property color dateColor: highlighted ? Theme.accentText : (comic ? Theme.bannerInk : Theme.barMuted)
+    readonly property color dateColor: highlighted ? Theme.accentText : Theme.barMuted
     readonly property color timeColor: {
         if (badge)
             return highlighted ? Theme.accent : Theme.accentText;
-        return highlighted ? Theme.accentText : (comic ? Theme.bannerInk : Theme.barText);
+        return highlighted ? Theme.accentText : Theme.barText;
     }
 
-    chipFill: comic ? Theme.bannerSecondary : "transparent"
-    chipBorder: comic
     implicitWidth: row.implicitWidth + (badge ? paddingTight : padding) * 2
 
     SystemClock {
@@ -48,7 +45,6 @@ BarModule {
             implicitHeight: root.badge ? 20 : time.implicitHeight
             radius: Theme.radiusFull
             color: root.badge ? (root.highlighted ? Theme.accentText : Theme.accent) : "transparent"
-            border.width: root.badge && Theme.look.comicChips ? 1.5 : 0
             border.color: Theme.frame
 
             Readout {

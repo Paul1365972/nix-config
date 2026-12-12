@@ -27,7 +27,6 @@ BarChip {
     readonly property bool panelOpen: panelName !== "" && Shell.isOpen(panelName, screen)
 
     highlighted: panelOpen
-    showBorder: pillFrame || chipBorder && !idle
     enabled: clickable && interactive
     hoverEnabled: enabled
 

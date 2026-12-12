@@ -14,21 +14,26 @@ Singleton {
 
     readonly property string home: Quickshell.env("HOME")
     readonly property var builtIn: LookModel.presets(Presets.builtIn(`${home}/Pictures/Wallpapers`)).map(preset => Object.assign(preset, { builtIn: true }))
-    readonly property var saved: LookModel.presets(stored.presets)
+    readonly property var saved: LookModel.presets(document.presets)
     readonly property var presets: builtIn.concat(saved)
 
     property var stored: read() ?? ({})
     property bool present: false
     property var past: []
     property var future: []
-    property bool travelling: false
+    property var draft: null
+    property bool comparing: false
+    readonly property bool editing: draft !== null
+    readonly property var document: draft ?? stored
+    readonly property bool reduceMotion: (comparing ? stored : document).reduceMotion ?? false
+    readonly property bool changed: editing && JSON.stringify(draft) !== JSON.stringify(stored)
     property var previewBar: null
 
     readonly property int historyLimit: 60
     readonly property bool canUndo: past.length > 0
     readonly property bool canRedo: future.length > 0
 
-    readonly property string currentJson: JSON.stringify(LookModel.look(stored.current))
+    readonly property string currentJson: JSON.stringify(LookModel.look(comparing ? stored.current : document.current))
     readonly property var current: JSON.parse(currentJson)
     readonly property var preset: presets.find(candidate => candidate.id === current.presetId) ?? null
     readonly property bool modified: preset === null || LookModel.signature(preset) !== LookModel.signature(current)
@@ -68,18 +73,52 @@ Singleton {
         }
     }
 
-    function write(look: var, userPresets: var): void {
-        const before = currentJson;
-        stored = { current: look, presets: userPresets };
-        file.setText(JSON.stringify(stored, null, 4));
-        remember(before);
+    function beginEdit(): void {
+        if (editing)
+            return;
+        draft = stored;
+        past = [];
+        future = [];
     }
 
-    function remember(before: string): void {
-        if (before === currentJson || travelling)
-            return;
-        past = past.concat([before]).slice(-historyLimit);
+    function finishEdit(save: bool): void {
+        comparing = false;
+        previewBar = null;
+        if (save && changed)
+            persist(draft);
+        draft = null;
+        past = [];
         future = [];
+    }
+
+    function persist(next: var): void {
+        stored = next;
+        file.setText(JSON.stringify(next, null, 4));
+    }
+
+    function replace(next: var): void {
+        if (editing)
+            draft = next;
+        else
+            persist(next);
+    }
+
+    function write(look: var, userPresets: var): void {
+        record(Object.assign({}, document, { current: look, presets: userPresets }));
+    }
+
+    function toggleMotion(): void {
+        record(Object.assign({}, document, { reduceMotion: !reduceMotion }));
+    }
+
+    function record(next: var): void {
+        if (comparing)
+            return;
+        if (JSON.stringify(next) === JSON.stringify(document))
+            return;
+        past = past.concat([document]).slice(-historyLimit);
+        future = [];
+        replace(next);
     }
 
     function previewModule(id: string, zone: string, index: int): void {
@@ -92,32 +131,31 @@ Singleton {
         previewBar = null;
     }
 
-    function restore(json: string): void {
-        const look = JSON.parse(json);
-        travelling = true;
-        if (look.style === current.style)
-            write(look, saved);
-        else
-            wear(look);
-        travelling = false;
+    function restore(next: var): void {
+        const switching = next.current?.style !== current.style;
+        if (switching)
+            aboutToWear();
+        replace(next);
+        if (switching)
+            worn();
     }
 
     function undo(): void {
-        if (!canUndo)
+        if (!canUndo || comparing)
             return;
-        const json = past[past.length - 1];
+        const previous = past[past.length - 1];
         past = past.slice(0, -1);
-        future = future.concat([currentJson]);
-        restore(json);
+        future = future.concat([document]);
+        restore(previous);
     }
 
     function redo(): void {
-        if (!canRedo)
+        if (!canRedo || comparing)
             return;
-        const json = future[future.length - 1];
+        const next = future[future.length - 1];
         future = future.slice(0, -1);
-        past = past.concat([currentJson]);
-        restore(json);
+        past = past.concat([document]);
+        restore(next);
     }
 
     function change(patch: var): void {
@@ -149,7 +187,7 @@ Singleton {
     }
 
     function remove(id: string): void {
-        write(current, saved.filter(candidate => candidate.id !== id));
+        write(current.presetId === id ? wornAs("") : current, saved.filter(candidate => candidate.id !== id));
     }
 
     function setStyle(key: string): void {
@@ -282,11 +320,13 @@ Singleton {
     FileView {
         id: file
         path: Settings.isGreeter ? "/var/lib/phos-greeter/look.json" : `${root.home}/.local/state/phos/look.json`
+        atomicWrites: true
         watchChanges: root.present
         blockLoading: true
         printErrors: false
         onFileChanged: reload()
         onSaved: root.present = true
+        onSaveFailed: error => console.warn("Could not save appearance", FileViewError.toString(error))
         onLoaded: {
             root.present = true;
             root.stored = root.read() ?? root.stored;

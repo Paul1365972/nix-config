@@ -29,6 +29,11 @@ Overlay {
     }
 
     Shortcut {
+        sequences: ["Ctrl+Return"]
+        onActivated: shelf.apply()
+    }
+
+    Shortcut {
         sequences: ["Ctrl+Z"]
         onActivated: Look.undo()
     }
@@ -44,7 +49,7 @@ Overlay {
         property: "reveal"
         from: 0
         to: 1
-        duration: Shell.powerSaving ? 0 : 340
+        duration: Theme.durationSlow
         easing.type: Easing.OutCubic
     }
 

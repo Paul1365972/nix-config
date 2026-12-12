@@ -93,7 +93,7 @@ Singleton {
         ask(`get?${LyricsModel.query(track)}`, (status, body) => {
             if (status === 200)
                 store(key, LyricsModel.record(body));
-            else if (status === 404)
+            else if (status === 404 && dueKey === key)
                 ask(`search?${LyricsModel.query({ title: track.title, artist: track.artist, album: "", duration: 0 })}`, (searchStatus, results) => {
                     if (searchStatus === 200)
                         store(key, LyricsModel.best(results, track.duration));
@@ -114,7 +114,7 @@ Singleton {
     }
 
     Connections {
-        target: root.player
+        target: root.readers > 0 ? root.player : null
 
         function onPositionChanged(): void {
             root.position = root.player.position;

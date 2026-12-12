@@ -49,7 +49,7 @@ Item {
         Behavior on x {
             NumberAnimation {
                 duration: Theme.duration
-                easing.type: Theme.look.motion === "spring" ? Easing.OutBack : Easing.OutCubic
+                easing.type: Theme.enterCurve
                 easing.overshoot: 1.1
             }
         }
@@ -63,7 +63,7 @@ Item {
         Repeater {
             model: root.options
 
-            MouseArea {
+            Clickable {
                 id: segment
 
                 required property var modelData
@@ -74,8 +74,8 @@ Item {
 
                 width: root.segmentWidth
                 height: parent.height
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                keyboard: true
+                Accessible.name: modelData.label ?? modelData.key
                 onClicked: root.selected(modelData.key)
 
                 Row {

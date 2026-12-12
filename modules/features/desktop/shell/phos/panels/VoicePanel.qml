@@ -191,13 +191,10 @@ Popout {
         radius: Theme.radiusSmall
         restColor: off ? Qt.alpha(Theme.error, 0.15) : Theme.surfaceHigh
         iconColor: highlighted ? Theme.accentText : off ? root.offInk : Theme.text
-        activeFocusOnTab: true
+        keyboard: true
         highlighted: activeFocus
         Accessible.role: Accessible.Button
         Accessible.name: label
-        Accessible.onPressAction: clicked(null)
-        Keys.onSpacePressed: clicked(null)
-        Keys.onReturnPressed: clicked(null)
 
         ToolTip {
             visible: button.containsMouse || button.activeFocus

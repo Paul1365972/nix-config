@@ -19,8 +19,7 @@ Popout {
     name: "deploy"
     cardWidth: 400
 
-    Component.onCompleted: Deploy.watchers++
-    Component.onDestruction: Deploy.watchers--
+    Subscription { onAdjust: delta => Deploy.watchers += delta }
 
     RowLayout {
         width: parent.width
@@ -198,7 +197,7 @@ Popout {
             label: "GitHub"
             onClicked: {
                 Qt.openUrlExternally(Deploy.checks.url);
-                Shell.active = "";
+                Shell.close();
             }
         }
     }

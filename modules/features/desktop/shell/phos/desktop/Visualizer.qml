@@ -9,6 +9,7 @@ import "../services/Rhythm.js" as Rhythm
 Item {
     id: root
 
+    property color tint: Theme.accent
     property string face: "auto"
     property bool animated: true
     property bool calm: false
@@ -17,9 +18,8 @@ Item {
     property int barCount: 32
     property bool hanging: false
 
-    readonly property var signatureFaces: ({ sekaipop: "highway", tsuki: "phosphor", higan: "ribbons", studio: "bars", bruteon: "bars" })
     readonly property var persistences: ({ highway: 0.8, phosphor: 0.9, ribbons: 0.82, wave: 0.86, ring: 0.85, bars: 0 })
-    readonly property string shownFace: face === "auto" || face === "" ? signatureFaces[Theme.look.key] ?? "bars" : face
+    readonly property string shownFace: face === "auto" || face === "" ? Theme.look.visualizer : face
     readonly property bool running: visible && animated && width > 0 && height > 0
     readonly property bool listening: running && !sample
     readonly property bool resting: !sample && Cava.silent && presence < 0.01
@@ -37,7 +37,6 @@ Item {
     property real presence: 0
     property real kickAge: 99
     property real kickStrength: 0
-    property bool registered: false
     property int telemetryCountdown: 0
     property real peakDecibels: -60
     property real meanDecibels: -60
@@ -103,22 +102,10 @@ Item {
         }
     }
 
-    function enlist(): void {
-        if (listening === registered)
-            return;
-        Cava.readers += listening ? 1 : -1;
-        registered = listening;
-    }
-
-    onListeningChanged: enlist()
+    Subscription { active: root.listening; onAdjust: delta => Cava.readers += delta }
     onRunningChanged: lastTick = 0
     onSampleChanged: if (sample) prime()
-    Component.onCompleted: {
-        enlist();
-        if (sample)
-            prime();
-    }
-    Component.onDestruction: if (registered) Cava.readers--
+    Component.onCompleted: if (sample) prime()
 
     FrameAnimation {
         running: root.running && !root.calm && !root.resting
@@ -164,14 +151,14 @@ Item {
             property real outline: Theme.borderWidth > 1 ? 1.5 : 0
             property vector2d shadowOffset: Qt.vector2d(Theme.shadowDx, Theme.shadowDy)
             property vector4d laneLevels: Qt.vector4d(0, 0, 0, 0)
-            property color primaryColor: Theme.accent
+            property color primaryColor: root.tint
             property color secondaryColor: Theme.secondary
             property color tintColor: Theme.light ? Theme.bannerTint : Theme.textMuted
             property color shadeColor: Theme.bannerSecondary
             property color frameColor: Theme.frame
             property color floorColor: Theme.background
             property color shadowColor: Theme.shadowColor
-            property color inkColor: Theme.light ? Theme.text : Qt.tint(Theme.accent, Qt.alpha("#ffffff", 0.7))
+            property color inkColor: Theme.light ? Theme.text : Qt.tint(root.tint, Qt.alpha("#ffffff", 0.7))
             property matrix4x4 bandsA
             property matrix4x4 bandsB
             property matrix4x4 bandsC
@@ -233,7 +220,7 @@ Item {
                     text: reading.modelData.value
                     template: reading.modelData.template
                     horizontalAlignment: Text.AlignLeft
-                    color: Theme.light ? Theme.text : Theme.accent
+                    color: Theme.light ? Theme.text : root.tint
                     font.family: Theme.monoFamily
                     font.pixelSize: 11
                 }

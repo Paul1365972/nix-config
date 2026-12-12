@@ -8,6 +8,5 @@ ReadoutChip {
     text: ScreenTime.format(ScreenTime.todaySeconds)
     template: "00h 00m"
 
-    Component.onCompleted: ScreenTime.readers++
-    Component.onDestruction: ScreenTime.readers--
+    Subscription { active: slot.live; onAdjust: delta => ScreenTime.readers += delta }
 }

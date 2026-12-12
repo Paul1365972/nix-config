@@ -18,8 +18,7 @@ Popout {
     anchorItem: Bars.anchor("activity", screen)
     cardWidth: 360
 
-    Component.onCompleted: Activity.readers++
-    Component.onDestruction: Activity.readers--
+    Subscription { onAdjust: delta => Activity.readers += delta }
 
     RowLayout {
         visible: root.front !== null

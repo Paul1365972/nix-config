@@ -8,29 +8,70 @@ import qs.theme
 Scope {
     id: root
 
-    readonly property string greeterWallpaper: Wallpapers.lockPath || Wallpapers.path
-    readonly property string greeterLook: JSON.stringify({
-        current: {
-            style: Look.styleKey,
-            palette: Look.paletteKey,
-            accentFromWallpaper: Look.accentFromWallpaper,
-            wallpaper: greeterWallpaper !== "" ? "/var/lib/phos-greeter/wallpaper" : ""
-        },
-        presets: []
-    })
     readonly property int fetchCardDensity: 2
-    readonly property string fetchCard: JSON.stringify({
-        wallpaper: Wallpapers.path,
-        skew: Math.abs(Math.tan(Theme.look.ribbonSkew * Math.PI / 180)),
-        border: Theme.borderWidth * fetchCardDensity,
-        frame: `#${hex(Theme.frame)}`,
-        shadow: { x: Theme.shadowDx * fetchCardDensity, y: Theme.shadowDy * fetchCardDensity, color: `#${hex(Theme.shadowColor)}` },
-        stripes: [...new Set([Theme.accent, Theme.secondary, ...Theme.look.backdropColors].map(stripe => `#${hex(stripe)}`))]
+    property bool light
+    property string greeterWallpaper
+    property string greeterLook
+    property string fetchCard
+    property string hyprlandScript
+    property string terminalTheme
+    property string gtkColors
+
+    readonly property var pending: Look.editing ? null : ({
+        light: Theme.light,
+        greeterWallpaper: Wallpapers.lockPath || Wallpapers.path,
+        greeterLook: JSON.stringify({
+            current: {
+                style: Look.styleKey,
+                palette: Look.paletteKey,
+                accentFromWallpaper: Look.accentFromWallpaper,
+                wallpaper: (Wallpapers.lockPath || Wallpapers.path) !== "" ? "/var/lib/phos-greeter/wallpaper" : ""
+            },
+            reduceMotion: Look.reduceMotion,
+            presets: []
+        }),
+        fetchCard: JSON.stringify({
+            wallpaper: Wallpapers.path,
+            skew: Math.abs(Math.tan(Theme.look.ribbonSkew * Math.PI / 180)),
+            border: Theme.borderWidth * root.fetchCardDensity,
+            frame: `#${hex(Theme.frame)}`,
+            shadow: { x: Theme.shadowDx * root.fetchCardDensity, y: Theme.shadowDy * root.fetchCardDensity, color: `#${hex(Theme.shadowColor)}` },
+            stripes: [...new Set([Theme.accent, Theme.secondary, ...Theme.look.backdropColors].map(stripe => `#${hex(stripe)}`))]
+        }),
+        hyprlandScript: hyprlandConfig(),
+        terminalTheme: [
+            `foreground ${Theme.text}`,
+            `background ${Theme.background}`,
+            `selection_foreground ${Theme.accentText}`,
+            `selection_background ${Theme.accent}`,
+            `cursor ${Theme.accent}`,
+            `cursor_text_color ${Theme.background}`,
+            `url_color ${Theme.secondary}`,
+            `active_border_color ${Theme.accent}`,
+            `inactive_border_color ${Theme.outline}`,
+            `active_tab_foreground ${Theme.accentText}`,
+            `active_tab_background ${Theme.accent}`,
+            `inactive_tab_foreground ${Theme.textMuted}`,
+            `inactive_tab_background ${Theme.surface}`,
+            `tab_bar_background ${Theme.background}`,
+            ...Theme.look.terminal.map((color, index) => `color${index} ${color}`)
+        ].join("\n") + "\n",
+        gtkColors: [
+            `@define-color accent_color ${Theme.accent};`,
+            `@define-color accent_bg_color ${Theme.accent};`,
+            `@define-color accent_fg_color ${Theme.accentText};`
+        ].join("\n") + "\n"
     })
-    readonly property string hyprlandScript: {
+
+    onPendingChanged: {
+        if (pending)
+            Object.assign(root, pending);
+    }
+
+    function hyprlandConfig(): string {
         const look = Theme.look;
         const lively = !Shell.powerSaving;
-        const animate = look.motion !== "none" && lively;
+        const animate = !Theme.reducedMotion;
         const windows = look.motion === "spring" ? `spring = "bouncy"` : `bezier = "standard"`;
         const shadowSharp = look.hardShadow > 0 ? "true" : "false";
         const shadowRange = look.hardShadow > 0 ? 1 : 18;
@@ -55,28 +96,6 @@ Scope {
             hl.animation({ leaf = "windowsMove", enabled = true, speed = ${look.motion === "snap" ? 2 : 4}, ${windows} })
         `;
     }
-    readonly property string terminalTheme: [
-        `foreground ${Theme.text}`,
-        `background ${Theme.background}`,
-        `selection_foreground ${Theme.accentText}`,
-        `selection_background ${Theme.accent}`,
-        `cursor ${Theme.accent}`,
-        `cursor_text_color ${Theme.background}`,
-        `url_color ${Theme.secondary}`,
-        `active_border_color ${Theme.accent}`,
-        `inactive_border_color ${Theme.outline}`,
-        `active_tab_foreground ${Theme.accentText}`,
-        `active_tab_background ${Theme.accent}`,
-        `inactive_tab_foreground ${Theme.textMuted}`,
-        `inactive_tab_background ${Theme.surface}`,
-        `tab_bar_background ${Theme.background}`,
-        ...Theme.look.terminal.map((color, index) => `color${index} ${color}`)
-    ].join("\n") + "\n"
-    readonly property string gtkColors: [
-        `@define-color accent_color ${Theme.accent};`,
-        `@define-color accent_bg_color ${Theme.accent};`,
-        `@define-color accent_fg_color ${Theme.accentText};`
-    ].join("\n") + "\n"
 
     function hex(colorValue: color): string {
         return [colorValue.r, colorValue.g, colorValue.b].map(channel => Math.round(channel * 255).toString(16).padStart(2, "0")).join("");
@@ -89,11 +108,6 @@ Scope {
 
     onTerminalThemeChanged: kitty.setText(terminalTheme)
     onGtkColorsChanged: writeGtkColors()
-
-    Component.onCompleted: {
-        kitty.setText(terminalTheme);
-        writeGtkColors();
-    }
 
     Connections {
         target: Hyprland
@@ -116,9 +130,9 @@ Scope {
             `dconf write /org/gnome/desktop/interface/gtk-theme "'$2'" && ` +
             `dconf write /org/gnome/desktop/interface/icon-theme "'$3'"`,
             "sh",
-            Theme.light ? "prefer-light" : "prefer-dark",
-            Theme.light ? "adw-gtk3" : "adw-gtk3-dark",
-            Theme.light ? "Papirus" : "Papirus-Dark"
+            root.light ? "prefer-light" : "prefer-dark",
+            root.light ? "adw-gtk3" : "adw-gtk3-dark",
+            root.light ? "Papirus" : "Papirus-Dark"
         ]
         onCommandChanged: request()
     }

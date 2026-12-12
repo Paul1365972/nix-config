@@ -113,13 +113,19 @@ _: {
               partial=
               trap 'rm --force -- "$partial"' EXIT
 
-              for wallpaper in "$wallpapers"/*.{jpg,jpeg,png,webp,gif}; do
-                thumbnail="$thumbnails/$(basename -- "$wallpaper").webp"
+              images=("$wallpapers"/*.{jpg,jpeg,png,webp,gif})
+              if (( ''${#images[@]} > 128 )); then
+                mapfile -d "" -t images < <(ls --zero -dt -- "''${images[@]}")
+              fi
+              declare -A keep=()
+              for wallpaper in "''${images[@]:0:128}"; do
+                thumbnail="$thumbnails/''${wallpaper##*/}.webp"
+                keep["$thumbnail"]=1
                 if [[ -e $thumbnail ]] && (($(stat --format %Y -- "$thumbnail") >= $(changed "$wallpaper"))); then
                   continue
                 fi
                 partial=$(mktemp "$thumbnails/.partial.XXXXXX.webp")
-                if vips thumbnail "$wallpaper" "''${partial}[Q=82,keep=none]" 100000 --height 720 --size down; then
+                if vips thumbnail "$wallpaper" "''${partial}[Q=82,keep=none]" 1440 --height 720 --size down; then
                   mv --force "$partial" "$thumbnail"
                 else
                   rm --force -- "$partial"
@@ -128,7 +134,7 @@ _: {
               done
 
               for thumbnail in "$thumbnails"/*.webp; do
-                if [[ ! -e $wallpapers/$(basename -- "$thumbnail" .webp) ]]; then
+                if [[ ! ''${keep[$thumbnail]+present} ]]; then
                   rm --force -- "$thumbnail"
                 fi
               done

@@ -7,7 +7,33 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    property alias items: store.items
+    property var items: load()
+    property var saving: null
+
+    function load(): var {
+        const data = file.text();
+        if (!data)
+            return [];
+        try {
+            const saved = JSON.parse(data);
+            if (Array.isArray(saved.items))
+                return saved.items;
+        } catch (error) {
+            console.warn("Could not read notes", error);
+        }
+        return [];
+    }
+
+    function replace(next: var): void {
+        items = next;
+        if (saving === null)
+            save();
+    }
+
+    function save(): void {
+        saving = items;
+        file.setText(JSON.stringify({ items: saving }));
+    }
 
     readonly property var tones: ["accent", "secondary", "warning", "banner", "bannerSecondary", "power"]
     readonly property var spots: [0, 1, 2, 3, 4, 5].map(index => ({ x: 4 + (index % 3) * 132, y: 4 + Math.floor(index / 3) * 112 }))
@@ -21,7 +47,7 @@ Singleton {
     }
 
     function change(id: string, patch: var): void {
-        items = items.map(note => note.id === id ? Object.assign({}, note, patch) : note);
+        replace(items.map(note => note.id === id ? Object.assign({}, note, patch) : note));
     }
 
     function freeSpot(): var {
@@ -33,7 +59,7 @@ Singleton {
     function add(text: string): string {
         const id = `n${Date.now().toString(36)}`;
         const spot = freeSpot();
-        items = items.concat([{ id: id, text: text, tone: tones[count % tones.length], x: spot.x, y: spot.y, z: highest + 1 }]);
+        replace(items.concat([{ id: id, text: text, tone: tones[count % tones.length], x: spot.x, y: spot.y, z: highest + 1 }]));
         return id;
     }
 
@@ -56,15 +82,24 @@ Singleton {
     }
 
     function remove(id: string): void {
-        items = items.filter(note => note.id !== id);
+        replace(items.filter(note => note.id !== id));
     }
 
-    StateFile {
-        name: "notes"
-
-        JsonAdapter {
-            id: store
-            property var items: []
+    FileView {
+        id: file
+        path: Quickshell.env("HOME") + "/.local/state/phos/notes.json"
+        blockLoading: true
+        atomicWrites: true
+        printErrors: false
+        onSaved: {
+            if (root.saving === root.items)
+                root.saving = null;
+            else
+                root.save();
+        }
+        onSaveFailed: error => {
+            root.saving = null;
+            console.warn("Could not save notes", FileViewError.toString(error));
         }
     }
 

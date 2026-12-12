@@ -48,12 +48,12 @@ Overlay {
 
     function jump(workspace: var): void {
         workspaces.activate(workspace);
-        Shell.active = "";
+        Shell.close();
     }
 
     function show(window: var): void {
         workspaces.focus(window);
-        Shell.active = "";
+        Shell.close();
     }
 
     function confirm(): void {

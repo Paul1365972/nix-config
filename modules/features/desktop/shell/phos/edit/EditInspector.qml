@@ -19,7 +19,7 @@ RowLayout {
 
     readonly property var faces: entry?.faces ?? []
     readonly property string effectiveFace: settings.face === "auto" && entry?.id === "visualizer"
-        ? ({ sekaipop: "highway", tsuki: "phosphor", higan: "ribbons", studio: "bars", bruteon: "bars" }[Theme.look.key] ?? "bars")
+        ? Theme.look.visualizer
         : settings.face
     readonly property var options: (entry?.options ?? []).filter(option => option.faces === undefined || option.faces.includes(effectiveFace))
     readonly property bool configurable: faces.length > 1 || options.length > 0

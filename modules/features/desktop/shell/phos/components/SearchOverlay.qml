@@ -41,7 +41,7 @@ Overlay {
             return;
         selected(result, alternate);
         if (Shell.active === name)
-            Shell.active = "";
+            Shell.close();
     }
 
     function remove(index: int): void {
@@ -69,7 +69,7 @@ Overlay {
             property: "reveal"
             from: 0
             to: 1
-            duration: Theme.look.motion === "snap" ? 120 : 190
+            duration: Theme.durationFast
             easing.type: Easing.OutCubic
         }
 

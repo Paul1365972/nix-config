@@ -11,6 +11,5 @@ ReadoutChip {
     template: "00/00"
     tint: Tailscale.connected ? Theme.barText : Theme.barMuted
 
-    Component.onCompleted: Tailscale.readers++
-    Component.onDestruction: Tailscale.readers--
+    Subscription { active: slot.live; onAdjust: delta => Tailscale.readers += delta }
 }

@@ -18,8 +18,7 @@ Popout {
     name: "tailscale"
     cardWidth: 400
 
-    Component.onCompleted: Tailscale.readers++
-    Component.onDestruction: Tailscale.readers--
+    Subscription { onAdjust: delta => Tailscale.readers += delta }
 
     RowLayout {
         width: parent.width

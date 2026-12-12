@@ -10,6 +10,7 @@ Item {
     required property var modelData
     required property DesktopScene scene
 
+    readonly property bool exposed: visible && !editMode && !Look.editing && !Occlusion.covered(scene.screen, Qt.rect(x, y, width, height))
     readonly property bool editMode: scene.editMode
     readonly property real sceneWidth: scene.width
     readonly property real sceneHeight: scene.height
@@ -39,9 +40,9 @@ Item {
 
     Loader {
         id: body
-        active: host.placement.visible
+        active: host.visible
         enabled: !host.editMode
-        Component.onCompleted: setSource(Qt.resolvedUrl(`widgets/${host.modelData.component}.qml`), host.configurable ? { host: host } : {})
+        Component.onCompleted: setSource(Qt.resolvedUrl(`widgets/${host.modelData.component}.qml`), { host: host })
     }
 
     Rectangle {

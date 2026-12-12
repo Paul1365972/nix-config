@@ -28,6 +28,7 @@ Loader {
     readonly property var settings: JSON.parse(settingsJson)
     readonly property string face: settings.face
     readonly property var options: settings.options
+    readonly property bool live: !preview && !Look.editing
     readonly property bool anchorsPanel: module.panel !== undefined && registers
 
     Layout.alignment: Qt.AlignVCenter

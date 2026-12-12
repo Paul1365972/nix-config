@@ -155,14 +155,8 @@ LauncherProvider {
         })
     ]
 
-    onSearchingChanged: {
-        Tailscale.readers += searching ? 1 : -1;
-        Health.readers += searching ? 1 : -1;
-    }
-    Component.onDestruction: {
-        Tailscale.readers -= searching ? 1 : 0;
-        Health.readers -= searching ? 1 : 0;
-    }
+    Subscription { active: searching; onAdjust: delta => Tailscale.readers += delta }
+    Subscription { active: searching; onAdjust: delta => Health.readers += delta }
 
     results: term === "" ? [] : catalogue
         .map(action => ({ action: action, rank: Match.score(term, action.label, action.keywords) }))

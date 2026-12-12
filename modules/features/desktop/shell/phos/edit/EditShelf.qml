@@ -15,11 +15,16 @@ Card {
 
     property bool resetArmed: false
 
+    function apply(): void {
+        Look.finishEdit(true);
+        Shell.close();
+    }
+
     readonly property var tabs: [
-        { key: "presets", label: "PRESETS", icon: "bookmarks", content: presetsTab, hint: "A preset is the whole look: style, palette, bar, widgets and wallpaper" },
-        { key: "style", label: "STYLE", icon: "palette", content: styleTab, hint: "Shapes and type come from the style, colours from one of its palettes" },
-        { key: "bar", label: "BAR", icon: "toolbar", content: barTab, hint: "Drag between zones, click for faces and options", reset: () => Look.resetBar() },
-        { key: "widgets", label: "WIDGETS", icon: "widgets", content: widgetsTab, hint: "Drag to place, click for faces and options", reset: () => Look.resetWidgets() }
+        { key: "presets", label: "Presets", icon: "bookmarks", content: presetsTab, hint: "A preset is the whole look: style, palette, bar, widgets and wallpaper" },
+        { key: "style", label: "Style", icon: "palette", content: styleTab, hint: "Shapes and type come from the style, colours from one of its palettes" },
+        { key: "bar", label: "Bar", icon: "toolbar", content: barTab, hint: "Drag between zones, click for faces and options", reset: () => Look.resetBar() },
+        { key: "widgets", label: "Widgets", icon: "widgets", content: widgetsTab, hint: "Drag to place, click for faces and options", reset: () => Look.resetWidgets() }
     ]
     readonly property var tab: tabs.find(candidate => candidate.key === Shell.editTab) ?? tabs[0]
 
@@ -44,7 +49,7 @@ Card {
             spacing: 10
 
             Segmented {
-                Layout.preferredWidth: 460
+                Layout.preferredWidth: Math.min(420, root.width * 0.39)
                 Layout.preferredHeight: 36
                 options: root.tabs
                 currentKey: root.tab.key
@@ -57,10 +62,13 @@ Card {
             Txt {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: root.tab.hint
+                visible: root.width > 1000
+                text: Look.comparing ? "Saved desktop" : Look.changed ? "Previewing changes · Esc discards" : root.tab.hint
                 color: Theme.textFaint
                 font.pixelSize: Theme.fontSmall
             }
+
+            Item { Layout.fillWidth: true; visible: root.width <= 1000 }
 
             ShelfButton {
                 icon: "undo"
@@ -77,7 +85,7 @@ Card {
             ShelfButton {
                 visible: root.tab.reset !== undefined
                 icon: "restart_alt"
-                label: root.resetArmed ? "SURE?" : "RESET"
+                label: root.resetArmed ? "Reset?" : "Reset"
                 active: root.resetArmed
                 tint: Theme.error
                 activeInk: "#ffffff"
@@ -96,7 +104,7 @@ Card {
             ShelfButton {
                 visible: root.tab.key === "widgets"
                 icon: Look.allWidgetsLocked ? "lock" : "lock_open"
-                label: "LOCK ALL"
+                label: Look.allWidgetsLocked ? "Unlock" : "Lock"
                 active: Look.allWidgetsLocked
                 tint: Theme.warning
                 activeInk: "#191919"
@@ -104,10 +112,25 @@ Card {
             }
 
             ShelfButton {
+                visible: Look.changed
+                icon: "compare"
+                label: root.width > 1100 ? "Hold to compare" : ""
+                onPressedChanged: Look.comparing = pressed
+                Component.onDestruction: Look.comparing = false
+            }
+
+            ShelfButton {
+                visible: Look.changed
+                icon: "close"
+                label: "Discard"
+                onClicked: Shell.close()
+            }
+
+            ShelfButton {
                 icon: "check"
-                label: "DONE"
+                label: Look.changed ? "Apply" : "Done"
                 active: true
-                onClicked: Shell.active = ""
+                onClicked: root.apply()
             }
         }
 
@@ -182,7 +205,7 @@ Card {
                 color: button.ink
                 font.pixelSize: Theme.fontSmall
                 font.weight: Font.ExtraBold
-                font.letterSpacing: 0.8
+                font.letterSpacing: 0
             }
         }
     }

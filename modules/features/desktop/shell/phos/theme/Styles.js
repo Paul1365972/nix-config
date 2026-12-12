@@ -2,11 +2,12 @@
 
 var list = [
     {
-        key: "studio", name: "Studio", mood: "Smoked glass console, for work",
+        key: "studio", name: "Studio", mood: "Quiet workspace",
         font: "Inter", displayFont: "Inter", displayWeight: 300, displaySize: 96,
         radius: 12, pills: true, panelOpacity: 0.84, borderWidth: 1, surfaceGlow: true,
-        shadowDx: 0, shadowDy: 0, morphPill: false, comicChips: false,
+        shadowDx: 0, shadowDy: 0, morphPill: false,
         barHeight: 32, edgeGap: 4, barGap: 4,
+        visualizer: "bars", artwork: "cover", clock: "plain",
         backdrop: "glow", ribbonSkew: -14,
         gapsIn: 3, gapsOut: 6, rounding: 12, borderSize: 1, blur: true, shadow: true, motion: "smooth",
         moduleFaces: { privacy: "icons" }, widgetFaces: {},
@@ -27,36 +28,12 @@ var list = [
         }
     },
     {
-        key: "bruteon", name: "Bruteon", mood: "Crisp ink cards, hard shadows",
-        font: "Inter", displayFont: "Inter", displayWeight: 800, displaySize: 96,
-        radius: 10, pills: false, panelOpacity: 1, borderWidth: 2, surfaceGlow: false,
-        shadowDx: 3, shadowDy: 3, morphPill: false, comicChips: true,
-        barHeight: 34, edgeGap: 5, barGap: 5,
-        backdrop: "cream", ribbonSkew: -13,
-        gapsIn: 4, gapsOut: 8, rounding: 10, borderSize: 2, blur: false, shadow: true, motion: "tactile",
-        moduleFaces: { workspaces: "numbers" }, widgetFaces: { picture: "polaroid" },
-        palettes: ["cream", "blueprint", "midnight"],
-        defaults: {
-            palette: "cream",
-            bar: {
-                edge: "top", shell: "islands",
-                zones: {
-                    start: ["launcher", "workspaces", "title"],
-                    before: ["voice"],
-                    center: ["clock"],
-                    after: ["activity", "media"],
-                    end: ["privacy", "tailscale", "tray", "inputMode", "status", "power"]
-                }
-            },
-            widgets: {}
-        }
-    },
-    {
-        key: "sekaipop", name: "SekaiPop", mood: "Pop pills, editable widget stage",
+        key: "sekaipop", name: "SekaiPop", mood: "Playful stage and pop controls",
         font: "Nunito", displayFont: "Nunito", displayWeight: 800, displaySize: 92,
         radius: 16, pills: true, panelOpacity: 1, borderWidth: 2, surfaceGlow: false,
-        shadowDx: 0, shadowDy: 3, morphPill: true, comicChips: false,
+        shadowDx: 0, shadowDy: 3, morphPill: true,
         barHeight: 34, edgeGap: 4, barGap: 5,
+        visualizer: "highway", artwork: "print", clock: "outline",
         backdrop: "sekaipop", ribbonSkew: -14,
         gapsIn: 4, gapsOut: 8, rounding: 16, borderSize: 2, blur: false, shadow: true, motion: "spring",
         moduleFaces: { workspaces: "numbers", clock: "badge" }, widgetFaces: { picture: "tape" },
@@ -88,13 +65,14 @@ var list = [
         }
     },
     {
-        key: "higan", name: "Higan", mood: "Warm dusk hearth and petals",
+        key: "higan", name: "Higan", mood: "Warm dusk and drifting petals",
         font: "Nunito", displayFont: "Fraunces", displayWeight: 400, displaySize: 102,
         radius: 18, pills: true, panelOpacity: 0.86, borderWidth: 1, surfaceGlow: true,
-        shadowDx: 0, shadowDy: 0, morphPill: false, comicChips: false,
+        shadowDx: 0, shadowDy: 0, morphPill: false,
         barHeight: 34, edgeGap: 5, barGap: 5,
+        visualizer: "ribbons", artwork: "sleeve", clock: "serif", wallpaper: "higan.jpg",
         backdrop: "petals", ribbonSkew: -12,
-        gapsIn: 4, gapsOut: 8, rounding: 16, borderSize: 0, blur: true, shadow: true, motion: "spring",
+        gapsIn: 4, gapsOut: 8, rounding: 16, borderSize: 0, blur: true, shadow: true, motion: "drift",
         moduleFaces: { workspaces: "icons" }, widgetFaces: { picture: "polaroid" },
         palettes: ["dusk", "wisteria", "matcha"],
         defaults: {
@@ -113,11 +91,12 @@ var list = [
         }
     },
     {
-        key: "tsuki", name: "Tsuki", mood: "Tactical monochrome editorial",
+        key: "tsuki", name: "Tsuki", mood: "Monochrome instruments",
         font: "JetBrainsMono Nerd Font", displayFont: "Departure Mono", displayWeight: 400, displaySize: 106,
         radius: 0, pills: false, panelOpacity: 1, borderWidth: 1, surfaceGlow: false,
-        shadowDx: 0, shadowDy: 0, morphPill: false, comicChips: false,
+        shadowDx: 0, shadowDy: 0, morphPill: false,
         barHeight: 28, edgeGap: 4, barGap: 2,
+        visualizer: "phosphor", artwork: "scope", clock: "digital", wallpaper: "tsuki.png",
         backdrop: "reticle", ribbonSkew: -6,
         gapsIn: 2, gapsOut: 4, rounding: 0, borderSize: 1, blur: false, shadow: false, motion: "snap",
         moduleFaces: { workspaces: "numbers" }, widgetFaces: { plainClock: "tactical" },

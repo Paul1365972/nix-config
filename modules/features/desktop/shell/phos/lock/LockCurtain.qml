@@ -5,7 +5,7 @@ import qs.services
 Item {
     id: root
 
-    readonly property bool skipped: Settings.isGreeter || Shell.powerSaving
+    readonly property bool skipped: Settings.isGreeter || Theme.reducedMotion
 
     visible: !skipped
 

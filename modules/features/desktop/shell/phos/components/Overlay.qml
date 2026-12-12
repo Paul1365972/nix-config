@@ -18,13 +18,13 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
-        onClicked: Shell.active = ""
+        onClicked: Shell.back()
     }
 
     FocusScope {
         id: stage
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: Shell.active = ""
+        Keys.onEscapePressed: Shell.back()
     }
 }

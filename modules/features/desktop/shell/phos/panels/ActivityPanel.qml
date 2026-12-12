@@ -10,8 +10,7 @@ Popout {
     name: "activity"
     cardWidth: 340
 
-    Component.onCompleted: Activity.readers++
-    Component.onDestruction: Activity.readers--
+    Subscription { onAdjust: delta => Activity.readers += delta }
 
     SectionTag {
         visible: Activity.count > 0

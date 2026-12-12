@@ -25,12 +25,12 @@ Overlay {
     readonly property bool branching: actions[current].key === "restart" && targets.length > 0
 
     function run(action: var): void {
-        Shell.active = "";
+        Shell.close();
         action.run();
     }
 
     function restartInto(key: string): void {
-        Shell.active = "";
+        Shell.close();
         Session.restartInto(key);
     }
 

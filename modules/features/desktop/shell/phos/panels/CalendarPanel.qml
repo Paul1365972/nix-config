@@ -12,6 +12,8 @@ import "../services/Weekdays.js" as Weekdays
 Popout {
     id: root
 
+    Subscription { onAdjust: delta => Weather.readers += delta }
+
     property date shown: new Date()
     readonly property var locale: Qt.locale()
 

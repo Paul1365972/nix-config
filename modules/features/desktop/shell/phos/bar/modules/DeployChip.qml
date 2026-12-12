@@ -13,6 +13,5 @@ ReadoutChip {
     tint: Deploy.face.severity === "calm" ? Theme.barText : Deploy.tint
     spinning: Deploy.running
 
-    Component.onCompleted: Deploy.readers++
-    Component.onDestruction: Deploy.readers--
+    Subscription { active: slot.live; onAdjust: delta => Deploy.readers += delta }
 }

@@ -10,7 +10,7 @@ PanelWindow {
     id: root
 
     readonly property bool uncovered: (Hyprland.monitorFor(screen)?.activeWorkspace?.toplevels.values.length ?? 0) === 0
-    readonly property bool allowMotion: uncovered && !UPower.onBattery && !Shell.powerSaving
+    readonly property bool allowMotion: uncovered && !Look.editing && !UPower.onBattery && !Theme.reducedMotion
 
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore

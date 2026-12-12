@@ -85,10 +85,16 @@ Singleton {
     readonly property int radiusLarge: Math.round(radius * 1.4)
     readonly property int radiusFull: look.pills ? 999 : radiusSmall
 
-    readonly property int durationFast: switching ? 0 : (look.motion === "snap" ? 110 : 140)
-    readonly property int duration: switching ? 0 : (look.motion === "snap" ? 140 : 220)
-    readonly property int durationSlow: switching ? 0 : (look.motion === "snap" ? 200 : 360)
-    readonly property int durationColor: switching ? 0 : 280
+    readonly property bool reducedMotion: Look.reduceMotion || Shell.powerSaving
+    readonly property bool animate: !switching && !reducedMotion
+    readonly property bool spring: look.motion === "spring"
+    readonly property bool precise: look.motion === "snap"
+    readonly property bool soft: look.motion === "drift"
+    readonly property int durationFast: animate ? (precise ? 85 : 130) : 0
+    readonly property int duration: animate ? (precise ? 135 : soft ? 290 : spring ? 245 : 185) : 0
+    readonly property int durationSlow: animate ? (precise ? 200 : soft ? 420 : 320) : 0
+    readonly property int durationColor: animate ? 180 : 0
+    readonly property int enterCurve: spring ? Easing.OutBack : soft ? Easing.OutQuart : Easing.OutCubic
 
     function resolve(styleKey: string, paletteKey: string, bar: var): var {
         const colors = Palettes.find(paletteKey);
@@ -118,7 +124,7 @@ Singleton {
 
         function onAboutToWear(): void {
             if (Shell.active !== "edit")
-                Shell.active = "";
+                Shell.close();
             Shell.closeMenu();
             reveal.stop();
             root.veil = 1;
@@ -134,7 +140,7 @@ Singleton {
         target: root
         property: "veil"
         to: 0
-        duration: 160
+        duration: root.reducedMotion ? 0 : root.soft ? 320 : 190
         easing.type: Easing.OutCubic
     }
 }

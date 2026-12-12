@@ -18,10 +18,10 @@ Singleton {
     readonly property alias files: folder
 
     property bool previewing: false
+    property string pending: ""
+    property string failed: ""
     property string previewPath: ""
     readonly property string shownPath: previewing ? previewPath : path
-
-    signal committed
 
     readonly property var accent: {
         let best = null;
@@ -46,11 +46,23 @@ Singleton {
     }
 
     function setPreview(file: string): void {
+        if (file !== shownPath) {
+            failed = "";
+            pending = file;
+        }
         previewPath = file;
         previewing = true;
     }
 
+    function resolved(file: string, ok: bool): void {
+        if (shownPath !== file)
+            return;
+        pending = "";
+        failed = ok ? "" : file;
+    }
+
     function clearPreview(): void {
+        pending = "";
         previewing = false;
         previewPath = "";
     }
@@ -58,7 +70,6 @@ Singleton {
     function commit(file: string): void {
         Look.setWallpaper(file);
         clearPreview();
-        committed();
     }
 
     FolderListModel {

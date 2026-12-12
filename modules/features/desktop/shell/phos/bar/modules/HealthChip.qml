@@ -12,6 +12,5 @@ ReadoutChip {
     text: alerts.length === 1 ? alerts[0].label : `${alerts.length} down`
     tint: Theme.error
 
-    Component.onCompleted: Health.readers++
-    Component.onDestruction: Health.readers--
+    Subscription { active: slot.live; onAdjust: delta => Health.readers += delta }
 }

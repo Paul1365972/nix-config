@@ -19,14 +19,8 @@ Column {
 
     spacing: Theme.spacing + 4
 
-    Component.onCompleted: {
-        Hardware.watchers++;
-        Firmware.watchers++;
-    }
-    Component.onDestruction: {
-        Hardware.watchers--;
-        Firmware.watchers--;
-    }
+    Subscription { onAdjust: delta => Hardware.watchers += delta }
+    Subscription { onAdjust: delta => Firmware.watchers += delta }
 
     RowLayout {
         width: parent.width

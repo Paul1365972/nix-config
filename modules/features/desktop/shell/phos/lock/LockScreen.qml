@@ -28,7 +28,8 @@ Item {
 
     onFailedChanged: {
         if (failed)
-            shake.restart();
+            if (Theme.animate)
+                shake.restart();
     }
 
     SystemClock {
@@ -67,7 +68,7 @@ Item {
         blurMax: 64
         brightness: Theme.light ? -0.06 : -0.14
 
-        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
     }
 
     Rectangle {

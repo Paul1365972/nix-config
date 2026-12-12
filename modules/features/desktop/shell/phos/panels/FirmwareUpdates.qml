@@ -81,7 +81,7 @@ Column {
             highlighted: true
             onClicked: {
                 Firmware.install();
-                Shell.active = "";
+                Shell.close();
             }
         }
 

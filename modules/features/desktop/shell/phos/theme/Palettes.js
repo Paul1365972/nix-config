@@ -38,42 +38,6 @@ var curated = [
         backdropColors: ["#7a8494", "#b4e37a", "#5d6b82"]
     },
     {
-        key: "cream", name: "Cream", light: true,
-        background: "#f6f0e8", surface: "#fffaf3", surfaceHigh: "#ece2d5", outline: "#191919", frame: "#191919",
-        barSurface: "#f6f0e8", barText: "#191919", barMuted: "#4a433d", barFrame: "#191919",
-        bannerTint: "#f9b58a", bannerSecondary: "#d9c5f7", powerTint: "#f5b8cb",
-        text: "#191919", textMuted: "#4a433d", textFaint: "#786e65",
-        accent: "#bce39e", accentText: "#191919", accentInk: "#36692b", secondary: "#f9b58a", warning: "#f5c26b", error: "#e05252",
-        shadowColor: "#191919",
-        terminal: ["#fffaf3", "#c94242", "#47823a", "#a87018", "#3b6ea5", "#7a4ca0", "#2f7d7a", "#4a433d",
-            "#8a8076", "#e05a5a", "#5ca34c", "#c98924", "#5089c6", "#9562bd", "#3e9996", "#191919"],
-        backdropColors: ["#c7d6ea", "#f5d6be", "#f6e7d4"]
-    },
-    {
-        key: "blueprint", name: "Blueprint", light: true,
-        background: "#edf2f8", surface: "#fbfdff", surfaceHigh: "#dce5f0", outline: "#16181d", frame: "#16181d",
-        barSurface: "#edf2f8", barText: "#16181d", barMuted: "#434a55", barFrame: "#16181d",
-        bannerTint: "#ffd66b", bannerSecondary: "#b9d4ff", powerTint: "#ff9fb2",
-        text: "#16181d", textMuted: "#434a55", textFaint: "#687080",
-        accent: "#9ec5ff", accentText: "#16181d", accentInk: "#2456b8", secondary: "#ffd66b", warning: "#f5b942", error: "#d94a47",
-        shadowColor: "#16181d",
-        terminal: ["#fbfdff", "#c43d3d", "#2f7d4f", "#9a6a12", "#2456b8", "#7a45b0", "#1f7a85", "#434a55",
-            "#8a93a0", "#e0524f", "#3f9c66", "#c08a1f", "#3d74dc", "#9660d0", "#2c98a5", "#16181d"],
-        backdropColors: ["#c9dcff", "#ffe7ad", "#edf2f8"]
-    },
-    {
-        key: "midnight", name: "Midnight", light: false,
-        background: "#1c1b22", surface: "#26252e", surfaceHigh: "#34323f", outline: "#f1e9da", frame: "#f1e9da",
-        barSurface: "#1c1b22", barText: "#f6f0e4", barMuted: "#cfc7b8", barFrame: "#f1e9da",
-        bannerTint: "#f9b58a", bannerSecondary: "#c9b3f5", bannerInk: "#191919", powerTint: "#f59ab5",
-        text: "#f6f0e4", textMuted: "#cfc7b8", textFaint: "#9c9588",
-        accent: "#c6f06d", accentText: "#191919", accentInk: "#c6f06d", secondary: "#8fd3ff", warning: "#f5c26b", error: "#ff6b6b",
-        shadowColor: "#08080a",
-        terminal: ["#26252e", "#ff6b6b", "#a8d672", "#f5c26b", "#7fb6f5", "#c9a3f5", "#6fd3c8", "#cfc7b8",
-            "#5a576c", "#ff8f8f", "#c6f06d", "#ffd98f", "#a6cdff", "#dcc2ff", "#96e6dc", "#f6f0e4"],
-        backdropColors: ["#3d3160", "#5c3345", "#1c1b22"]
-    },
-    {
         key: "dusk", name: "Dusk", light: false,
         background: "#262223", surface: "#322d2e", surfaceHigh: "#40393a", outline: "#574d4d", frame: "#574d4d",
         bannerTint: "#40393a", bannerSecondary: "#322d2e",

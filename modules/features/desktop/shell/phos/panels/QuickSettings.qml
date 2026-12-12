@@ -35,33 +35,68 @@ Popout {
     }
 
     name: "settings"
-    cardWidth: 400
+    cardWidth: 404
 
-    onPageChanged: entrance.restart()
-
-    ColumnLayout {
-        id: stage
-
-        width: parent.width
-        transform: Translate { id: slide }
-
-        ParallelAnimation {
-            id: entrance
-
-            NumberAnimation { target: slide; property: "x"; from: root.travel * 16; to: 0; duration: Theme.duration; easing.type: Easing.OutCubic }
-            NumberAnimation { target: stage; property: "opacity"; from: 0; to: 1; duration: Theme.duration; easing.type: Easing.OutCubic }
+    nested: page !== "main"
+    onBackRequested: back()
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Left && event.modifiers & Qt.AltModifier && page !== "main") {
+            back();
+            event.accepted = true;
         }
+    }
+
+    RowLayout {
+        width: parent.width
+        id: heading
+        visible: root.page !== "main"
+
+        IconButton { keyboard: true; Accessible.name: "Back"; icon: "arrow_back"; onClicked: root.back() }
 
         ColumnLayout {
-            visible: root.page === "main"
             Layout.fillWidth: true
-            spacing: Theme.spacing + 4
+            spacing: -1
+
+            Txt {
+                Layout.fillWidth: true
+                text: root.current?.title ?? ""
+                font.pixelSize: Theme.fontTitle
+                font.weight: Font.DemiBold
+            }
+
+            Txt {
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: root.current?.detail ?? ""
+                color: Theme.textMuted
+                font.pixelSize: Theme.fontSmall
+            }
+        }
+
+        EqualizerSwitch { visible: root.page === "equalizer" }
+    }
+
+    PageViewport {
+        width: parent.width
+        height: implicitHeight
+        limit: root.contentLimit - (heading.visible ? heading.height + root.contentSpacing : 0)
+        direction: root.travel
+        page: root.current?.body ?? home
+    }
+
+    Component {
+        id: home
+
+        ColumnLayout {
+            spacing: 12
 
             RowLayout {
                 Layout.fillWidth: true
 
                 Clickable {
                     id: batteryLink
+                    keyboard: true
+                    Accessible.name: "Battery and power"
 
                     Layout.fillWidth: true
                     Layout.maximumWidth: implicitWidth
@@ -84,7 +119,8 @@ Popout {
 
                             Txt {
                                 text: Power.hasBattery ? `${Power.percent}%` : "Plugged in"
-                                font.pixelSize: Theme.fontHeadline
+                                font.family: Theme.soft || Theme.precise ? Theme.displayFamily : Theme.fontFamily
+                                font.pixelSize: Theme.soft ? 29 : Theme.fontHeadline
                                 font.weight: Font.DemiBold
                             }
 
@@ -98,7 +134,8 @@ Popout {
 
                         Txt {
                             Layout.fillWidth: true
-                            text: Power.hasBattery ? Power.statusText : "No battery"
+                            visible: Power.hasBattery
+                            text: Power.statusText
                             color: Theme.textMuted
                             font.pixelSize: Theme.fontSmall + 1
                         }
@@ -107,15 +144,17 @@ Popout {
 
                 Item { Layout.fillWidth: true }
 
-                IconButton { icon: "palette"; onClicked: Shell.openEdit(root.screen, "style") }
+                IconButton { keyboard: true; Accessible.name: "Appearance"; icon: "palette"; onClicked: Shell.openEdit(root.screen, "style") }
                 IconButton {
+                    keyboard: true
+                    Accessible.name: "Lock"
                     icon: "lock"
                     onClicked: {
-                        Shell.active = "";
-                        Quickshell.execDetached(["loginctl", "lock-session"]);
+                        Shell.close();
+                        Session.lock();
                     }
                 }
-                IconButton { icon: "power_settings_new"; onClicked: Shell.toggle("session", root.screen) }
+                IconButton { keyboard: true; Accessible.name: "Power menu"; icon: "power_settings_new"; onClicked: Shell.toggle("session", root.screen) }
             }
 
             GridLayout {
@@ -126,6 +165,8 @@ Popout {
 
                 LevelSlider {
                     Layout.fillWidth: true
+                    label: "Volume"
+                    enabled: Audio.sink !== null
                     icon: Audio.icon
                     value: Audio.volume
                     muted: Audio.muted
@@ -133,10 +174,13 @@ Popout {
                     onIconClicked: Audio.toggleMute()
                 }
 
-                IconButton { icon: "tune"; onClicked: root.open("sound") }
+                IconButton { keyboard: true; Accessible.name: "Sound settings"; icon: "tune"; onClicked: root.open("sound") }
 
                 LevelSlider {
                     Layout.fillWidth: true
+                    Layout.columnSpan: 2
+                    label: "Brightness"
+                    canMute: false
                     visible: Brightness.available
                     icon: "brightness_6"
                     value: Brightness.value
@@ -144,16 +188,14 @@ Popout {
                 }
             }
 
-            GridLayout {
+            RowLayout {
                 Layout.fillWidth: true
-                columns: 2
-                columnSpacing: 8
-                rowSpacing: 8
+                spacing: 8
 
                 ToggleTile {
                     icon: Connectivity.icon
-                    label: Connectivity.wired ? "Ethernet" : "Wi-Fi"
-                    detail: Connectivity.wired ? "Connected" : Connectivity.label
+                    label: "Wi-Fi"
+                    detail: !Connectivity.enabled ? "Off" : Connectivity.active?.name ?? "Not connected"
                     active: Connectivity.enabled
                     expandable: true
                     onClicked: Connectivity.toggle()
@@ -172,77 +214,101 @@ Popout {
                     onClicked: { if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; }
                     onExpand: root.open("bluetooth")
                 }
+            }
 
-                ToggleTile {
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: 12
+                rowSpacing: 4
+
+                Switch {
                     icon: Power.currentMode.icon
-                    label: "Power mode"
-                    detail: Power.currentMode.label
+                    label: Power.currentMode.label
+                    cycles: true
                     active: Power.powerMode !== "balanced"
                     onClicked: Power.cyclePowerMode()
                 }
 
-                ToggleTile {
+                Switch {
                     icon: "nightlight"
-                    label: "Night light"
-                    detail: Shell.nightLightLabel
+                    label: Settings.nightLight === "auto" ? "Night · auto" : "Night light"
+                    cycles: true
                     active: Shell.nightLight
                     onClicked: Shell.cycleNightLight()
                 }
 
-                ToggleTile {
+                Switch {
                     icon: Settings.doNotDisturb ? "notifications_off" : "notifications"
                     label: "Do not disturb"
-                    detail: Settings.doNotDisturb ? "On" : "Off"
                     active: Settings.doNotDisturb
                     onClicked: Settings.doNotDisturb = !Settings.doNotDisturb
                 }
 
-                ToggleTile {
+                Switch {
                     icon: "coffee"
                     label: "Keep awake"
-                    detail: Shell.keepAwake ? "On" : "Off"
                     active: Shell.keepAwake
                     onClicked: Shell.keepAwake = !Shell.keepAwake
                 }
             }
         }
+    }
 
-        ColumnLayout {
-            visible: root.page !== "main"
-            Layout.fillWidth: true
-            spacing: Theme.spacing + 4
+    component Switch: Clickable {
+        id: control
 
-            RowLayout {
-                Layout.fillWidth: true
+        required property string icon
+        required property string label
+        required property bool active
+        property bool cycles: false
 
-                IconButton { icon: "arrow_back"; onClicked: root.back() }
+        Layout.fillWidth: true
+        implicitHeight: 40
+        keyboard: true
+        radius: Theme.radiusSmall
+        Accessible.name: label + (active ? " on" : " off")
 
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: -1
+        RowLayout {
+            anchors { fill: parent; leftMargin: 8; rightMargin: 6 }
+            spacing: Theme.precise ? 5 : 8
 
-                    Txt {
-                        Layout.fillWidth: true
-                        text: root.current?.title ?? ""
-                        font.pixelSize: Theme.fontTitle
-                        font.weight: Font.DemiBold
-                    }
-
-                    Txt {
-                        Layout.fillWidth: true
-                        visible: text !== ""
-                        text: root.current?.detail ?? ""
-                        color: Theme.textMuted
-                        font.pixelSize: Theme.fontSmall
-                    }
-                }
-
-                EqualizerSwitch { visible: root.page === "equalizer" }
+            Icon {
+                size: 18
+                name: control.icon
+                filled: control.active
+                color: control.active ? Theme.accentInk : Theme.textMuted
             }
 
-            Loader {
+            Txt {
                 Layout.fillWidth: true
-                sourceComponent: root.current?.body ?? null
+                text: control.label
+                font.pixelSize: Theme.precise ? Theme.fontSmall : Theme.fontBody - 1
+            }
+
+            Icon {
+                visible: control.cycles
+                name: "sync"
+                size: 15
+                color: Theme.textFaint
+            }
+
+            Rectangle {
+                visible: !control.cycles
+                implicitWidth: 27
+                implicitHeight: 15
+                radius: Theme.radiusFull
+                color: control.active ? Theme.accentInk : Qt.alpha(Theme.text, 0.19)
+
+                Rectangle {
+                    x: control.active ? 14 : 2
+                    y: 2
+                    width: 11
+                    height: 11
+                    radius: Theme.radiusFull
+                    color: control.active ? Theme.background : Theme.text
+                    Behavior on x { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.enterCurve } }
+                }
             }
         }
     }

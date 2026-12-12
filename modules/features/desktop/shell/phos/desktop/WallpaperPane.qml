@@ -9,22 +9,22 @@ Item {
     required property string path
     required property string motion
     required property color beam
-    property bool covered: false
     property bool playing: true
 
     readonly property bool moving: Wallpapers.animated(path)
-    readonly property string source: covered || path === "" ? "" : `file://${path}`
+    readonly property string source: path === "" ? "" : `file://${path}`
     readonly property bool ready: path === "" || (moving ? movingImage.status === AnimatedImage.Ready : stillImage.status === Image.Ready)
+    readonly property bool failed: moving ? movingImage.status === AnimatedImage.Error : stillImage.status === Image.Error
     readonly property bool settled: ready && progress === 1
     property real progress: motion === "cut" ? 1 : 0
 
-    visible: ready && !covered
+    visible: ready
     opacity: motion === "fade" ? progress : 1
 
     NumberAnimation on progress {
         running: root.ready && root.motion !== "cut"
         to: 1
-        duration: root.motion === "scan" ? 650 : 180
+        duration: root.motion === "scan" ? Theme.durationSlow * 1.6 : Theme.duration
         easing.type: root.motion === "scan" ? Easing.InOutCubic : Easing.OutCubic
     }
 
@@ -47,6 +47,7 @@ Item {
             anchors.fill: parent
             visible: !root.moving
             source: root.moving ? "" : root.source
+            cache: false
             sourceSize.width: width * Screen.devicePixelRatio
             sourceSize.height: height * Screen.devicePixelRatio
             fillMode: Image.PreserveAspectCrop
@@ -58,9 +59,10 @@ Item {
             anchors.fill: parent
             visible: root.moving
             source: root.moving ? root.source : ""
+            cache: false
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            playing: root.visible && root.playing && !Shell.powerSaving
+            playing: root.visible && root.playing && !Theme.reducedMotion
         }
     }
 }

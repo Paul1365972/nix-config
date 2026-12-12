@@ -40,7 +40,7 @@ RowLayout {
             spacing: 8
 
             Txt {
-                text: "WEARING"
+                text: "Current"
                 color: Theme.textMuted
                 font.pixelSize: 11
                 font.weight: Font.ExtraBold
@@ -55,7 +55,7 @@ RowLayout {
 
             Tag {
                 visible: Look.modified
-                text: "EDITED"
+                text: "Edited"
                 color: Theme.warning
                 ink: "#191919"
             }
@@ -153,7 +153,7 @@ RowLayout {
                 visible: card.worn
                 x: preview.x + preview.width - width - 5
                 y: card.modelData.bar.edge === "top" ? preview.y + preview.height - height - 5 : preview.y + 5
-                text: card.edited ? "EDITED" : "WEARING"
+                text: card.edited ? "Edited" : "Current"
                 color: card.edited ? Theme.warning : Theme.accent
                 ink: card.edited ? "#191919" : Theme.accentText
             }

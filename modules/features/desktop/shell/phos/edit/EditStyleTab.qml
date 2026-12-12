@@ -10,6 +10,7 @@ import qs.components
 ColumnLayout {
     id: root
 
+    readonly property bool compact: width < 960
     spacing: 10
 
     RowLayout {
@@ -34,9 +35,20 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
 
         Chip {
+            icon: "motion_photos_off"
+            label: root.compact ? "" : "Reduce motion"
+            Accessible.name: "Reduce motion"
+            keyboard: true
+            highlighted: Look.reduceMotion
+            onClicked: Look.toggleMotion()
+        }
+
+        Chip {
             implicitHeight: 36
             icon: "colorize"
-            label: "Accent from wallpaper"
+            label: root.compact ? "" : "Accent from wallpaper"
+            Accessible.name: "Accent from wallpaper"
+            keyboard: true
             enabled: Wallpapers.usingImage
             highlighted: enabled && Look.accentFromWallpaper
             onClicked: Look.setAccentFromWallpaper(!Look.accentFromWallpaper)
@@ -45,7 +57,9 @@ ColumnLayout {
         Chip {
             implicitHeight: 36
             icon: "wallpaper"
-            label: "Wallpaper"
+            label: root.compact ? "" : "Wallpaper"
+            Accessible.name: "Wallpaper"
+            keyboard: true
             onClicked: Shell.toggle("wallpapers", Shell.screen)
         }
     }

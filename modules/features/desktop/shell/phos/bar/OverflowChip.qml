@@ -14,7 +14,6 @@ BarChip {
     readonly property bool shown: visible
 
     implicitWidth: implicitHeight
-    chipBorder: Theme.look.comicChips
     highlighted: Shell.isOpen(panelName, screen)
     enabled: !preview
     hoverEnabled: enabled

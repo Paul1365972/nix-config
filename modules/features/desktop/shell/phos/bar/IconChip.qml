@@ -12,7 +12,6 @@ BarModule {
     readonly property color glyphColor: highlighted ? Theme.accentText : ink
 
     implicitWidth: label !== "" ? row.implicitWidth + padding * 2 : implicitHeight
-    chipBorder: Theme.look.comicChips
 
     RowLayout {
         id: row

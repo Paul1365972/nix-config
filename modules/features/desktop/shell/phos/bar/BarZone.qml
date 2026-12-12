@@ -20,7 +20,6 @@ RowLayout {
     readonly property string arrangement: moduleIds.join(",")
     readonly property var loadedSlots: children.filter(child => child instanceof BarSlot && child.item !== null)
     readonly property var wantedSlots: loadedSlots.filter(slot => slot.wanted)
-    readonly property var presentSlots: loadedSlots.filter(slot => slot.present)
     readonly property var absences: loadedSlots.filter(slot => slot.item.absenceReason !== "")
         .reduce((found, slot) => Object.assign(found, { [slot.modelData]: slot.item.absenceReason }), {})
     readonly property var shownSlots: wantedSlots.filter(slot => slot.shown)
@@ -28,7 +27,7 @@ RowLayout {
         .map(slot => ({ id: slot.modelData, width: slot.item.displayWidth + spacing, importance: Fit.importance(slot.item.idle, slot.module) }))
     readonly property real chevronWidth: (Theme.barShell === "pills" ? 34 : 28) + spacing
     readonly property int elasticCount: shownSlots.filter(slot => slot.elastic).length
-    readonly property real rigidWidth: presentSlots.reduce((total, slot) => total + (slot.elastic ? 0 : slot.footprint) + spacing, chevron === "" ? 0 : chevronWidth)
+    readonly property real rigidWidth: shownSlots.reduce((total, slot) => total + (slot.elastic ? 0 : slot.item.displayWidth) + spacing, chevron === "" ? 0 : chevronWidth)
 
     spacing: Theme.barShell === "pills" ? 6 : 4
 

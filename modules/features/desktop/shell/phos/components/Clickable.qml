@@ -5,6 +5,7 @@ MouseArea {
     id: root
 
     property real radius: Theme.radiusFull
+    property bool keyboard: false
     property bool pill: false
     property bool highlighted: false
     property color highlightColor: Theme.accent
@@ -20,6 +21,11 @@ MouseArea {
         return rest + (half - rest) * cap.roundness;
     }
 
+    activeFocusOnTab: keyboard
+    Accessible.role: keyboard ? Accessible.Button : Accessible.NoRole
+    Accessible.onPressAction: { if (keyboard) clicked(null); }
+    Keys.onReturnPressed: event => { event.accepted = keyboard; if (keyboard) clicked(null); }
+    Keys.onSpacePressed: event => { event.accepted = keyboard; if (keyboard) clicked(null); }
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
@@ -44,8 +50,8 @@ MouseArea {
         y: root.pressed && root.lifted ? Theme.shadowDy : 0
         scale: root.pressed && !root.lifted ? 0.96 : 1
 
-        Behavior on x { NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Theme.animate ? 75 : 0; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.animate ? 75 : 0; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutCubic } }
         Behavior on roundness { NumberAnimation { duration: Theme.duration; easing.type: Easing.OutCubic } }
 
@@ -64,8 +70,8 @@ MouseArea {
                 }
                 return root.pressed ? Theme.pressed : root.containsMouse ? Theme.hover : "transparent";
             }
-            border.width: root.showBorder || root.lifted ? Theme.borderWidth : 0
-            border.color: Theme.frame
+            border.width: root.activeFocus && root.keyboard ? 2 : root.showBorder || root.lifted ? Theme.borderWidth : 0
+            border.color: root.activeFocus && root.keyboard ? (root.highlighted ? Theme.accentText : Theme.accentInk) : Theme.frame
             visible: color.a > 0 || border.width > 0
         }
     }

@@ -8,75 +8,63 @@ Item {
     id: root
 
     property bool animated: true
-
+    property Loader displayed: front
+    readonly property Loader incoming: displayed === front ? back : front
+    readonly property bool imageShown: Boolean(displayed.item?.path)
     property bool browsing: false
-    property int serial: 0
-    property int settledSerial: 0
-    property string settledPath: ""
-
-    readonly property bool imageShown: settledPath !== ""
-
-    function motionFor(path: string, soft: bool): string {
-        if (path === "" || !imageShown || Shell.powerSaving)
-            return "cut";
-        return soft ? "fade" : "scan";
-    }
-
-    function present(path: string, motion: string): void {
-        while (panes.count > 0 && panes.get(0).serial < settledSerial)
-            panes.remove(0);
-        serial++;
-        panes.append({ serial: serial, path: path, motion: motion, beam: Theme.accent.toString() });
-    }
-
-    function settle(paneSerial: int, path: string): void {
-        if (paneSerial <= settledSerial)
-            return;
-        settledSerial = paneSerial;
-        settledPath = path;
-    }
 
     function show(path: string): void {
-        const soft = Wallpapers.previewing || browsing;
+        const preview = Wallpapers.previewing || browsing;
         browsing = Wallpapers.previewing;
-        present(path, motionFor(path, soft));
+        const next = incoming;
+        next.source = "";
+        if ((displayed.item?.path ?? "") === path) {
+            Wallpapers.resolved(path, true);
+            return;
+        }
+        const cut = path === "" || !imageShown || Theme.reducedMotion;
+        const motion = cut ? "cut" : preview || Theme.soft ? "fade" : "scan";
+        next.setSource(Qt.resolvedUrl("WallpaperPane.qml"), {
+            path: path, motion: motion, beam: Theme.accent,
+            playing: Qt.binding(() => root.animated)
+        });
     }
 
-    function flourish(): void {
-        if (motionFor(Wallpapers.shownPath, false) === "scan")
-            present(Wallpapers.shownPath, "scan");
+    function settle(): void {
+        const pane = incoming.item;
+        if (!pane || pane.path !== Wallpapers.shownPath)
+            return;
+        if (pane.failed) {
+            Wallpapers.resolved(pane.path, false);
+            incoming.source = "";
+        } else if (pane.settled) {
+            Wallpapers.resolved(pane.path, true);
+            const old = displayed;
+            displayed = incoming;
+            old.source = "";
+        }
     }
 
-    Component.onCompleted: {
-        browsing = Wallpapers.previewing;
-        present(Wallpapers.shownPath, "cut");
-    }
+    Component.onCompleted: show(Wallpapers.shownPath)
 
     Connections {
         target: Wallpapers
         function onShownPathChanged(): void { root.show(Wallpapers.shownPath); }
-        function onCommitted(): void { root.flourish(); }
     }
 
-    Repeater {
-        model: ListModel {
-            id: panes
-        }
+    component Layer: Loader {
+        id: slot
+        anchors.fill: parent
+        z: root.displayed === slot ? 0 : 1
+        onLoaded: Qt.callLater(root.settle)
 
-        WallpaperPane {
-            required property int serial
-
-            anchors.fill: parent
-            covered: serial < root.settledSerial
-            playing: root.animated
-            onSettledChanged: {
-                if (settled)
-                    root.settle(serial, path);
-            }
-            Component.onCompleted: {
-                if (settled)
-                    root.settle(serial, path);
-            }
+        Connections {
+            target: slot.item
+            function onSettledChanged(): void { Qt.callLater(root.settle); }
+            function onFailedChanged(): void { Qt.callLater(root.settle); }
         }
     }
+
+    Layer { id: front }
+    Layer { id: back }
 }

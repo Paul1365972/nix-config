@@ -18,8 +18,7 @@ Popout {
     name: "screenTime"
     cardWidth: 400
 
-    Component.onCompleted: ScreenTime.watchers++
-    Component.onDestruction: ScreenTime.watchers--
+    Subscription { onAdjust: delta => ScreenTime.watchers += delta }
 
     Plate {
         id: plate

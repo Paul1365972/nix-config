@@ -8,6 +8,8 @@ import ".."
 BarModule {
     id: root
 
+    Subscription { active: root.slot.live; onAdjust: delta => Weather.readers += delta }
+
     implicitWidth: row.implicitWidth + padding * 2
 
     RowLayout {

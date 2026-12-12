@@ -18,6 +18,7 @@ Singleton {
     property real menuX: 0
     property real menuY: 0
     property ShellScreen menuScreen
+    property bool pickingWallpaper: false
     property string editTab: "presets"
     property string sessionChoice: ""
 
@@ -32,22 +33,33 @@ Singleton {
         return active === name && screen === targetScreen;
     }
 
+    function close(): void {
+        pickingWallpaper = false;
+        active = "";
+        closeMenu();
+    }
+
+    function back(): void {
+        if (active === "wallpapers" && pickingWallpaper)
+            openEdit(screen, editTab);
+        else
+            close();
+    }
+
     function open(name: string, targetScreen: ShellScreen): void {
         closeMenu();
         if (isOpen(name, targetScreen))
             return;
-        active = "";
+        pickingWallpaper = active === "edit" && name === "wallpapers";
         screen = targetScreen;
         active = name;
     }
 
     function toggle(name: string, targetScreen: ShellScreen): void {
-        if (isOpen(name, targetScreen)) {
-            closeMenu();
-            active = "";
-        } else {
+        if (isOpen(name, targetScreen))
+            close();
+        else
             open(name, targetScreen);
-        }
     }
 
     function openSession(targetScreen: ShellScreen, choice: string): void {
@@ -61,7 +73,7 @@ Singleton {
     }
 
     function openMenu(targetScreen: ShellScreen, x: real, y: real): void {
-        active = "";
+        close();
         menuScreen = targetScreen ?? focusedScreen;
         menuX = x;
         menuY = y;
@@ -95,9 +107,6 @@ Singleton {
             return "";
         }
         function edit(tab: string): void { root.openEdit(root.focusedScreen, tab); }
-        function close(): void {
-            root.active = "";
-            root.closeMenu();
-        }
+        function close(): void { root.close(); }
     }
 }

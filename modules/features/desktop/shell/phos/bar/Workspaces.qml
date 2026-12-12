@@ -53,13 +53,12 @@ Item {
         height: root.dotted ? 10 : 20
         radius: Theme.radiusFull
         color: Theme.accent
-        border.width: Theme.look.comicChips ? 1.5 : 0
         border.color: Theme.frame
 
         Behavior on x {
             NumberAnimation {
                 duration: Theme.duration
-                easing.type: Theme.look.motion === "spring" ? Easing.OutBack : Easing.OutCubic
+                easing.type: Theme.enterCurve
                 easing.overshoot: 1.2
             }
         }

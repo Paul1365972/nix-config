@@ -20,7 +20,6 @@ BarModule {
     idle: activity === null
     idleReason: "Appears while a timer or task runs"
     highlighted: Shell.isOpen(listName, screen)
-    chipBorder: Theme.look.comicChips
     implicitWidth: row.implicitWidth + padding * 2
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
@@ -30,13 +29,13 @@ BarModule {
             Shell.toggle(listName, screen);
     }
 
+    Subscription { active: root.slot.live; onAdjust: delta => Activity.readers += delta }
+
     Component.onCompleted: {
-        Activity.readers++;
         if (slot.registers)
             Bars.setAnchor(listName, screen, slot);
     }
     Component.onDestruction: {
-        Activity.readers--;
         Bars.clearAnchor(listName, screen, slot);
     }
 

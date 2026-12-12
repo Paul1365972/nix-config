@@ -85,7 +85,7 @@ Overlay {
             Icon { name: "keyboard"; size: 28; color: Theme.accentInk }
             Txt { Layout.fillWidth: true; text: "Shortcuts"; font.pixelSize: Theme.fontHeadline; font.weight: Font.DemiBold }
             Chip { icon: "edit"; label: "Edit"; onClicked: Shell.toggle("keybinds", Shell.screen) }
-            IconButton { icon: "close"; onClicked: Shell.active = "" }
+            IconButton { icon: "close"; onClicked: Shell.close() }
         }
 
         Flickable {

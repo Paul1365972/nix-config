@@ -48,7 +48,7 @@ Overlay {
         const picked = modes[index];
         if (!picked)
             return;
-        Shell.active = "";
+        Shell.close();
         Displays.choose(picked.key);
     }
 

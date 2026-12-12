@@ -11,10 +11,11 @@ import qs.components
 ColumnLayout {
     id: root
 
+    property bool includeEqualizer: true
     signal equalizerRequested
 
     readonly property list<PwNode> playbackStreams: Pipewire.nodes.values.filter(node => node.isSink && node.isStream && node.audio)
-    readonly property list<PwNode> streams: playbackStreams.filter(node => node.ready && node.properties["node.link-group"] === undefined)
+    readonly property var streams: playbackStreams.filter(node => node.ready && node.properties["node.link-group"] === undefined)
 
     PwObjectTracker {
         objects: root.playbackStreams
@@ -23,6 +24,7 @@ ColumnLayout {
     spacing: 12
 
     ToggleTile {
+        visible: root.includeEqualizer
         enabled: Equalizer.outputKey !== ""
         icon: "equalizer"
         label: "Equalizer"
@@ -31,6 +33,12 @@ ColumnLayout {
         expandable: true
         onClicked: Equalizer.setEnabled(!Equalizer.enabled)
         onExpand: root.equalizerRequested()
+    }
+
+    Txt {
+        visible: !Audio.outputs.length && !Audio.inputs.length && !root.streams.length
+        text: "No audio devices available"
+        color: Theme.textMuted
     }
 
     DeviceSection {
@@ -55,7 +63,7 @@ ColumnLayout {
         SectionLabel { text: "Apps" }
 
         Repeater {
-            model: root.streams
+            model: ScriptModel { values: root.streams }
 
             RowLayout {
                 id: stream
@@ -73,14 +81,25 @@ ColumnLayout {
                     fallback: "music_note"
                 }
 
-                LevelSlider {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    implicitHeight: 34
-                    icon: stream.modelData.audio.muted ? "volume_off" : "volume_up"
-                    muted: stream.modelData.audio.muted
-                    value: stream.modelData.audio.volume
-                    onMoved: value => stream.modelData.audio.volume = value
-                    onIconClicked: stream.modelData.audio.muted = !stream.modelData.audio.muted
+                    spacing: 0
+
+                    Txt {
+                        Layout.fillWidth: true
+                        text: stream.appName
+                        font.pixelSize: Theme.fontSmall
+                    }
+
+                    LevelSlider {
+                        Layout.fillWidth: true
+                        label: stream.appName
+                        icon: stream.modelData.audio.muted ? "volume_off" : "volume_up"
+                        muted: stream.modelData.audio.muted
+                        value: stream.modelData.audio.volume
+                        onMoved: value => stream.modelData.audio.volume = value
+                        onIconClicked: stream.modelData.audio.muted = !stream.modelData.audio.muted
+                    }
                 }
             }
         }

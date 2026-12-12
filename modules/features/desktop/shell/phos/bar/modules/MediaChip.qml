@@ -45,7 +45,7 @@ BarModule {
         }
 
         Row {
-            visible: root.containsMouse && root.interactive && root.width > 135
+            visible: root.containsMouse && root.interactive && root.slot.elasticWidth > 135
             spacing: 2
 
             IconButton {

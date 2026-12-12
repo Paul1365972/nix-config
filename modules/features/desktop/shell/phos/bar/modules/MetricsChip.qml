@@ -15,8 +15,7 @@ BarModule {
     clickable: false
     implicitWidth: readout.implicitWidth + padding * 2
 
-    Component.onCompleted: SystemMetrics.readers++
-    Component.onDestruction: SystemMetrics.readers--
+    Subscription { active: root.slot.live; onAdjust: delta => SystemMetrics.readers += delta }
 
     Readout {
         id: readout

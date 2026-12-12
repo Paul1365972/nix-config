@@ -31,8 +31,7 @@ ColumnLayout {
 
     spacing: Theme.spacing + 2
 
-    Component.onCompleted: Tailscale.readers++
-    Component.onDestruction: Tailscale.readers--
+    Subscription { onAdjust: delta => Tailscale.readers += delta }
 
     RowLayout {
         Layout.fillWidth: true

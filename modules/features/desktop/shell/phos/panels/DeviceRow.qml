@@ -11,6 +11,10 @@ Clickable {
     property string detail
     property string statusIcon
 
+    keyboard: true
+    Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+    Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
+    Accessible.name: label + " " + detail
     Layout.fillWidth: true
     implicitHeight: 44
     radius: Theme.radiusSmall
@@ -43,6 +47,7 @@ Clickable {
 
         Txt {
             visible: text !== ""
+            Layout.maximumWidth: root.width * 0.46
             text: root.detail
             color: Theme.textMuted
             font.pixelSize: Theme.fontSmall

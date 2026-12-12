@@ -16,8 +16,7 @@ WidgetCard {
     implicitWidth: 300
     implicitHeight: column.implicitHeight + 24
 
-    Component.onCompleted: Deploy.readers++
-    Component.onDestruction: Deploy.readers--
+    Subscription { active: host.exposed; onAdjust: delta => Deploy.readers += delta }
 
     ColumnLayout {
         id: column

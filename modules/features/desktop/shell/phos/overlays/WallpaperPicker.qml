@@ -57,15 +57,18 @@ Overlay {
             strip.select(choices[Math.floor(Math.random() * choices.length)]);
     }
 
+    readonly property bool failed: entry?.path !== "" && entry?.path === Wallpapers.failed
+    readonly property bool loading: entry?.path !== "" && entry?.path === Wallpapers.pending
+
     function applyDesktop(): void {
-        if (!entry)
+        if (!entry || failed || loading)
             return;
         Wallpapers.commit(entry.path);
-        Shell.active = "";
+        Shell.back();
     }
 
     function applyLock(): void {
-        if (entry)
+        if (entry && !failed && !loading)
             Look.setLockWallpaper(entry.path);
     }
 
@@ -156,9 +159,10 @@ Overlay {
         }
     }
 
-    WallpaperLayer {
+    Loader {
         anchors.fill: parent
-        visible: root.covered
+        active: root.covered
+        sourceComponent: WallpaperLayer {}
     }
 
     Rectangle {
@@ -266,6 +270,7 @@ Overlay {
                 color: Theme.accentInk
 
                 SequentialAnimation on opacity {
+                    running: root.searching && !Theme.reducedMotion
                     loops: Animation.Infinite
                     NumberAnimation { to: 0; duration: 530; easing.type: Easing.InOutQuad }
                     NumberAnimation { to: 1; duration: 530; easing.type: Easing.InOutQuad }
@@ -316,8 +321,8 @@ Overlay {
             }
 
             Txt {
-                text: root.entry?.path === "" ? `${Theme.look.name} look` : root.extension
-                color: Theme.textFaint
+                text: root.failed ? "Can’t load image" : root.loading ? "Loading…" : root.entry?.path === "" ? `${Theme.look.name} look` : root.extension
+                color: root.failed ? Theme.error : Theme.textFaint
                 font.pixelSize: Theme.fontSmall + 1
                 font.weight: Font.Medium
             }
@@ -352,7 +357,7 @@ Overlay {
             label: "Open folder"
             onClicked: {
                 Quickshell.execDetached(["sh", "-c", `mkdir -p "$1" && exec uwsm app -- xdg-open "$1"`, "sh", Wallpapers.directory]);
-                Shell.active = "";
+                Shell.back();
             }
         }
     }

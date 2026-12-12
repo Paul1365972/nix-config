@@ -16,8 +16,7 @@ Popout {
     name: "health"
     cardWidth: 390
 
-    Component.onCompleted: Health.watchers++
-    Component.onDestruction: Health.watchers--
+    Subscription { onAdjust: delta => Health.watchers += delta }
 
     Txt {
         width: parent.width
@@ -76,7 +75,7 @@ Popout {
                     highlighted: entry.alert
                     onClicked: {
                         Health.launch(entry.modelData.id);
-                        Shell.active = "";
+                        Shell.close();
                     }
                 }
             }

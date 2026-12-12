@@ -10,6 +10,8 @@ import qs.components
 Popout {
     id: root
 
+    Subscription { onAdjust: delta => Weather.readers += delta }
+
     property string forecastMode: "hourly"
 
     readonly property var compassPoints: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -93,7 +95,8 @@ Popout {
                 iconSize: 18
                 iconColor: plate.ink
                 onClicked: {
-                    spin.restart();
+                    if (Theme.animate)
+                        spin.restart();
                     Weather.refresh();
                 }
 

@@ -10,6 +10,8 @@ import ".."
 WidgetCard {
     id: root
 
+    Subscription { active: root.host.exposed; onAdjust: delta => Weather.readers += delta }
+
     implicitWidth: 300
     implicitHeight: column.implicitHeight + 24
 

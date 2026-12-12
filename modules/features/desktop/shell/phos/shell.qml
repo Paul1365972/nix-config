@@ -13,7 +13,6 @@ import qs.lock
 import qs.panels
 import qs.overlays
 import qs.edit
-import "panels/Panels.js" as Panels
 import "overlays/Overlays.js" as Overlays
 
 ShellRoot {
@@ -28,35 +27,7 @@ ShellRoot {
         }
     }
 
-    Variants {
-        model: Panels.list
-
-        Scope {
-            id: panel
-
-            required property var modelData
-            readonly property bool shown: Shell.active === modelData.name
-
-            onShownChanged: {
-                if (shown)
-                    loader.active = true;
-            }
-
-            LazyLoader {
-                id: loader
-                source: Qt.resolvedUrl(`panels/${panel.modelData.component}.qml`)
-            }
-
-            Connections {
-                target: loader.item
-
-                function onPresentChanged(): void {
-                    if (!loader.item.present)
-                        loader.active = false;
-                }
-            }
-        }
-    }
+    PanelHost {}
 
     Variants {
         model: Overlays.list
@@ -73,6 +44,16 @@ ShellRoot {
     LauncherCommands {}
     LaptopCommands {}
     EqualizerEngine {}
+    Connections {
+        target: Shell
+        function onActiveChanged(): void {
+            if (Shell.active === "edit")
+                Look.beginEdit();
+            else if (!Shell.pickingWallpaper && Look.editing)
+                Look.finishEdit(false);
+        }
+    }
+
     ThemeSync {}
     Lock {}
 }

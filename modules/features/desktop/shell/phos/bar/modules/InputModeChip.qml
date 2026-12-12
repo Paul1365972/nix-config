@@ -10,7 +10,6 @@ BarModule {
     available: InputMode.available
     unavailableReason: "No input method is running"
     implicitWidth: implicitHeight
-    chipBorder: Theme.look.comicChips
     chipFill: InputMode.composing ? Theme.accent : "transparent"
     highlighted: pillFrame && InputMode.composing
     onClicked: InputMode.toggle()

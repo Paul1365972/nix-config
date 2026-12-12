@@ -4,15 +4,14 @@ import qs.components
 
 Clickable {
     property color chipFill: "transparent"
-    property bool chipBorder: false
 
     readonly property bool pillFrame: Theme.barShell === "pills"
-    readonly property int padding: pillFrame ? 12 : Theme.look.comicChips ? 10 : 8
+    readonly property int padding: pillFrame ? 12 : 8
     readonly property int paddingTight: padding / 2
 
-    implicitHeight: pillFrame ? Theme.barHeight : (Theme.look.comicChips ? 28 : 26)
-    radius: pillFrame || !Theme.look.comicChips ? Theme.radiusFull : Theme.radiusSmall
+    implicitHeight: pillFrame ? Theme.barHeight : 26
+    radius: Theme.radiusFull
     restColor: pillFrame ? Theme.barSurface : chipFill
-    showBorder: pillFrame || chipBorder
+    showBorder: pillFrame
     tactileShadow: pillFrame && Theme.hardShadow > 0
 }

@@ -77,7 +77,7 @@ PanelWindow {
             property: "reveal"
             from: 0
             to: 1
-            duration: Theme.look.motion === "snap" ? 100 : 170
+            duration: Theme.durationFast
             easing.type: Easing.OutCubic
         }
 

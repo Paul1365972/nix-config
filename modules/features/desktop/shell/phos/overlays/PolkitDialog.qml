@@ -67,7 +67,8 @@ PanelWindow {
         }
 
         function onAuthenticationFailed(): void {
-            shake.restart();
+            if (Theme.animate)
+                shake.restart();
         }
     }
 

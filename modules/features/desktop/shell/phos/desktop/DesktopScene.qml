@@ -15,7 +15,7 @@ Item {
     property bool editMode: false
     property bool animated: true
 
-    readonly property bool isHiganArt: !Wallpapers.usingImage || Wallpapers.shownPath.endsWith("/higan.jpg")
+    readonly property bool nativeBackdrop: !Wallpapers.usingImage || Wallpapers.shownPath === Wallpapers.directory + "/" + Theme.look.wallpaper
     readonly property var desk: SnapMath.desk(width, height, Theme.barReach, Theme.barBottom)
 
     function hostFor(id: string): WidgetHost {
@@ -53,7 +53,7 @@ Item {
     Backdrop {
         anchors.fill: parent
         pictured: wallpaper.imageShown
-        allowOverlayEffects: root.isHiganArt
+        allowOverlayEffects: root.nativeBackdrop
         animated: root.animated && !root.editMode
     }
 

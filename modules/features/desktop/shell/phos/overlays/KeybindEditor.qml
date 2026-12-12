@@ -141,7 +141,7 @@ Overlay {
                     }
                 }
 
-                IconButton { icon: "close"; onClicked: Shell.active = "" }
+                IconButton { icon: "close"; onClicked: Shell.close() }
             }
 
             RowLayout {

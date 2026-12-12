@@ -15,8 +15,7 @@ WidgetCard {
     implicitWidth: 300
     implicitHeight: 192
 
-    Component.onCompleted: ScreenTime.readers++
-    Component.onDestruction: ScreenTime.readers--
+    Subscription { active: host.exposed; onAdjust: delta => ScreenTime.readers += delta }
 
     ColumnLayout {
         id: column
