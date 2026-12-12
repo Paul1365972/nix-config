@@ -23,13 +23,6 @@ _: {
         };
 
         environment.systemPackages = [ pkgs.libva-utils ];
-
-        # Laptop chassis running as a server: keep going when the lid is closed.
-        services.logind.settings.Login = {
-          HandleLidSwitch = "ignore";
-          HandleLidSwitchExternalPower = "ignore";
-          HandleLidSwitchDocked = "ignore";
-        };
       };
   };
 }

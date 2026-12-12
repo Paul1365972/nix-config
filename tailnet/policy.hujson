@@ -1,4 +1,4 @@
-// Tags: saber = tag:server + tag:exit, darkness = tag:server.
+// Tags: saber = tag:server + tag:exit, darkness and zerotwo = tag:server.
 // Tailscale Services (svc:*) are created through the API (PUT /vip-services/svc:<name>) and served from saber by services.tailscale.serve.
 {
     "tagOwners": {

@@ -17,6 +17,11 @@ in
 
     provides = {
       phos.includes = workstation ++ [ den.aspects.tailscale-operator ];
+      zerotwo.includes = [
+        den.aspects.agents
+        den.aspects.github-identity
+        den.aspects.tailscale-operator
+      ];
       phos-wsl =
         { user, ... }:
         {
@@ -56,9 +61,12 @@ in
 
         programs.git = {
           enable = true;
-          settings.user = {
-            name = "Paul1365972";
-            email = "git@paul.moe";
+          settings = {
+            user = {
+              name = "Paul1365972";
+              email = "git@paul.moe";
+            };
+            init.defaultBranch = "main";
           };
           ignores = [ "**/.claude/settings.local.json" ];
         };

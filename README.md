@@ -10,6 +10,7 @@ My NixOS and Home Manager configuration, built with [den](https://github.com/den
 | [phos-wsl](modules/hosts/phos-wsl/) | NixOS on WSL, development and builds |
 | [darkness](modules/hosts/darkness/) | Raspberry Pi 5 kiosk with labwc |
 | [saber](modules/hosts/saber/) | Home server for media, chat, home automation, and the [model gateway](crates/llm-gateway/) |
+| [zerotwo](modules/hosts/zerotwo/) | Laptop with the lid closed, a remote desktop and T3 Code backend for agents |
 
 ## Configuration
 

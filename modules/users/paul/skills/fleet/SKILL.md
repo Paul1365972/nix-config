@@ -12,6 +12,7 @@ All devices are on Tailscale; the NixOS hosts deploy from `nix-config`'s `main` 
 - **phos-wsl**: NixOS on WSL inside `phos-win`, for Nix and Linux builds; its Nix cannot read a worktree that Windows Git created.
 - **saber**: NixOS home server and Tailscale exit node (Jellyfin, Matrix/Element, Home Assistant, Caddy, Cloudflared, PostgreSQL, `llm-gateway`).
 - **darkness**: Raspberry Pi 5 NixOS kiosk (labwc, audio, taildrive).
+- **zerotwo**: NixOS laptop without a screen, for remote compute and graphics (8 threads, 16 GB, GTX 980M); runs a T3 server at `https://zerotwo.echidna-ghost.ts.net`.
 - **reg**: Android phone.
 
 ## phos
@@ -26,8 +27,15 @@ All devices are on Tailscale; the NixOS hosts deploy from `nix-config`'s `main` 
 - `C:\Users\paul\GeoMesh` is the company NAS: find things there by listing folders, never by a recursive search, which reads every file over the network.
 - An outbound firewall can block a new program until I allow it.
 - Extra compute: `boat` for parallel disposable sandboxes; `aws` signed in with private and company profiles.
-- This is my workstation: heavy or parallel jobs (benchmarks, synthesis, batches of builds) go to `boat` or `hcloud`.
+- This is my workstation: heavy or parallel jobs (benchmarks, synthesis, batches of builds) go to `zerotwo`, `boat` or `hcloud`.
 - Extra tools: `7z`, Sysinternals, `usbipd`, Windows Sandbox, Fiddler.
+
+## zerotwo
+
+- Reach it with `ssh paul@zerotwo`, the user its agents and desktop run as; `root@zerotwo` for system work.
+- Its desktop has no monitor (labwc, 1280x720): T3 threads there open windows on it directly, and `vncdo -s 127.0.0.1::5900` sees and drives it (`capture`, `move`, `click`, `type`, `key`).
+- `nvidia-offload <command>` runs a program on the GTX 980M; everything else renders on the Intel GPU.
+- `/mnt/hdd` is 900 GB of slow scratch space.
 
 ## Shared
 

@@ -7,6 +7,8 @@
     den.aspects.auto-reboot
     den.aspects.hardening
     den.aspects.network-performance
+    den.aspects.wired-network
+    den.aspects.closed-lid
     den.aspects.tailscale-auth-key
     den.aspects.openssh
     postgresql
