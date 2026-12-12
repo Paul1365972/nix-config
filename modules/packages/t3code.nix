@@ -19,12 +19,12 @@
         in
         {
           pname = "t3code";
-          version = "0.1.15";
+          version = "0.1.16";
           src = pkgs.appimageTools.extract {
             inherit (finalAttrs) pname version;
             src = pkgs.fetchurl {
               url = "https://github.com/pingdotgg/t3code/releases/download/v${finalAttrs.version}/T3-Code-x86_64.AppImage";
-              hash = "sha256-rgdPSRFqAxLxQnS77RQONukf0ftNP/aHlZcP6cJzM6k=";
+              hash = "sha256-oqwwCLMzUkfsCX0+CdCMr0POcYf9QPRvkw8NTkMTyN4=";
             };
           };
 
