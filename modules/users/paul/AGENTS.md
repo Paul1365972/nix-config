@@ -36,7 +36,8 @@ Examples: Markdown files or comments in files without a formatter, for the latte
 
 Commit once at the end of a task, unless the work splits cleanly.
 A commit is a conventional subject alone: no body, no co-author.
-Unpushed commits are yours to reshape: amend, reorder, and fold a fix into the commit it belongs to; amending beats a follow-up commit.
+You may reshape unpushed commits: amend, reorder, or fold a fix into the commit it belongs to.
+An amend is often nicer than a follow-up commit.
 
 ## General pointers
 
@@ -51,13 +52,12 @@ Unpushed commits are yours to reshape: amend, reorder, and fold a fix into the c
 - Every harness loads this file, the same skills, and the same T3 MCP servers.
 - Reasoning level for a delegate: high by default, medium for mechanical work, extra high only when high fell short.
 
-What each model tends to be good at, as loose information and not a rule for what to pick:
+Loose notes on what each model tends to be good at:
 
 - Claude Fable: taste, design and architecture.
-- Claude Opus: the cheap one; good for general work, bulk labour and mechanical work.
-- GPT Astra: strong all-round, including UI and visual design; costs more; thorough yet overly critical in code review.
-- GPT Sol: thorough yet overly critical in code review; relentless in solving a task.
-- Gemini Neon: great taste, different from Claude's, especially for writing; unique ideas, also for niche optimizations.
+- Claude Opus: general and mechanical work, at lower cost.
+- GPT Astra: strong all-round, including UI and visual design; costs more; overly critical in code review.
+- Gemini Neon: writing and taste unlike Claude's; unique ideas; very strong at performance work and at cutting code down.
 
 ## Finishing
 
