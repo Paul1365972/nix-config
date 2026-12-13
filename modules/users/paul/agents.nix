@@ -7,7 +7,9 @@ _: {
         uv
       ];
 
-      # T3 Code installs and updates the agents; Nix only carries their configuration.
+      # T3 Code installs and updates the agents in ~/.local/bin; Nix only carries their configuration.
+      home.sessionPath = [ "$HOME/.local/bin" ];
+
       programs.claude-code = {
         enable = true;
         package = null;
