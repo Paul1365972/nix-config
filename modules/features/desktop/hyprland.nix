@@ -88,11 +88,12 @@ in
           {
             output = "eDP-1";
             mode = "highrr";
-            scale = 1.6;
+            scale = 1.333333;
           }
           {
             output = "";
             mode = "highrr";
+            scale = 1.25;
             bitdepth = 10;
           }
         ];
