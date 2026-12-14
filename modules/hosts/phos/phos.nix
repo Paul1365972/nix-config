@@ -5,7 +5,7 @@
   den.aspects.phos = {
     includes = with den.aspects; [
       common
-      comin
+      comin-system-profile
       hardening
       network-performance
       development

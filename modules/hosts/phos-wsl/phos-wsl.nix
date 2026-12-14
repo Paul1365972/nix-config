@@ -11,7 +11,7 @@
   den.aspects.phos-wsl = {
     includes = with den.aspects; [
       common
-      comin
+      comin-system-profile
       development
     ];
 
