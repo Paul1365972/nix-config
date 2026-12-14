@@ -29,6 +29,7 @@ _: {
 
         config = {
           default_config = { };
+          recorder.auto_purge = false;
 
           homeassistant = {
             name = "Home";
