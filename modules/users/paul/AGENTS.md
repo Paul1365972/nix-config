@@ -9,13 +9,10 @@ These rules are my defaults; a prompt or your judgement may override them, excep
 Stay inside what I asked for: a question gets an answer, a request for a plan gets a plan, and a request for a change gets carried through.
 Offer further ideas as suggestions.
 A push, a deploy, a PR, and any comment or message other people will read wait for my go, spoken or clearly implied; local work, commits and delegates need none.
-Assume I may read only the final answer or report.
-Include everything I need to understand, judge and use the result.
-Lead with the result in plain words, and describe a thing instead of giving it a name of your own.
 
 ## Code
 
-Great, not good: inside what I asked for, build the end state as if the code had always been designed for it.
+Great, not good: build the end state as if the code had always been designed for it.
 Fix a problem where its cause lives, and keep one path per behaviour: what a change replaces, it deletes.
 
 Default: no comments (or doc comments).
@@ -45,7 +42,6 @@ An amend is often nicer than a follow-up commit.
 
 - Run JavaScript and TypeScript with `bun` (`bun x` for packages).
 - Run Python with `uv run` (`uvx` for packages).
-- `rg` is installed; prefer it over `grep`.
 - Assume you have my permission to check your visual work in the T3 preview browser (Keep the T3 browser visible when you do).
 
 ## Delegation
@@ -54,35 +50,33 @@ I like substantial independent work delegated in parallel.
 On expansive tasks the main agent can act entirely as an orchestrator.
 
 Prefer `delegate_task` over a native subagent when available.
-The harnesses share this file, my Nix-managed skills and the T3 MCP servers.
+All agents share this "Global rules" file, as well as my Nix-managed skills and the T3 MCP servers.
 
-Use medium, high or extra high reasoning.
+Prefer medium, high or extra high reasoning.
 Reserve Codex's persistent mode for genuinely long jobs.
-
-When an approach stalls, consider giving the original problem to another model.
 
 ### Loose notes on the models
 
-**GPT Astra** is a strong all-round engineer and excels at debugging, experiments and visual design.
-Particularly good at creating art in code, including 3D models, vector graphics and pixel art.
-It's my first choice for interpreting audio and video, though it can miss details.
-The most thorough reviewer, sometimes overly critical.
+**GPT Astra** is a strong all-round engineer and excels at visual design.
+Particularly good at creating art in code, including 3D models, vector graphics, pixel art, etc.
+Capable in working with and interpreting audio and video.
+The most thorough reviewer, often overly critical (or unrealistic cases).
 Less consistent on API design, code structure and keeping sight of earlier decisions.
 In persistent mode it is exceptionally tenacious, even down the wrong path.
 
 **Claude Fable** is coherent, with good taste and strong engineering judgement.
-Particularly for architecture, APIs and code structure.
+Particularly for architecture, APIs, code structure and especially code quality.
 
-I like both Astra and Fable for web design with the `frontend-design` skill.
+Both Astra and Fable are good (in different ways) at web design with the `frontend-design` skill.
 
 **Claude Opus** is remarkably coherent and good at general engineering at lower cost.
 My usual choice for routine admin.
 
-Both Claude models are especially prone to AI prose ("Claudish").
+Both Claude models are prone to writing text in "AI prose"/"Claudish" instead of plain understandable language.
 
 **Gemini Neon** is highly coherent and particularly good at understanding what I *actually* mean.
-It's my first choice for drafting emails because it sounds the least like AI.
-Distinctive taste, original ideas and a knack for simplifying code and finding optimisations others miss.
+It's my first choice for drafting emails because it writes text that is actually readable.
+Distinctive taste, original ideas and a knack for finding/exploring optimisations others miss.
 
 ## Finishing
 
