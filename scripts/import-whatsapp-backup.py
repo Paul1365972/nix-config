@@ -6,7 +6,9 @@ import argparse
 import mimetypes
 import sqlite3
 import sys
+import threading
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
@@ -50,6 +52,7 @@ ORDER BY message.timestamp, message._id
 
 STATE = """
 PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
 CREATE TABLE IF NOT EXISTS room (jid TEXT PRIMARY KEY, room_id TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS member (room_id TEXT, user_id TEXT, PRIMARY KEY (room_id, user_id));
 CREATE TABLE IF NOT EXISTS event (jid TEXT, key_id TEXT, event_id TEXT NOT NULL, PRIMARY KEY (jid, key_id));
@@ -72,8 +75,12 @@ def open_backup(path: Path, key: str | None) -> sqlite3.Connection:
                 plain = b""
             if not plain.startswith(SQLITE_MAGIC):
                 sys.exit("the backup did not decrypt to an SQLite database; check the key")
-    backup = sqlite3.connect(":memory:")
+    backup = sqlite3.connect(":memory:", check_same_thread=False)
     backup.deserialize(plain)
+    backup.executescript(
+        "CREATE INDEX IF NOT EXISTS _wa_msg_chat ON message(chat_row_id, timestamp, _id);"
+        "CREATE INDEX IF NOT EXISTS _wa_poll_msg ON message_poll_option(message_row_id, _id);"
+    )
     backup.row_factory = sqlite3.Row
     return backup
 
@@ -97,7 +104,10 @@ def media_file(message: sqlite3.Row, media_root: Path) -> Path | None:
 
 class Matrix:
     def __init__(self, args: argparse.Namespace):
-        self.http = httpx.Client(base_url=args.homeserver, timeout=300)
+        limits = httpx.Limits(
+            max_connections=max(20, args.workers * 4), max_keepalive_connections=max(20, args.workers * 2)
+        )
+        self.http = httpx.Client(base_url=args.homeserver, timeout=300, limits=limits)
         self.me = args.user
         self.server_name = args.user.split(":", 1)[1]
         self.tokens = {
@@ -117,8 +127,10 @@ class Matrix:
             response.raise_for_status()
         return response
 
-    def create_room(self, name: str, creation_content: dict) -> str:
-        room = {"name": name, "preset": "private_chat", "creation_content": {"m.federate": False, **creation_content}}
+    def create_room(self, name: str | None, creation_content: dict) -> str:
+        room = {"preset": "private_chat", "creation_content": {"m.federate": False, **creation_content}}
+        if name:
+            room["name"] = name
         return self.call("POST", "client/v3/createRoom", self.me, json=room).json()["room_id"]
 
     def join_as_ghost(self, room_id: str, ghost: str) -> None:
@@ -149,22 +161,25 @@ class Import:
         self.matrix = matrix
         self.state = state
         self.media_root = media_root
+        self.lock = threading.Lock()
+        self.space_id = self.room(SPACE, SPACE, {"type": "m.space"})
 
     def lookup(self, query: str, *values: str) -> str | None:
-        row = self.state.execute(query, values).fetchone()
-        return row and row[0]
+        with self.lock:
+            row = self.state.execute(query, values).fetchone()
+            return row and row[0]
 
-    def room(self, jid: str, name: str, creation_content: dict) -> str:
+    def room(self, jid: str, name: str | None, creation_content: dict) -> str:
         room_id = self.lookup("SELECT room_id FROM room WHERE jid = ?", jid)
         if room_id is None:
             room_id = self.matrix.create_room(name, creation_content)
-            self.state.execute("INSERT INTO room VALUES (?, ?)", (jid, room_id))
+            with self.lock:
+                self.state.execute("INSERT INTO room VALUES (?, ?)", (jid, room_id))
         return room_id
 
-    def chat_room(self, jid: str, name: str) -> str:
-        space_id = self.room(SPACE, SPACE, {"type": "m.space"})
+    def chat_room(self, jid: str, name: str | None) -> str:
         room_id = self.room(jid, name, {})
-        child = f"client/v3/rooms/{quote(space_id)}/state/m.space.child/{quote(room_id)}"
+        child = f"client/v3/rooms/{quote(self.space_id)}/state/m.space.child/{quote(room_id)}"
         self.matrix.call("PUT", child, self.matrix.me, json={"via": [self.matrix.server_name]})
         return room_id
 
@@ -174,7 +189,8 @@ class Import:
             "SELECT 1 FROM member WHERE room_id = ? AND user_id = ?", *member
         ):
             self.matrix.join_as_ghost(room_id, sender)
-            self.state.execute("INSERT INTO member VALUES (?, ?)", member)
+            with self.lock:
+                self.state.execute("INSERT INTO member VALUES (?, ?)", member)
 
     def content(self, message: sqlite3.Row, sender: str) -> dict:
         text = message["text_data"] or message["media_caption"] or ""
@@ -212,10 +228,13 @@ class Import:
         if quoted:
             content["m.relates_to"] = {"m.in_reply_to": {"event_id": quoted}}
         event_id = self.matrix.send(room_id, sender, message["key_id"], message["timestamp"], content)
-        self.state.execute("INSERT INTO event VALUES (?, ?, ?)", (jid, message["key_id"], event_id))
+        with self.lock:
+            self.state.execute("INSERT INTO event VALUES (?, ?, ?)", (jid, message["key_id"], event_id))
 
     def chat(self, jid: str, chat: sqlite3.Row, pending: list[sqlite3.Row]) -> None:
-        room_id = self.chat_room(jid, chat_name(chat))
+        room_id = self.chat_room(jid, chat["subject"] or None)
+        if chat["server"] != "g.us":
+            self.ensure_joined(room_id, ghost_of(chat["user"], chat["server"], self.matrix.server_name))
         for message in pending:
             self.message(jid, room_id, chat, message)
 
@@ -235,6 +254,7 @@ def main() -> None:
     parser.add_argument(
         "--double-puppet-registration", type=Path, default=Path("/var/lib/matrix-double-puppet/registration.yaml")
     )
+    parser.add_argument("--workers", type=int, default=6, help="number of chats to import concurrently")
     args = parser.parse_args()
 
     backup = open_backup(args.backup, args.key)
@@ -244,17 +264,38 @@ def main() -> None:
             print(f"{chat_name(chat)}: {chat['messages']} messages, {day(chat['first'])} to {day(chat['last'])}")
         return
     writes = args.mode == "import"
-    state = sqlite3.connect(args.state if writes or args.state.exists() else ":memory:", isolation_level=None)
+    state = sqlite3.connect(
+        args.state if writes or args.state.exists() else ":memory:", isolation_level=None, check_same_thread=False
+    )
     state.executescript(STATE)
     importer = Import(Matrix(args), state, args.media) if writes else None
-    for chat in chats:
+    backup_lock = threading.Lock()
+
+    def process(chat: sqlite3.Row) -> None:
         jid = f"{chat['user']}@{chat['server']}"
-        imported = {key_id for (key_id,) in state.execute("SELECT key_id FROM event WHERE jid = ?", (jid,))}
-        pending = [message for message in backup.execute(MESSAGES, (chat["_id"],)) if message["key_id"] not in imported]
+        with importer.lock if importer else backup_lock:
+            imported = {key_id for (key_id,) in state.execute("SELECT key_id FROM event WHERE jid = ?", (jid,))}
+        with backup_lock:
+            pending = [
+                message for message in backup.execute(MESSAGES, (chat["_id"],)) if message["key_id"] not in imported
+            ]
         missing = sum(1 for message in pending if message["has_media"] and not media_file(message, args.media))
-        print(f"{chat_name(chat)}: {len(pending)} to import, {len(imported)} done, {missing} media files missing")
+        if pending or not importer:
+            print(
+                f"{chat_name(chat)}: {len(pending)} to import, {len(imported)} done, {missing} media files missing",
+                flush=True,
+            )
         if importer and pending:
             importer.chat(jid, chat, pending)
+            print(f"finished {chat_name(chat)}: {len(pending)} imported", flush=True)
+
+    if importer and args.workers > 1:
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            for future in [pool.submit(process, chat) for chat in chats]:
+                future.result()
+    else:
+        for chat in chats:
+            process(chat)
 
 
 if __name__ == "__main__":
