@@ -24,7 +24,10 @@ Code we don't "own" may keep its style, comments included.
 Get the nouns and verbs right, in the words the field and the surrounding code already use.
 Conventional short forms (`idx`, `ctx`) are fine, ad hoc ones are not; units and qualifiers go last, by descending significance.
 
-Add tests only where they really matter, and keep those few and focused; no tests is the default and a valid answer.
+Default: no tests.
+
+Add tests only where they really matter, and even then keep those few and focused.
+Throwaway tests to verify your changes are fine.
 
 Keep files small and focused; a file past 500 lines has probably gone wrong somewhere.
 
