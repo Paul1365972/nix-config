@@ -42,7 +42,7 @@ An amend is often nicer than a follow-up commit.
 
 - Run JavaScript and TypeScript with `bun` (`bun x` for packages).
 - Run Python with `uv run` (`uvx` for packages).
-- Assume you have my permission to check your visual work in the T3 preview browser (Keep the T3 browser visible when you do).
+- Check visual work in the T3 preview browser (keep it visible); it has no logins (see `fleet` for logged-in browsers).
 
 ## Delegation
 
