@@ -1,0 +1,261 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["httpx", "pyyaml", "wa-crypt-tools>=0.1.0"]
+# ///
+import argparse
+import mimetypes
+import sqlite3
+import sys
+import zlib
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import quote
+
+import httpx
+import yaml
+from wa_crypt_tools.lib.db.dbfactory import DatabaseFactory
+from wa_crypt_tools.lib.key.keyfactory import KeyFactory
+
+SQLITE_MAGIC = b"SQLite format 3\x00"
+SPACE = "WhatsApp Archive"
+MSGTYPES = {"image": "m.image", "video": "m.video", "audio": "m.audio"}
+
+CHATS = """
+SELECT chat._id, jid.user, jid.server, chat.subject,
+       count(*) AS messages, min(message.timestamp) AS first, max(message.timestamp) AS last
+FROM chat
+JOIN jid ON jid._id = chat.jid_row_id
+JOIN message ON message.chat_row_id = chat._id
+WHERE jid.server IN ('s.whatsapp.net', 'lid', 'g.us')
+GROUP BY chat._id
+ORDER BY last DESC
+"""
+
+MESSAGES = """
+SELECT message.key_id, message.from_me, message.timestamp, message.text_data,
+       sender.user, sender.server,
+       media.message_row_id IS NOT NULL AS has_media,
+       media.file_path, media.mime_type, media.media_name, media.media_caption,
+       quoted.key_id AS quoted_key_id,
+       (SELECT group_concat(option_name, char(10))
+        FROM (SELECT option_name FROM message_poll_option
+              WHERE message_row_id = message._id ORDER BY _id)) AS poll_options
+FROM message
+LEFT JOIN jid sender ON sender._id = message.sender_jid_row_id
+LEFT JOIN message_media media ON media.message_row_id = message._id
+LEFT JOIN message_quoted quoted ON quoted.message_row_id = message._id
+WHERE message.chat_row_id = ? AND (message.text_data <> '' OR media.message_row_id IS NOT NULL)
+ORDER BY message.timestamp, message._id
+"""
+
+STATE = """
+PRAGMA journal_mode = WAL;
+CREATE TABLE IF NOT EXISTS room (jid TEXT PRIMARY KEY, room_id TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS member (room_id TEXT, user_id TEXT, PRIMARY KEY (room_id, user_id));
+CREATE TABLE IF NOT EXISTS event (jid TEXT, key_id TEXT, event_id TEXT NOT NULL, PRIMARY KEY (jid, key_id));
+"""
+
+
+def open_backup(path: Path, key: str | None) -> sqlite3.Connection:
+    with path.open("rb") as file:
+        if file.read(len(SQLITE_MAGIC)) == SQLITE_MAGIC:
+            plain = SQLITE_MAGIC + file.read()
+        else:
+            file.seek(0)
+            decoded = KeyFactory.new("".join((key or "").split()))
+            if decoded is None:
+                sys.exit("an encrypted backup needs --key with the 64 hex digits of its key")
+            encrypted = DatabaseFactory.from_file(file)
+            try:
+                plain = zlib.decompressobj().decompress(encrypted.decrypt(decoded, file.read()))
+            except zlib.error:
+                plain = b""
+            if not plain.startswith(SQLITE_MAGIC):
+                sys.exit("the backup did not decrypt to an SQLite database; check the key")
+    backup = sqlite3.connect(":memory:")
+    backup.deserialize(plain)
+    backup.row_factory = sqlite3.Row
+    return backup
+
+
+def ghost_of(user: str, server: str, homeserver_name: str) -> str:
+    return f"@whatsapp_{'lid-' if server == 'lid' else ''}{user}:{homeserver_name}"
+
+
+def chat_name(chat: sqlite3.Row) -> str:
+    return chat["subject"] or (f"+{chat['user']}" if chat["server"] == "s.whatsapp.net" else chat["user"])
+
+
+def day(timestamp_ms: int) -> str:
+    return datetime.fromtimestamp(timestamp_ms / 1000).date().isoformat()
+
+
+def media_file(message: sqlite3.Row, media_root: Path) -> Path | None:
+    path = media_root / message["file_path"] if message["file_path"] else None
+    return path if path and path.is_file() else None
+
+
+class Matrix:
+    def __init__(self, args: argparse.Namespace):
+        self.http = httpx.Client(base_url=args.homeserver, timeout=300)
+        self.me = args.user
+        self.server_name = args.user.split(":", 1)[1]
+        self.tokens = {
+            own: yaml.safe_load(registration.read_text())["as_token"]
+            for own, registration in ((True, args.double_puppet_registration), (False, args.registration))
+        }
+
+    def call(self, method: str, path: str, user: str, accept: int | None = None, **request) -> httpx.Response:
+        response = self.http.request(
+            method,
+            f"/_matrix/{path}",
+            params={"user_id": user, **request.pop("params", {})},
+            headers={"Authorization": f"Bearer {self.tokens[user == self.me]}", **request.pop("headers", {})},
+            **request,
+        )
+        if response.status_code != accept:
+            response.raise_for_status()
+        return response
+
+    def create_room(self, name: str, creation_content: dict) -> str:
+        room = {"name": name, "preset": "private_chat", "creation_content": {"m.federate": False, **creation_content}}
+        return self.call("POST", "client/v3/createRoom", self.me, json=room).json()["room_id"]
+
+    def join_as_ghost(self, room_id: str, ghost: str) -> None:
+        registration = {"type": "m.login.application_service", "username": ghost[1:].split(":", 1)[0]}
+        self.call("POST", "client/v3/register", ghost, accept=400, json=registration)
+        self.call("POST", f"client/v3/rooms/{quote(room_id)}/invite", self.me, json={"user_id": ghost})
+        self.call("POST", f"client/v3/rooms/{quote(room_id)}/join", ghost, json={})
+
+    def upload(self, file: Path, name: str, mime_type: str, sender: str) -> str | None:
+        response = self.call(
+            "POST",
+            "media/v3/upload",
+            sender,
+            accept=413,
+            params={"filename": name},
+            headers={"Content-Type": mime_type},
+            content=file.read_bytes(),
+        )
+        return None if response.status_code == 413 else response.json()["content_uri"]
+
+    def send(self, room_id: str, sender: str, key_id: str, timestamp_ms: int, content: dict) -> str:
+        path = f"client/v3/rooms/{quote(room_id)}/send/m.room.message/whatsapp-backup-{quote(key_id, safe='')}"
+        return self.call("PUT", path, sender, params={"ts": timestamp_ms}, json=content).json()["event_id"]
+
+
+class Import:
+    def __init__(self, matrix: Matrix, state: sqlite3.Connection, media_root: Path):
+        self.matrix = matrix
+        self.state = state
+        self.media_root = media_root
+
+    def lookup(self, query: str, *values: str) -> str | None:
+        row = self.state.execute(query, values).fetchone()
+        return row and row[0]
+
+    def room(self, jid: str, name: str, creation_content: dict) -> str:
+        room_id = self.lookup("SELECT room_id FROM room WHERE jid = ?", jid)
+        if room_id is None:
+            room_id = self.matrix.create_room(name, creation_content)
+            self.state.execute("INSERT INTO room VALUES (?, ?)", (jid, room_id))
+        return room_id
+
+    def chat_room(self, jid: str, name: str) -> str:
+        space_id = self.room(SPACE, SPACE, {"type": "m.space"})
+        room_id = self.room(jid, name, {})
+        child = f"client/v3/rooms/{quote(space_id)}/state/m.space.child/{quote(room_id)}"
+        self.matrix.call("PUT", child, self.matrix.me, json={"via": [self.matrix.server_name]})
+        return room_id
+
+    def ensure_joined(self, room_id: str, sender: str) -> None:
+        member = (room_id, sender)
+        if sender != self.matrix.me and not self.lookup(
+            "SELECT 1 FROM member WHERE room_id = ? AND user_id = ?", *member
+        ):
+            self.matrix.join_as_ghost(room_id, sender)
+            self.state.execute("INSERT INTO member VALUES (?, ?)", member)
+
+    def content(self, message: sqlite3.Row, sender: str) -> dict:
+        text = message["text_data"] or message["media_caption"] or ""
+        if message["poll_options"]:
+            options = enumerate(message["poll_options"].split("\n"), 1)
+            text = "\n".join([text, "", *(f"{number}. {option}" for number, option in options)])
+        if not message["has_media"]:
+            return {"msgtype": "m.text", "body": text}
+        file = media_file(message, self.media_root)
+        name = message["media_name"] or Path(message["file_path"] or "attachment").name
+        mime_type = message["mime_type"] or mimetypes.guess_type(name)[0] or "application/octet-stream"
+        url = file and self.matrix.upload(file, name, mime_type, sender)
+        if not url:
+            reason = "is too large for the homeserver" if file else "is not in the backup"
+            return {"msgtype": "m.notice", "body": "\n\n".join(filter(None, [f"[{name} {reason}]", text]))}
+        return {
+            "msgtype": MSGTYPES.get(mime_type.split("/")[0], "m.file"),
+            "body": text or name,
+            "filename": name,
+            "url": url,
+            "info": {"mimetype": mime_type, "size": file.stat().st_size},
+        }
+
+    def message(self, jid: str, room_id: str, chat: sqlite3.Row, message: sqlite3.Row) -> None:
+        if message["from_me"]:
+            sender = self.matrix.me
+        else:
+            origin = message if message["user"] else chat
+            sender = ghost_of(origin["user"], origin["server"], self.matrix.server_name)
+        self.ensure_joined(room_id, sender)
+        content = self.content(message, sender)
+        quoted = message["quoted_key_id"] and self.lookup(
+            "SELECT event_id FROM event WHERE jid = ? AND key_id = ?", jid, message["quoted_key_id"]
+        )
+        if quoted:
+            content["m.relates_to"] = {"m.in_reply_to": {"event_id": quoted}}
+        event_id = self.matrix.send(room_id, sender, message["key_id"], message["timestamp"], content)
+        self.state.execute("INSERT INTO event VALUES (?, ?, ?)", (jid, message["key_id"], event_id))
+
+    def chat(self, jid: str, chat: sqlite3.Row, pending: list[sqlite3.Row]) -> None:
+        room_id = self.chat_room(jid, chat_name(chat))
+        for message in pending:
+            self.message(jid, room_id, chat, message)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Import a WhatsApp Android backup into Matrix rooms under one space.")
+    parser.add_argument("mode", choices=["inspect", "import", "dry-run"])
+    parser.add_argument("backup", type=Path, help="msgstore.db, plain or as .crypt15")
+    parser.add_argument("--key", help="the 64 hex digits of the backup key")
+    parser.add_argument("--media", type=Path, default=Path(), help="the phone's WhatsApp folder, holding Media/")
+    parser.add_argument("--state", type=Path, default=Path("whatsapp-import-state.db"))
+    parser.add_argument("--homeserver", default="http://127.0.0.1:8008")
+    parser.add_argument("--user", default="@paul:matrix.paul.moe")
+    parser.add_argument(
+        "--registration", type=Path, default=Path("/var/lib/mautrix-whatsapp/whatsapp-registration.yaml")
+    )
+    parser.add_argument(
+        "--double-puppet-registration", type=Path, default=Path("/var/lib/matrix-double-puppet/registration.yaml")
+    )
+    args = parser.parse_args()
+
+    backup = open_backup(args.backup, args.key)
+    chats = backup.execute(CHATS).fetchall()
+    if args.mode == "inspect":
+        for chat in chats:
+            print(f"{chat_name(chat)}: {chat['messages']} messages, {day(chat['first'])} to {day(chat['last'])}")
+        return
+    writes = args.mode == "import"
+    state = sqlite3.connect(args.state if writes or args.state.exists() else ":memory:", isolation_level=None)
+    state.executescript(STATE)
+    importer = Import(Matrix(args), state, args.media) if writes else None
+    for chat in chats:
+        jid = f"{chat['user']}@{chat['server']}"
+        imported = {key_id for (key_id,) in state.execute("SELECT key_id FROM event WHERE jid = ?", (jid,))}
+        pending = [message for message in backup.execute(MESSAGES, (chat["_id"],)) if message["key_id"] not in imported]
+        missing = sum(1 for message in pending if message["has_media"] and not media_file(message, args.media))
+        print(f"{chat_name(chat)}: {len(pending)} to import, {len(imported)} done, {missing} media files missing")
+        if importer and pending:
+            importer.chat(jid, chat, pending)
+
+
+if __name__ == "__main__":
+    main()
