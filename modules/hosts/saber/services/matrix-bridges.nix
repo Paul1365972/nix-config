@@ -131,7 +131,7 @@ _: {
           registerToSynapse = true;
           environmentFile = "${doublePuppetDir}/bridges.env";
           settings = bridgeSettings "mautrixwhatsapp" {
-            displayname_template = ''{{or .FullName .BusinessName .PushName .Phone "Unknown user"}} (WA)'';
+            displayname_template = ''{{or .FullName .BusinessName .PushName .Phone "Unknown user"}}'';
             history_sync = {
               request_full_sync = true;
               dispatch_wait = "2m";

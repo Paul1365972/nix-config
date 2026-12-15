@@ -15,9 +15,16 @@ CROSS JOIN LATERAL (
       AND other.user_id <> joined.user_id
 ) chat
 LEFT JOIN LATERAL (
-    SELECT origin_server_ts FROM events
-    WHERE room_id = joined.room_id AND type IN ('m.room.message', 'm.sticker') AND NOT outlier
-    ORDER BY origin_server_ts DESC
+    SELECT e.origin_server_ts FROM events e
+    WHERE e.room_id = joined.room_id
+      AND e.type IN ('m.room.message', 'm.sticker')
+      AND NOT e.outlier
+      AND NOT EXISTS (SELECT 1 FROM redactions r WHERE r.redacts = e.event_id)
+      AND NOT EXISTS (
+          SELECT 1 FROM event_relations rel
+          WHERE rel.event_id = e.event_id AND rel.relation_type = 'm.replace'
+      )
+    ORDER BY e.origin_server_ts DESC
     LIMIT 1
 ) latest ON true
 WHERE joined.user_id = $1 AND joined.membership = 'join'
