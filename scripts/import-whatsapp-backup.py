@@ -3,6 +3,7 @@
 # dependencies = ["httpx", "pyyaml", "wa-crypt-tools>=0.1.0"]
 # ///
 import argparse
+import json
 import mimetypes
 import sqlite3
 import sys
@@ -21,6 +22,7 @@ from wa_crypt_tools.lib.key.keyfactory import KeyFactory
 SQLITE_MAGIC = b"SQLite format 3\x00"
 SPACE = "WhatsApp Archive"
 MSGTYPES = {"image": "m.image", "video": "m.video", "audio": "m.audio"}
+MAX_BODY_BYTES = 50_000
 
 CHATS = """
 SELECT chat._id, jid.user, jid.server, chat.subject,
@@ -102,6 +104,20 @@ def media_file(message: sqlite3.Row, media_root: Path) -> Path | None:
     return path if path and path.is_file() else None
 
 
+def fit_body(text: str) -> str:
+    if len(json.dumps(text)) <= MAX_BODY_BYTES:
+        return text
+    suffix = "\n[truncated]"
+    low, high = 0, len(text)
+    while low < high:
+        mid = (low + high + 1) // 2
+        if len(json.dumps(text[:mid] + suffix)) <= MAX_BODY_BYTES:
+            low = mid
+        else:
+            high = mid - 1
+    return text[:low] + suffix
+
+
 class Matrix:
     def __init__(self, args: argparse.Namespace):
         limits = httpx.Limits(
@@ -114,6 +130,7 @@ class Matrix:
             own: yaml.safe_load(registration.read_text())["as_token"]
             for own, registration in ((True, args.double_puppet_registration), (False, args.registration))
         }
+        self.max_upload_size = self.call("GET", "media/v3/config", self.me).json().get("m.upload.size")
 
     def call(self, method: str, path: str, user: str, accept: int | None = None, **request) -> httpx.Response:
         response = self.http.request(
@@ -140,6 +157,8 @@ class Matrix:
         self.call("POST", f"client/v3/rooms/{quote(room_id)}/join", ghost, json={})
 
     def upload(self, file: Path, name: str, mime_type: str, sender: str) -> str | None:
+        if self.max_upload_size is not None and file.stat().st_size > self.max_upload_size:
+            return None
         response = self.call(
             "POST",
             "media/v3/upload",
@@ -198,17 +217,17 @@ class Import:
             options = enumerate(message["poll_options"].split("\n"), 1)
             text = "\n".join([text, "", *(f"{number}. {option}" for number, option in options)])
         if not message["has_media"]:
-            return {"msgtype": "m.text", "body": text}
+            return {"msgtype": "m.text", "body": fit_body(text)}
         file = media_file(message, self.media_root)
         name = message["media_name"] or Path(message["file_path"] or "attachment").name
         mime_type = message["mime_type"] or mimetypes.guess_type(name)[0] or "application/octet-stream"
         url = file and self.matrix.upload(file, name, mime_type, sender)
         if not url:
             reason = "is too large for the homeserver" if file else "is not in the backup"
-            return {"msgtype": "m.notice", "body": "\n\n".join(filter(None, [f"[{name} {reason}]", text]))}
+            return {"msgtype": "m.notice", "body": fit_body("\n\n".join(filter(None, [f"[{name} {reason}]", text])))}
         return {
             "msgtype": MSGTYPES.get(mime_type.split("/")[0], "m.file"),
-            "body": text or name,
+            "body": fit_body(text or name),
             "filename": name,
             "url": url,
             "info": {"mimetype": mime_type, "size": file.stat().st_size},
