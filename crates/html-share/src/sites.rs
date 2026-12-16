@@ -10,7 +10,7 @@ use rustix::fs::{CWD, RenameFlags, renameat_with};
 use sha2::{Digest, Sha256};
 use tokio::{fs, io::AsyncWriteExt};
 
-const ID_LEN: usize = 26;
+const SLUG_LEN: usize = 26;
 
 pub struct Sites {
     root: PathBuf,
@@ -90,8 +90,9 @@ impl Sites {
 }
 
 fn site_slug(key: &str) -> String {
-    let id = URL_SAFE_NO_PAD.encode(Sha256::digest(key));
-    format!("--{}", &id[..ID_LEN])
+    let mut slug = URL_SAFE_NO_PAD.encode(Sha256::digest(key));
+    slug.truncate(SLUG_LEN);
+    slug
 }
 
 async fn write(dir: &Path, files: &mut Multipart) -> Result<Vec<String>, Error> {
