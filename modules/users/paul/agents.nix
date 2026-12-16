@@ -17,7 +17,6 @@ _: {
         skills = ./skills;
         mutableSettings = true;
         settings = {
-          autoCompactWindow = 1000000;
           cleanupPeriodDays = 36500;
           autoMemoryEnabled = false;
           syncClaudeAiSkills = false;
