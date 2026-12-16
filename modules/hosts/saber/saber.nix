@@ -18,6 +18,7 @@
     element
     matrix-bridges
     chat-mcp
+    html-share
     jellyfin
     mosquitto
     zigbee2mqtt

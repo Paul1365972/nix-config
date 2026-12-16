@@ -13,12 +13,12 @@
         { "src": ["tag:server"], "dst": ["autogroup:member"], "ip": ["tcp:47984", "tcp:47989", "tcp:48010", "udp:47998-48010"] },
         {
             "src": ["autogroup:member"],
-            "dst": ["svc:dashboard", "svc:matrix-admin", "svc:zigbee", "svc:home-assistant", "svc:jellyfin", "svc:chat-mcp"],
+            "dst": ["svc:dashboard", "svc:matrix-admin", "svc:zigbee", "svc:home-assistant", "svc:jellyfin", "svc:chat-mcp", "svc:html-share"],
             "ip":  ["tcp:443"],
         },
         {
             "src": ["tag:server"],
-            "dst": ["svc:chat-mcp"],
+            "dst": ["svc:chat-mcp", "svc:html-share"],
             "ip":  ["tcp:443"],
         },
         {
@@ -51,6 +51,7 @@
             "svc:home-assistant": ["tag:server"],
             "svc:jellyfin":       ["tag:server"],
             "svc:chat-mcp":       ["tag:server"],
+            "svc:html-share":     ["tag:server"],
         },
         "exitNode": ["tag:exit"],
     },
