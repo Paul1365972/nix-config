@@ -4,6 +4,7 @@ let
   role = "chat_mcp";
   mediaStore = "/mnt/hdd/matrix-media";
   readableTables = [
+    "current_state_events"
     "events"
     "event_json"
     "event_relations"

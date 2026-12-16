@@ -3,7 +3,16 @@ use serde::Serialize;
 use crate::{Config, db, error::Error, messages::format_time};
 
 const CHATS: &str = "
-SELECT joined.room_id, chat.name, members.joined_members, latest.origin_server_ts
+SELECT joined.room_id, chat.name, members.joined_members, latest.origin_server_ts,
+       EXISTS (
+           SELECT 1
+           FROM current_state_events child
+           JOIN room_stats_state space ON space.room_id = child.room_id
+           WHERE child.type = 'm.space.child'
+             AND child.state_key = joined.room_id
+             AND space.room_type = 'm.space'
+             AND space.name = 'WhatsApp Archive'
+       ) AS archive
 FROM local_current_membership joined
 LEFT JOIN room_stats_state room ON room.room_id = joined.room_id
 LEFT JOIN room_stats_current members ON members.room_id = joined.room_id
@@ -42,6 +51,8 @@ pub struct Chat {
     members: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     last_message_at: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    archive: bool,
 }
 
 pub async fn list(config: &Config, name: Option<&str>, limit: i64) -> Result<Vec<Chat>, Error> {
@@ -58,6 +69,7 @@ pub async fn list(config: &Config, name: Option<&str>, limit: i64) -> Result<Vec
                 last_message_at: row
                     .try_get::<_, Option<i64>>("origin_server_ts")?
                     .map(format_time),
+                archive: row.try_get("archive")?,
             })
         })
         .collect()

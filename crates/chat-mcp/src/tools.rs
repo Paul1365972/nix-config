@@ -110,7 +110,7 @@ impl ChatTools {
     }
 
     #[tool(
-        description = "List the chats the user is in, most recently active first, with their chat_id, name, member count and the time of the last message.",
+        description = "List the chats the user is in, most recently active first, with their chat_id, name, member count, last message time, and archive: true for imported backup rooms.",
         annotations(title = "List chats", read_only_hint = true, open_world_hint = false)
     )]
     async fn list_chats(
