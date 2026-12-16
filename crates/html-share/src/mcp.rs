@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use rmcp::{ServerHandler, tool, tool_handler, tool_router};
 
-use crate::sites::Sites;
+use crate::sites::{Error, Sites};
 
 #[derive(Clone)]
 pub struct SiteTools {
@@ -17,9 +17,9 @@ impl SiteTools {
     }
 
     #[tool(
-        description = "Create an empty site at a new public, unguessable link and get the curl command that uploads to it. Each upload replaces all files of the site: pass one -F \"<path in the site>=@<local file>\" per file, such as -F \"index.html=@report.html\" -F \"img/chart.png=@out/chart.png\". The link serves index.html. Rerun the command to update the site. An upload takes up to 100 MB. In Windows PowerShell, call curl.exe.",
+        description = "Create an empty site; returns its public URL, upload key, and curl upload command.",
         annotations(
-            title = "Create site",
+            title = "Create public site",
             read_only_hint = false,
             destructive_hint = false,
             open_world_hint = true
@@ -28,18 +28,25 @@ impl SiteTools {
     async fn create_site(&self) -> Result<String, String> {
         let site = self.sites.create().await.map_err(|error| {
             tracing::error!(%error, "creating a site failed");
-            format!("creating the site failed: {error}")
+            Error::from(error).to_string()
         })?;
         let url = format!("{}/{}/", self.site_url, site.slug);
+        let key = site.key;
         Ok(format!(
-            "Site: {url}\nUpload: curl --fail-with-body -X PUT -H \"Authorization: Bearer {}\" -F \"index.html=@index.html\" {url}",
-            site.key
+            "URL: {url}\n\
+             Key: {key} (never shown again; without it the site cannot be changed)\n\
+             \n\
+             Upload from anywhere (max 100 MB total; Windows PowerShell: curl.exe):\n\
+             curl --fail-with-body -X PUT -H \"Authorization: Bearer {key}\" -F \"index.html=@<local-file>\" {url}\n\
+             \n\
+             One -F \"<site-path>=@<local-file>\" per file (local name may differ); the URL serves index.html.\n\
+             Each PUT replaces the entire site (no files clears it)."
         ))
     }
 }
 
 #[tool_handler(
     name = "html-share",
-    instructions = "Publishes static pages, such as an HTML file with its scripts, styles and images, at public links nobody can guess."
+    instructions = "Share static pages (HTML, assets, downloads) via a public html.paul.moe link."
 )]
 impl ServerHandler for SiteTools {}

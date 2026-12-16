@@ -25,13 +25,13 @@ pub struct Site {
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("no site here opens with this key")]
+    #[error("Unknown site, or missing/invalid key.")]
     NotFound,
-    #[error("{0:?} is no path inside the site")]
+    #[error("Invalid site path \"{0}\": use a non-empty relative path without . or .. segments.")]
     InvalidPath(String),
     #[error(transparent)]
     Multipart(#[from] MultipartError),
-    #[error("storage: {0}")]
+    #[error("Server storage error: {0}")]
     Storage(#[from] io::Error),
 }
 

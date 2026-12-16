@@ -62,7 +62,11 @@ async fn upload(
         .and_then(|value| value.strip_prefix("Bearer "))
         .ok_or(Error::NotFound)?;
     let paths = sites.replace(&slug, key, files).await?;
-    Ok(paths.into_iter().map(|path| path + "\n").collect())
+    Ok(if paths.is_empty() {
+        "Site cleared.\n".to_owned()
+    } else {
+        format!("Stored:\n{}\n", paths.join("\n"))
+    })
 }
 
 impl IntoResponse for Error {
