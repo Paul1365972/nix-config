@@ -27,7 +27,6 @@ in
         reverse_proxy @upload http://${listen}
         root * ${stateDir}/sites
         file_server
-        encode zstd gzip
         header {
           Cache-Control "no-cache, no-transform"
           X-Robots-Tag noindex
