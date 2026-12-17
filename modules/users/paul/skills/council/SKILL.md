@@ -12,3 +12,4 @@ Pass along the findings I have already rejected.
 Ask each for a score out of 10; the score is for me to read.
 In your own change, fix what holds and have one member check the fixes once; list the rest for me in a line each.
 That ends the review.
+If I ask you to repeat until a score, stop after the third round and show me the scores and the open findings.

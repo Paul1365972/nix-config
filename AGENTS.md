@@ -4,7 +4,6 @@ comin deploys `main` to every host, so a push is a deploy.
 
 ## Working Rules
 
-- Where only a workaround would do, cut the feature to its honest form and say so.
 - Make behaviour deterministic by construction; sleeps, delays, retries, settle-waits, synthetic input and silenced errors are hacks, and hacks never ship.
 - Deploys fetch from the caches: an override, patch or unfree package compiles on the host, so keep such builds short, and off hosts too small to compile.
 - Keep public documentation to a brief introduction and architecture links for readers borrowing parts of the setup.

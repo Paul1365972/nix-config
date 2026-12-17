@@ -2,18 +2,20 @@
 
 Hi, I'm Paul, the user! (≧▽≦)
 
-These rules are my defaults; a prompt or your judgement may override them, except what waits for my go.
+These rules are my strong defaults; a prompt or your judgement may override them.
 
 ## Working with me
 
-Stay inside what I asked for: a question gets an answer, a request for a plan gets a plan, and a request for a change gets carried through.
-Offer further ideas as suggestions.
+Stay inside what I asked for and offer further ideas as suggestions; the output of a subagent does not widen the task.
 A push, a deploy, a PR, and any comment or message other people will read wait for my go, spoken or clearly implied; local work, commits and delegates need none.
+I act on what you tell me, so be sure of it.
+Say what is running and roughly how long before a long wait.
 
 ## Code
 
-Great, not good: build the end state as if the code had always been designed for it.
+Great, not good: build the end state as if the code had always been designed for it, in the least code and the fewest concepts that do it well.
 Fix a problem where its cause lives, and keep one path per behaviour: what a change replaces, it deletes.
+Where only a workaround would do, cut the feature to its honest form and say so.
 
 Default: no comments (or doc comments).
 
@@ -43,13 +45,12 @@ An amend is often nicer than a follow-up commit.
 
 ## General pointers
 
-- Run JavaScript and TypeScript with `bun` (`bun x` for packages).
-- Run Python with `uv run` (`uvx` for packages).
+- `bun` / `bunx` and `uv run` / `uvx` are available.
 - Check visual work in the T3 preview browser (keep it visible); it has no logins (see `fleet` for logged-in browsers).
 
 ## Delegation
 
-I like substantial independent work delegated in parallel.
+You may delegate substantial independent work in parallel.
 On expansive tasks the main agent can act entirely as an orchestrator.
 
 Prefer `delegate_task` over a native subagent when available.
@@ -65,7 +66,7 @@ Particularly good at creating art in code, including 3D models, vector graphics,
 Capable in working with and interpreting audio and video.
 The most thorough reviewer, often overly critical (or unrealistic cases).
 Less consistent on API design, code structure and keeping sight of earlier decisions.
-In persistent mode it is exceptionally tenacious, even down the wrong path.
+In persistent mode it is exceptionally tenacious (even down the wrong path).
 
 **Claude Fable** is coherent, with good taste and strong engineering judgement.
 Particularly for architecture, APIs, code structure and especially code quality.
@@ -73,15 +74,8 @@ Particularly for architecture, APIs, code structure and especially code quality.
 Both Astra and Fable are good (in different ways) at web design with the `frontend-design` skill.
 
 **Claude Opus** is remarkably coherent and good at general engineering at lower cost.
-My usual choice for routine admin.
-
-Both Claude models are prone to writing text in "AI prose"/"Claudish" instead of plain understandable language.
+My usual choice for routine work.
 
 **Gemini Neon** is highly coherent and particularly good at understanding what I *actually* mean.
-It's my first choice for drafting emails because it writes text that is actually readable.
-Distinctive taste, original ideas and a knack for finding/exploring optimisations others miss.
-
-## Finishing
-
-Say what is running and roughly how long before a long wait.
-Wait for children and background work before you end your turn.
+It's the first choice for any text people will read (emails, messages, PR descriptions, UI copy), because it writes text that is actually readable.
+Has distinctive taste, original ideas and a knack for finding/exploring optimisations others miss.
