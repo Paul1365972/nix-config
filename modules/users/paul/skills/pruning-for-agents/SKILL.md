@@ -1,7 +1,6 @@
 ---
-name: no-op
-description: Cut lines from a skill or AGENTS.md that change nothing or restrict needlessly. Use only when explicitly invoked.
-disable-model-invocation: true
+name: pruning-for-agents
+description: Trigger this before you finish an edit to a skill, an AGENTS.md or a CLAUDE.md.
 argument-hint: [path]
 ---
 

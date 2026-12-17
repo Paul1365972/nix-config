@@ -1,6 +1,6 @@
 ---
 name: cooking
-description: Pauls Küche. Nutzen bei Rezepten, Gerichtsideen und allem rund ums Kochen.
+description: Nutzen bei Rezepten, Gerichtsideen und allem rund ums Kochen.
 ---
 
 Wir kochen meist zwei große Portionen auf einmal, schnell und einfach, meist japanisch, koreanisch, chinesisch oder indisch.

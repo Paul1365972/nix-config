@@ -1,14 +1,15 @@
 ---
 name: writing-for-agents
-description: Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md.
+description: Trigger this before you create or edit a skill, an AGENTS.md or a CLAUDE.md.
 metadata:
   source: https://raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/writing-for-agents/SKILL.md
-  vendored: SKILL.md and SKILL-MECHANICS.md verbatim, agents/openai.yaml not taken
+  vendored: SKILL.md and SKILL-MECHANICS.md verbatim but for one local line on invocation, agents/openai.yaml not taken
 ---
 
 Reference for writing any document an agent consumes: a skill, an `AGENTS.md` / `CLAUDE.md`, a doc reached by a pointer. The packaging differs; the writing does not: the same levers make each one predictable, since the agent takes the same _process_ every run rather than producing the same output.
 
 When the document you're writing is a skill, read [`SKILL-MECHANICS.md`](SKILL-MECHANICS.md) for frontmatter, invocation choice, and router skills.
+Here every skill is model-invoked: one that only the user starts says so in its description.
 
 ## Context pointers
 

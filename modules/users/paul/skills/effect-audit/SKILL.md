@@ -1,7 +1,6 @@
 ---
-name: no-effect
-description: Find React effects that should not exist and remove them. Use only when explicitly invoked.
-disable-model-invocation: true
+name: effect-audit
+description: Trigger this only if the user says 'effect-audit'.
 argument-hint: [path or nothing for the whole project]
 metadata:
   source: https://raw.githubusercontent.com/reactjs/react.dev/main/src/content/learn/you-might-not-need-an-effect.md

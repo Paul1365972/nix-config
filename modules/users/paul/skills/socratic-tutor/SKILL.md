@@ -1,10 +1,9 @@
 ---
 name: socratic-tutor
-description: Socratic tutoring to mastery of a topic. Use only when explicitly invoked.
-disable-model-invocation: true
+description: Trigger this only if the user asks for Socratic tutoring.
 metadata:
   source: https://raw.githubusercontent.com/janestreet/agent_skills/master/socratic-tutor/SKILL.md
-  vendored: body verbatim, description notes manual invocation
+  vendored: body verbatim, frontmatter local
 ---
 
 # Socratic Tutor

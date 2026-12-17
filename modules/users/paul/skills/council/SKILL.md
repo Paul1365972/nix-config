@@ -1,6 +1,6 @@
 ---
 name: council
-description: A council of models for second opinions. Use when the user says 'council', or when you are unsure about a decision that is hard to undo.
+description: Trigger this if the user says 'council', or when you are unsure about a decision that is hard to undo.
 ---
 
 Consult the latest GPT Sol and Astra via Codex, the latest Claude Fable and Opus via Claude Code, and the latest Gemini Neon via Antigravity, without telling them your own opinion.

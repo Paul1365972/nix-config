@@ -1,7 +1,6 @@
 ---
 name: term-audit
-description: Audit names and terms for coinages where the field already has a word. Use only when explicitly invoked.
-disable-model-invocation: true
+description: Trigger this only if the user says 'term-audit'.
 argument-hint: [path, commit range, or nothing for what the branch adds]
 ---
 

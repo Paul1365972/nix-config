@@ -1,6 +1,6 @@
 ---
 name: leaving-pr-comments
-description: Attribution note for GitHub comments carrying findings the user has not examined.
+description: Trigger this before you draft a GitHub comment with findings the user has not examined.
 metadata:
   source: https://raw.githubusercontent.com/t3dotgg/tstack/main/skills/leaving-pr-comments/SKILL.md
   vendored: adapted

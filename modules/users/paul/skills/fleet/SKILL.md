@@ -1,6 +1,6 @@
 ---
 name: fleet
-description: "What my machines provide and how to reach it: tools, accounts, mail, browsers, Trello, remote compute. Use before a heavy or long job, for mail, browser or Trello work, and when a command is missing."
+description: Trigger this before a heavy or long job, for mail, browser, Trello or account work, and when a command is missing.
 ---
 
 ## Fleet

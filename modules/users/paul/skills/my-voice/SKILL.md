@@ -1,6 +1,6 @@
 ---
 name: my-voice
-description: Text sent under Paul's name. Use when drafting it, editing his draft, or when a draft doesn't sound like him.
+description: Trigger this when you draft or edit text sent under Paul's name, or when a draft doesn't sound like him.
 ---
 
 First read the closest thing he has written, in the same medium and language and to a similar reader: the samples for [email](samples/email.md), [GitHub](samples/github.md) and [chat](samples/chat.md), his sent mail, his messages in this conversation.

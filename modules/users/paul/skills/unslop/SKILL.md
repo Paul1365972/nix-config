@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from any writing. Use when the user says "unslop" or calls text slop.
+description: Trigger this if the user says 'unslop' or calls a text slop.
 metadata:
   source: https://raw.githubusercontent.com/cursor/plugins/main/pstack/skills/unslop/SKILL.md
   vendored: body verbatim, frontmatter local
