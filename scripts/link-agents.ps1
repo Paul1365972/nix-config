@@ -24,6 +24,6 @@ foreach ($agent in "$HOME\.claude", "$HOME\.codex", "$HOME\.codex-t3") {
 
 Link "$HOME\.gemini\config\skills" "$paul\skills"
 
-foreach ($file in "$HOME\.claude\CLAUDE.md", "$HOME\.codex\AGENTS.md", "$HOME\.codex-t3\AGENTS.md", "$HOME\.config\opencode\AGENTS.md", "$HOME\.gemini\AGENTS.md") {
+foreach ($file in "$HOME\.claude\CLAUDE.md", "$HOME\.codex\AGENTS.md", "$HOME\.codex-t3\AGENTS.md", "$HOME\.gemini\AGENTS.md") {
     Link $file "$paul\AGENTS.md"
 }
