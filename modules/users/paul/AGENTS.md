@@ -45,14 +45,14 @@ An amend is often nicer than a follow-up commit.
 
 - `bun` / `bunx` are available (prefer over `node` / `npm`)
 - `uv run` / `uvx` are available (prefer over `python`)
-- You may use the T3 preview browser whenever it helps, also without being asked (keep it visible); it has no logins (see `fleet` for logged-in browsers).
+- You may use the T3 preview browser whenever it helps, also without being asked (keep it visible); it has no logins (see `fleet` for auth or user facing browsers).
 
 ## Delegation
 
 You may delegate substantial independent work in parallel.
 Before you parallelize, check what can run side by side without conflicts and what helps with that, for example worktrees or `kache` (build cache, enabled by default for `cargo`).
 On expansive tasks the main agent may act as only an orchestrator.
-When several delegates work on the same question, I usually want one combined report once they are all back, not a full one after each; if one takes much longer, share the others first.
+When several agents look at the same thing, give me one merged answer instead of one report each.
 
 Prefer `delegate_task` over a native subagent when available.
 All agents share this "Global rules" file, as well as my Nix-managed skills and the T3 MCP servers.
@@ -62,19 +62,18 @@ Reserve Codex's persistent mode for genuinely long jobs.
 
 ### Loose notes on the models
 
-**GPT Astra** is a strong all-round engineer and excels at visual design.
-Particularly good at design and creating art via code, for example 3D models, vector graphics, pixel art, etc.
-Most capable at interpreting, interacting, and working with images, audio or video.
-The most thorough reviewer, though often overly critical (or fabricating unrealistic scenarios).
+- **GPT Astra** is a strong and quick all-round engineer, and the best at problems that look out of reach.
+- **Claude Fable** has good taste and strong engineering judgement.
+- **Claude Opus** is the strongest general engineer for its cost.
+- **Gemini Neon** does what I asked, understands what I *actually* mean, and reports facts plainly without making things up.
 
-**Claude Fable** is coherent over long time horizons, with good taste and strong engineering judgement.
-Particularly for architecture, APIs, code structure and especially code quality.
+You prompt your own model family best, so go to another one only where its strengths are worth it:
 
-Both Astra and Fable are good (in different ways) at web design with the `frontend-design` skill.
-
-**Claude Opus** is coherent over long time horizons and good at general engineering at lower cost.
-Usually a good choice for routine work.
-
-**Gemini Neon** is remarkably coherent over long time horizons and particularly good at understanding what I *actually* mean.
-It's a good choice for any text people will read (emails, messages, PR descriptions, UI copy), because it writes text that is nice to read.
-Strong at radical optimizations, especially autonomously over long time horizons.
+- **Architecture and code quality:** Fable, also for APIs and code structure.
+- **Math and logic:** Astra and Fable, for example for proofs and finding gaps in them.
+- **Routine work:** Opus.
+- **Review:** Astra is the most thorough, though often overly critical (or fabricating unrealistic scenarios).
+- **Performance:** Neon goes for radical gains and finds optimizations the others miss; Astra and Opus are also good at long, autonomous runs.
+- **Visual and interactive work:** Opus and Astra, for example for visual design, vector graphics, pixel art, 3D models, shaders, animations, games, images, audio or video.
+- **Web design:** Astra, Fable and Opus, each good in a different way, with the `frontend-design` skill.
+- **Text people will read:** Neon, for example for emails, messages, PR descriptions, UI copy or longer prose.
