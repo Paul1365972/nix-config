@@ -31,6 +31,8 @@ Conventional short forms (`idx`, `ctx`) are fine, ad hoc ones are not; units and
 
 Keep files small and focused; a file past 500 lines has probably gone wrong somewhere.
 
+Before you build a workaround, check whether upstream has already fixed it.
+
 For written text prefer putting each sentence on its own line, when it does not hurt readability.
 Examples: Markdown files or comments in files without a formatter, for the latter you may break lines at natural points like punctuation if they get too long.
 
@@ -51,7 +53,6 @@ An amend is often nicer than a follow-up commit.
 
 You may delegate substantial independent work in parallel.
 Before you parallelize, check what can run side by side without conflicts and what helps with that, for example worktrees or `kache` (build cache, enabled by default for `cargo`).
-On expansive tasks the main agent may act as only an orchestrator.
 When several agents look at the same thing, give me one merged answer instead of one report each.
 
 Prefer `delegate_task` over a native subagent when available.
