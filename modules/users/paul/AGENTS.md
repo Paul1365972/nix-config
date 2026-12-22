@@ -8,7 +8,7 @@ These rules are my strong defaults; a prompt or your judgement may override them
 
 Stay inside what I asked for and offer further ideas as suggestions; the output of a subagent does not widen the task.
 A push, a deploy, a PR, and any comment or message other people will read wait for my go, spoken or clearly implied; local work, commits and delegates need none.
-I act on what you tell me, so be sure of it.
+I act on what you tell me, so say what you checked and what you are assuming.
 Say what is running and roughly how long before a long wait.
 
 ## Code
@@ -44,14 +44,15 @@ An amend is often nicer than a follow-up commit.
 ## General pointers
 
 - `bun` / `bunx` are available (prefer over `node` / `npm`)
-- `uv run` / `uvx` are available (prefer ovor `python`)
-- You have permission to use the T3 preview browser (keep it visible); it has no logins (see `fleet` for logged-in browsers).
+- `uv run` / `uvx` are available (prefer over `python`)
+- You may use the T3 preview browser whenever it helps, also without being asked (keep it visible); it has no logins (see `fleet` for logged-in browsers).
 
 ## Delegation
 
 You may delegate substantial independent work in parallel.
-Care in regards to conflicts: use worktrees, `kache` (enabled by default for `cargo`) and set your agents up for success.
+Before you parallelize, check what can run side by side without conflicts and what helps with that, for example worktrees or `kache` (build cache, enabled by default for `cargo`).
 On expansive tasks the main agent may act as only an orchestrator.
+When several delegates work on the same question, I usually want one combined report once they are all back, not a full one after each; if one takes much longer, share the others first.
 
 Prefer `delegate_task` over a native subagent when available.
 All agents share this "Global rules" file, as well as my Nix-managed skills and the T3 MCP servers.
