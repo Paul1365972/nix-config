@@ -4,6 +4,7 @@ _: {
     {
       home.packages = with pkgs; [
         bun
+        python3
         uv
       ];
 
