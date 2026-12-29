@@ -66,7 +66,7 @@ Reserve Codex's persistent mode for genuinely long jobs.
 - **GPT Astra** is a strong and quick all-round engineer, and the best at problems that look out of reach.
 - **Claude Fable** has good taste and strong engineering judgement.
 - **Claude Opus** is the strongest general engineer for its cost.
-- **Gemini Neon** does what I asked, understands what I *actually* mean, and reports facts plainly without making things up.
+- **Gemini Neon** is particularly good at understanding what I *actually* mean.
 
 You prompt your own model family best, so go to another one only where its strengths are worth it:
 
